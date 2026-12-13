@@ -1,0 +1,84 @@
+import { defaults, type Settings } from './config'
+import type { State } from './physics'
+export interface Snapshot {
+  version: 1
+  c: Settings
+  m: State
+  at: number
+}
+const storage = 'aether-1'
+export function preferences(): Settings {
+  try {
+    return { ...structuredClone(defaults), ...JSON.parse(localStorage.getItem(storage) || '{}') }
+  } catch {
+    return structuredClone(defaults)
+  }
+}
+export function write(c: Settings) {
+  try {
+    localStorage.setItem(storage, JSON.stringify(c))
+  } catch {}
+}
+function db() {
+  return new Promise<IDBDatabase>((resolve, reject) => {
+    const r = indexedDB.open('aether', 1)
+    r.onupgradeneeded = () => r.result.createObjectStore('rides')
+    r.onsuccess = () => resolve(r.result)
+    r.onerror = () => reject(r.error)
+  })
+}
+export async function latest(): Promise<Snapshot | undefined> {
+  let snap: Snapshot | undefined
+  try {
+    snap = JSON.parse(localStorage.getItem('ride') || 'null')
+  } catch {}
+  try {
+    const store = await db(),
+      record = await new Promise<Snapshot>((resolve, reject) => {
+        const r = store.transaction('rides').objectStore('rides').get('last')
+        r.onsuccess = () => resolve(r.result)
+        r.onerror = () => reject()
+      })
+    store.close()
+    if (record && (!snap || record.at > snap.at)) snap = record
+  } catch {}
+  return snap?.version === 1 ? snap : undefined
+}
+export function save(c: Settings, m: State): Snapshot {
+  const snap: Snapshot = { version: 1, c: structuredClone(c), m: { ...m }, at: Date.now() }
+  write(c)
+  try {
+    localStorage.setItem('ride', JSON.stringify(snap))
+  } catch {}
+  void db()
+    .then((store) => {
+      store.transaction('rides', 'readwrite').objectStore('rides').put(snap, 'last')
+      store.close()
+    })
+    .catch(() => {})
+  return snap
+}
+const params = {
+  seed: [1, 999999999],
+  biome: [0, 11],
+  bends: [0, 1.6],
+  hills: [0, 1.6],
+  width: [6, 11],
+  peaks: [0.3, 1.6],
+  weather: [0, 13],
+  time: [0, 23.99],
+  surface: [0, 1],
+} as const
+export function share(c: Settings, read = false) {
+  const url = new URL(location.href)
+  if (!read) url.searchParams.delete('ride')
+  for (const k of Object.keys(params) as (keyof typeof params)[]) {
+    if (!read) url.searchParams.set(k, String(c[k]))
+    else if (url.searchParams.has(k)) {
+      const val = Number(url.searchParams.get(k))
+      if (val >= params[k][0] && val <= params[k][1])
+        c[k] = ['weather', 'biome', 'surface', 'seed'].includes(k) ? Math.floor(val) : val
+    }
+  }
+  return url.href
+}

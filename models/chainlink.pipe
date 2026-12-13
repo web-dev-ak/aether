@@ -1,0 +1,6 @@
+# AETHER | Sculta-Pipe | X across, Y forward, Z up
+units("mm")
+body__cheek_2 = extrude2d([(-12,0),(-9,-5),(-5,-5),(0,-3.6),(5,-5),(9,-5),(12,0),(9,5),(5,5),(0,3.6),(-5,5),(-9,5)],-1,1) | rot(90,0,90) | move(-6,0,0) | mat("bronze",color=(0.529,0.392,0.278),metallic=0.72,roughness=0.32) | smooth(48)
+body__cheek_3 = extrude2d([(-12,0),(-9,-5),(-5,-5),(0,-3.6),(5,-5),(9,-5),(12,0),(9,5),(5,5),(0,3.6),(-5,5),(-9,5)],-1,1) | rot(90,0,90) | move(6,0,0) | mat("bronze",color=(0.529,0.392,0.278),metallic=0.72,roughness=0.32) | smooth(48)
+body__roller_4 = cyl(4.6,11,segs=10) | rot(0,90,0) | move(0,7.85,0) | mat("frame",color=(0.204,0.224,0.255),metallic=0.8,roughness=0.31) | smooth(48)
+body__pin_5 = cyl(2.9,17,segs=8) | rot(0,90,0) | move(0,7.85,0) | mat("metal",color=(0.678,0.698,0.714),metallic=0.87,roughness=0.29) | smooth(48)

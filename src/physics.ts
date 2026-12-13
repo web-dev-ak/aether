@@ -1,0 +1,310 @@
+import { bikes, clamp, damp, mix, type Settings } from './config'
+import { Road } from './road'
+export const step = 1 / 120
+export const idleInput = { turn: 0, gas: 0, brake: 0, rear: 0 }
+export const blank = () => ({
+  s: 0,
+  d: 2,
+  v: 0,
+  km: 0,
+  heading: 0,
+  lean: 0,
+  gear: 1,
+  rpm: 1300,
+  gas: 0,
+  brake: 0,
+  steer: 0,
+  acc: 0,
+  angle: 0,
+  frontAngle: 0,
+  wheelF: -1,
+  wheelR: -1,
+  slipF: 0,
+  slipR: 0,
+  loadF: 0,
+  loadR: 0,
+  fork: 0,
+  shock: 0,
+  forkRate: 0,
+  shockRate: 0,
+  rollRate: 0,
+  yawRate: 0,
+  side: 0,
+  bar: 0,
+  frontBrake: 0,
+  rearBrake: 0,
+  absActive: false,
+  tcActive: false,
+  transfer: 0,
+  clock: 0,
+  auto: false,
+})
+export type State = ReturnType<typeof blank>
+// Backward pass. The max entry speed for each arc is constrained by
+// sustainable lateral acceleration and available deceleration to the next arc.
+export function plan(road: Road, s: number, v: number, grip: number) {
+  const c = road.c,
+    style = c.style
+  let max = c.cruise / 3.6
+  const lateral = [2.5, 3.75, 5, 6.4][style] * grip
+  const ds = 8,
+    n = Math.ceil((110 + (v * v) / (5.2 * grip)) / ds)
+  for (let i = n; i >= 0; i--) {
+    const p = road.at(s + i * ds)
+    const brake = Math.max(1.4, 3.5 * grip + 9 * p.grade)
+    max = Math.min(
+      c.cruise / 3.6,
+      Math.sqrt(max * max + 2 * brake * p.k * ds),
+      Math.sqrt(lateral / (Math.abs(p.curv) + 0.00001)),
+    )
+  }
+  return max
+}
+// Front/rear axle distance from model origin, static front weight share,
+// loaded centre of mass height and dry grip. Dimensions follow design.mjs.
+export const geometry = [
+  [0.72, 0.715, 0.52, 0.585, 1.23],
+  [0.735, 0.73, 0.515, 0.59, 1.26],
+  [0.785, 0.76, 0.482, 0.676, 1.04],
+  [0.715, 0.72, 0.49, 0.603, 1.065],
+  [0.711, 0.719, 0.505, 0.612, 1.15],
+  [0.84, 0.82, 0.432, 0.526, 1.01],
+]
+const g = 9.81,
+  radius = 0.314
+// Integrate circumferential speed u = radius * omega. Effective wheel mass
+// is inertia / radius². Solve the stiff adhesive part of the tire curve
+// implicitly at the end of the step, with a sliding branch past peak slip.
+function contact(u: number, v: number, applied: number, limit: number, inertia: number, dt: number) {
+  const delta = u + (applied * dt) / inertia - v
+  const speed = Math.max(2.4, v)
+  const linear = delta / ((0.105 * speed) / limit + dt / inertia)
+  const slide = clamp((Math.abs(delta) - (limit * dt) / inertia) / speed - 0.105, 0, 0.55)
+  return clamp(linear, -limit, limit) * (1 - 0.42 * slide)
+}
+function suspension(x: number, dx: number, target: number, rate: number, dt: number) {
+  const damping = dx > 0 ? 1.16 : 1.52
+  return dx + ((target - x) * rate * rate - damping * rate * dx) * dt
+}
+export class Ride {
+  state = blank()
+  shiftDelay = 0
+  target = 0
+  predict = 0
+  collisions = 0
+  constructor(public road: Road) {}
+  get c() {
+    return this.road.c
+  }
+  get bike() {
+    return bikes[this.c.bike]
+  }
+  recover() {
+    const m = this.state
+    Object.assign(m, blank(), { s: m.s, km: m.km, d: this.c.width * 0.25, auto: m.auto })
+    this.predict = 0
+  }
+  shift(by: number) {
+    const m = this.state,
+      next = clamp(m.gear + by, 1, 6)
+    if (
+      this.shiftDelay > 0 ||
+      m.gear === next ||
+      m.v * this.bike.ratios[next - 1] * 30.41 > this.bike.red * 1.035
+    )
+      return
+    m.gear = next
+    this.shiftDelay = 0.16
+  }
+  tick(input: typeof idleInput, wet: number, snow: number, dt = step) {
+    const m = this.state,
+      c = this.c,
+      bike = this.bike,
+      p = this.road.at(m.s)
+    const grip = (1 - 0.32 * wet - 0.27 * snow) * (c.surface === 1 ? 0.76 : 1)
+    if (Math.abs(input.turn) > 0.06 || input.brake > 0.04 || input.rear) m.auto = false
+    const auto = m.auto,
+      v = m.v,
+      h = c.handling
+    let gas = input.gas,
+      brake = input.brake
+    this.predict -= dt
+    this.shiftDelay -= dt
+    if (auto) {
+      if (this.predict <= 0) {
+        this.target = plan(this.road, m.s, v, grip)
+        this.predict = 0.15
+      }
+      const diff = this.target - v
+      gas = clamp(diff * 0.32 + 0.13 + p.grade * 0.86, 0, [0.36, 0.51, 0.7, 1][c.style])
+      brake = clamp(-diff * 0.26 - 0.02)
+    } else this.predict = 0
+    m.gas = damp(m.gas, gas, gas > m.gas ? 5 : 12, dt)
+    m.clock += dt
+    m.frontBrake = damp(m.frontBrake, brake, 13, dt)
+    m.rearBrake = damp(m.rearBrake, input.rear, 16, dt)
+    m.brake = Math.max(m.frontBrake, m.rearBrake)
+    const mass = bike.mass + 77,
+      [front, rear, bias, height, mu] = geometry[c.bike],
+      base = front + rear
+    const a = base * (1 - bias),
+      b = base * bias
+    if (m.wheelF < 0 || m.wheelR < 0) m.wheelF = m.wheelR = v
+    const ratio = bike.ratios[m.gear - 1]
+    const rpmFree = bike.idle + 1800 * m.gas
+    m.rpm = damp(m.rpm, clamp(m.wheelR * ratio * 30.41, rpmFree, bike.red * 1.015), 21, dt)
+    const load = m.rpm / bike.red
+    if (!c.manual || auto) {
+      // On the roadster, settle into taller gears when maintaining speed.
+      // Leave enough separation to avoid hunting after the ratio change.
+      const touring = auto && c.bike === 3
+      const up = touring ? 0.565 + 0.23 * m.gas : auto ? 0.79 : 0.94
+      if (load > up) this.shift(1)
+      else if (load < (touring ? 0.32 : 0.36)) this.shift(-1)
+    }
+    const peak = [0.75, 0.72, 0.58, 0.62, 0.69, 0.49][c.bike]
+    const torque = bike.torque * clamp(1 - 1.24 * (load - peak) ** 2, 0.43, 1)
+    const drive =
+      load >= 1
+        ? 0
+        : ((m.gas * torque * ratio * 0.91) / radius) *
+          (this.shiftDelay > 0.055 ? 0.12 : 1) *
+          (h === 0 ? 0.76 : 1)
+    const off = Math.abs(m.d) > c.width / 2
+    const friction = mu * grip * (off ? 0.57 : 1)
+    const drag = 0.6125 * bike.drag * v * v + mass * ((off ? 1.8 : 0.125) + g * p.grade)
+    const engineBrake = mass * (1 - m.gas) * (0.31 + load * 1.48) * clamp(v / 3)
+    // Road vertical curvature changes total normal load on crests and in dips.
+    const pf = this.road.at(m.s + front / p.k),
+      pr = this.road.at(m.s - rear / p.k)
+    const normal =
+      mass * clamp(g / Math.hypot(1, p.grade) + (v * v * (pf.grade - pr.grade)) / base, 3, 16)
+    m.transfer = damp(m.transfer, (-mass * height * (m.acc + g * p.grade)) / base, 14, dt)
+    m.loadF = clamp(normal * bias + m.transfer, 0.045 * normal, 0.963 * normal)
+    m.loadR = normal - m.loadF
+    const capF = m.loadF * friction,
+      capR = m.loadR * friction
+    const split = clamp(m.loadF / normal + 0.04, 0.6, 0.94)
+    const service = m.frontBrake * mass * bike.brakes
+    const demandF = service * split,
+      demandR = Math.max(service * (1 - split), m.rearBrake * mass * 5.9)
+    const cornerReserve = clamp(Math.abs(m.yawRate * v) / (g * friction), 0, 0.94)
+    const margin = Math.sqrt(1 - cornerReserve ** 2)
+    const abs = c.abs && v > 1.2,
+      tc = c.traction || auto
+    const stopF = abs ? Math.min(demandF, capF * margin * 0.975) : demandF
+    const stopR = abs ? Math.min(demandR, Math.max(0, capR * margin * 0.955 - engineBrake)) : demandR
+    const motor = tc ? Math.min(drive, capR * margin * 0.975) : drive
+    m.absActive = abs && (stopF < demandF - 2 || stopR < demandR - 2)
+    m.tcActive = tc && drive > motor + 2
+    const appliedR = motor - stopR - engineBrake
+    // Couple axle inertia to chassis speed with two predictor/corrector passes.
+    const mf = 8.6,
+      mr = 13.5
+    let fxF = 0,
+      fxR = 0,
+      next = v
+    for (let j = 0; j < 2; j++) {
+      fxF = contact(m.wheelF, next, -stopF, capF, mf, dt)
+      fxR = contact(m.wheelR, next, appliedR, capR, mr, dt)
+      next = Math.max(0, v + ((fxF + fxR - drag) * dt) / mass)
+    }
+    m.wheelF = Math.max(0, m.wheelF + ((-stopF - fxF) * dt) / mf)
+    m.wheelR = clamp(m.wheelR + ((appliedR - fxR) * dt) / mr, 0, (1.04 * bike.red) / (ratio * 30.41))
+    m.v = Math.min(90, next)
+    if ((m.brake > 0.05 || gas < 0.01) && m.v < 0.1) m.v = m.wheelF = m.wheelR = 0
+    m.acc = (m.v - v) / dt
+    m.slipF = (m.wheelF - m.v) / Math.max(m.v, 2.4)
+    m.slipR = (m.wheelR - m.v) / Math.max(m.v, 2.4)
+    m.angle = (m.angle + (m.wheelR * dt) / radius) % (2 * Math.PI)
+    m.frontAngle = (m.frontAngle + (m.wheelF * dt) / radius) % (2 * Math.PI)
+
+    // Road-frame velocity includes lateral tire slip. The rider requests roll
+    // through a damped steering input, never an instantaneous heading change.
+    const forward = v * Math.cos(m.heading) - m.side * Math.sin(m.heading)
+    const across = v * Math.sin(m.heading) + m.side * Math.cos(m.heading)
+    const ds = forward / (p.k * (1 - p.curv * m.d))
+    m.steer = damp(m.steer, auto ? 0 : input.turn, 6 + h * 2, dt)
+    const maxLat = Math.min(
+      g * Math.tan(((bike.lean - (h === 0 && !auto ? 6 : 0)) * Math.PI) / 180),
+      g * friction * 0.96,
+    )
+    const omega = auto ? 2.55 : 2.1
+    const follow = (v * v * p.curv) / (1 - p.curv * m.d)
+    const preview = auto ? this.road.at(m.s + ds * 0.19).curv : p.curv
+    const tracking =
+      (v * v * preview) / (1 - preview * m.d) -
+      omega * omega * (m.d - c.width * 0.25) -
+      2 * omega * across
+    const manual = m.steer * maxLat - (h === 2 ? 0.74 : 1.5) * across + (h === 0 ? follow : 0)
+    const edge = c.assist ? clamp((Math.abs(m.d) - c.width * 0.32) / (c.width * 0.155)) : 0
+    const demand = clamp(auto ? tracking : mix(manual, tracking, edge), -maxLat, maxLat)
+    const targetRoll = Math.atan(clamp(demand, -v * v * 0.32, v * v * 0.32) / g)
+    const response = 8.8 + bike.rate * 0.68
+    m.rollRate += ((targetRoll - m.lean) * response ** 2 - 1.79 * response * m.rollRate) * dt
+    m.lean += m.rollRate * dt
+    const ay = g * Math.tan(m.lean)
+    const desiredYaw = clamp(ay / Math.max(2, v), -0.34 * v, 0.34 * v)
+    const speed = Math.max(3.5, v)
+    const availableF =
+      Math.sqrt(Math.max(0, capF * capF - fxF * fxF)) * clamp(1.14 - Math.abs(m.slipF), 0.08, 1)
+    const availableR =
+      Math.sqrt(Math.max(0, capR * capR - fxR * fxR)) * clamp(1.14 - Math.abs(m.slipR), 0.08, 1)
+    // Linear bicycle model with camber thrust, finite yaw inertia and
+    // friction-circle saturation. Solve lateral velocity and yaw together.
+    const cf = 15.2 * m.loadF,
+      cr = 16.6 * m.loadR,
+      inertia = mass * base * base * 0.253
+    const camber = m.lean * 0.039
+    const alphaR = ((ay + g * p.bank) * mass * (1 - bias)) / cr,
+      alphaF = ((ay + g * p.bank) * mass * bias) / cf
+    const sideError = (m.side - b * m.yawRate) / speed + alphaR - camber
+    const steer =
+      (base * desiredYaw) / speed + alphaF - alphaR + 0.21 * (desiredYaw - m.yawRate) + sideError * 0.89
+    const counter = clamp((targetRoll - m.lean) * 0.041, -0.032, 0.032) * clamp(v / 8)
+    m.bar = damp(m.bar, clamp(steer - counter, -0.47, 0.47), 28, dt)
+    const kf = cf / speed,
+      kr = cr / speed
+    const u = m.side - dt * (v * m.yawRate + g * p.bank)
+    const lf = cf * (m.bar + camber) - kf * (u + a * m.yawRate),
+      lr = cr * camber - kr * (u - b * m.yawRate)
+    const aa = 1 + kf * dt * (1 / mass + (a * a) / inertia),
+      bb = kf * dt * (1 / mass - (a * b) / inertia)
+    const cc = kr * dt * (1 / mass - (a * b) / inertia),
+      dd = 1 + kr * dt * (1 / mass + (b * b) / inertia)
+    const det = aa * dd - bb * cc
+    const fyF = clamp((dd * lf - bb * lr) / det, -availableF, availableF)
+    const fyR = clamp((aa * lr - cc * lf) / det, -availableR, availableR)
+    const rolling = clamp((v - 1) / 3)
+    m.yawRate = mix(
+      desiredYaw,
+      clamp(m.yawRate + (dt * (a * fyF - b * fyR)) / inertia, -1.45, 1.45),
+      rolling,
+    )
+    m.side = clamp(u + (dt * (fyF + fyR)) / mass, -0.28 * v, 0.28 * v) * rolling
+    m.heading = clamp(m.heading + dt * (m.yawRate - p.curv * p.k * ds), -0.95, 0.95)
+    m.d += across * dt
+    const limit = c.width * 0.5 + 0.48
+    if (Math.abs(m.d) > limit) {
+      m.d = Math.sign(m.d) * limit
+      m.heading = -Math.sign(m.d) * 0.055
+      m.side = m.yawRate = 0
+      m.v *= 0.72
+      m.wheelF = m.wheelR = m.v
+      this.collisions++
+    }
+    m.s += ds * dt
+    m.km += (Math.hypot(v, m.side) * dt) / 1000
+    // Wheel travel about static sag. Road texture reaches each axle in turn.
+    const rough = c.surface === 1 ? 0.009 : 0.0018
+    const bump = (s: number) => rough * (Math.sin(s * 2.1) + 0.35 * Math.sin(s * 5.1))
+    const rate = 16 + bike.rate * 0.74,
+      spring = mass * rate * rate * 0.5
+    const dive = (m.loadF - mass * g * bias) / spring + bump(pf.s)
+    const squat = (m.loadR - mass * g * (1 - bias)) / (spring * 1.24) + bump(pr.s)
+    m.forkRate = suspension(m.fork, m.forkRate, dive, rate, dt)
+    m.shockRate = suspension(m.shock, m.shockRate, squat, rate * 1.1, dt)
+    m.fork = clamp(m.fork + m.forkRate * dt, -0.043, 0.078)
+    m.shock = clamp(m.shock + m.shockRate * dt, -0.038, 0.068)
+  }
+}

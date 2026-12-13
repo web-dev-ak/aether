@@ -1,0 +1,6 @@
+# AETHER | Sculta-Pipe | X across, Y forward, Z up
+units("mm")
+body__post_2 = cyl(37,2260,segs=12) | move(0,0,1130) | mat("metal",color=(0.678,0.698,0.714),metallic=0.87,roughness=0.29) | smooth(48)
+body__sign_3 = box(607,56,755) | bevel(all,22,2) | move(0,0,1987) | mat("iron",color=(0.314,0.333,0.337),metallic=0.65,roughness=0.44) | smooth(48)
+body__warning_4 = box(564,18,712) | bevel(all,8,2) | move(0,-34,1987) | mat("amber",color=(1,0.596,0.141),metallic=0.17,roughness=0.2) | smooth(48)
+body__chevron_5 = extrude2d([(-210,-287),(-21,-287),(212,0),(-21,287),(-210,287),(21,0)],-3,3) | rot(90,0,90) | move(0,0,0) | rot(0,0,-90) | move(0,-46,1987) | mat("tread",color=(0.031,0.031,0.039),metallic=0.01,roughness=0.88) | smooth(48)

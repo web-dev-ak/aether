@@ -1,0 +1,292 @@
+{
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001681) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "riding": {
+    "mode": "ride",
+    "km": 0.12386505997289361,
+    "s": 98.19422390382714,
+    "speed": 23.408256837975017,
+    "auto": true,
+    "lean": -0.39979250469734456,
+    "position": 2.0454232008448288,
+    "crashes": 0,
+    "bike": "vortex",
+    "chunks": 9,
+    "queue": 0,
+    "calls": 303,
+    "triangles": 843877,
+    "buffer": [
+      1440,
+      900
+    ],
+    "fps": 59.93008157149993,
+    "frame": 492,
+    "origin": 0,
+    "geometries": 164,
+    "textures": 21
+  },
+  "manualBrake": [
+    22.670199154048706,
+    17.452867513776095
+  ],
+  "cockpit": {
+    "mode": "ride",
+    "km": 0.16722177736633442,
+    "s": 138.16338560236522,
+    "speed": 11.704689923378332,
+    "auto": true,
+    "lean": -0.17237727155125895,
+    "position": 2.0645392060053447,
+    "crashes": 0,
+    "bike": "vortex",
+    "chunks": 9,
+    "queue": 0,
+    "calls": 252,
+    "triangles": 719245,
+    "buffer": [
+      1440,
+      900
+    ],
+    "fps": 60.077359888074945,
+    "frame": 828,
+    "origin": 0,
+    "geometries": 168,
+    "textures": 22
+  },
+  "garage6": {
+    "mode": "garage",
+    "km": 0.16722177736633442,
+    "s": 138.16338560236522,
+    "speed": 11.704689923378332,
+    "auto": true,
+    "lean": -0.17237727155125895,
+    "position": 2.0645392060053447,
+    "crashes": 0,
+    "bike": "vortex",
+    "chunks": 9,
+    "queue": 0,
+    "calls": 191,
+    "triangles": 647680,
+    "buffer": [
+      1440,
+      900
+    ],
+    "fps": 59.9250936329588,
+    "frame": 1076,
+    "origin": 0,
+    "geometries": 486,
+    "textures": 22
+  },
+  "garage12": {
+    "mode": "garage",
+    "km": 0.16722177736633442,
+    "s": 138.16338560236522,
+    "speed": 11.704689923378332,
+    "auto": true,
+    "lean": -0.17237727155125895,
+    "position": 2.0645392060053447,
+    "crashes": 0,
+    "bike": "vortex",
+    "chunks": 9,
+    "queue": 0,
+    "calls": 191,
+    "triangles": 647680,
+    "buffer": [
+      1440,
+      900
+    ],
+    "fps": 59.935070340464534,
+    "frame": 1130,
+    "origin": 0,
+    "geometries": 486,
+    "textures": 22
+  },
+  "garage18": {
+    "mode": "garage",
+    "km": 0.16722177736633442,
+    "s": 138.16338560236522,
+    "speed": 11.704689923378332,
+    "auto": true,
+    "lean": -0.17237727155125895,
+    "position": 2.0645392060053447,
+    "crashes": 0,
+    "bike": "vortex",
+    "chunks": 9,
+    "queue": 0,
+    "calls": 191,
+    "triangles": 647680,
+    "buffer": [
+      1440,
+      900
+    ],
+    "fps": 59.93008157149984,
+    "frame": 1184,
+    "origin": 0,
+    "geometries": 486,
+    "textures": 22
+  },
+  "photoBytes": 2976891,
+  "world1": [
+    9,
+    468,
+    22
+  ],
+  "world2": [
+    9,
+    470,
+    22
+  ],
+  "world3": [
+    9,
+    470,
+    22
+  ],
+  "world4": [
+    9,
+    469,
+    22
+  ],
+  "world5": [
+    9,
+    470,
+    22
+  ],
+  "world6": [
+    9,
+    470,
+    22
+  ],
+  "world7": [
+    9,
+    461,
+    22
+  ],
+  "world8": [
+    9,
+    468,
+    22
+  ],
+  "world9": [
+    9,
+    470,
+    22
+  ],
+  "world10": [
+    9,
+    476,
+    22
+  ],
+  "world0": [
+    9,
+    476,
+    22
+  ],
+  "rain": {
+    "mode": "ride",
+    "km": 0.25471889943314213,
+    "s": 222.16510007331468,
+    "speed": 26.056555801050322,
+    "auto": true,
+    "lean": 0.23190035495726008,
+    "position": 2.065011749979769,
+    "crashes": 0,
+    "bike": "vortex",
+    "chunks": 9,
+    "queue": 0,
+    "calls": 310,
+    "triangles": 860245,
+    "buffer": [
+      1440,
+      900
+    ],
+    "fps": 59.93008157149984,
+    "frame": 1909,
+    "origin": 0,
+    "geometries": 476,
+    "textures": 22
+  },
+  "resume": [
+    0.25471889943314213,
+    0.262751372705414
+  ],
+  "low": {
+    "mode": "ride",
+    "km": 0.3495589066103746,
+    "s": 316.2373021316158,
+    "speed": 26.050636493147795,
+    "auto": true,
+    "lean": 0.03125005311729463,
+    "position": 2.051494741768772,
+    "crashes": 0,
+    "bike": "vortex",
+    "chunks": 7,
+    "queue": 0,
+    "calls": 164,
+    "triangles": 437081,
+    "buffer": [
+      675,
+      429
+    ],
+    "fps": 59.9250936329588,
+    "frame": 279,
+    "origin": 256,
+    "geometries": 148,
+    "textures": 17
+  },
+  "stream255.4": [
+    8,
+    149,
+    17,
+    256,
+    0
+  ],
+  "stream1151": [
+    7,
+    162,
+    17,
+    1024,
+    0
+  ],
+  "stream1233": [
+    7,
+    162,
+    17,
+    1024,
+    0
+  ],
+  "stream1323": [
+    7,
+    162,
+    17,
+    1280,
+    0
+  ],
+  "stream1840": [
+    7,
+    162,
+    17,
+    1792,
+    0
+  ],
+  "stream1920": [
+    7,
+    162,
+    17,
+    1792,
+    0
+  ],
+  "stream32100": [
+    7,
+    160,
+    17,
+    32000,
+    0
+  ],
+  "stream1000000": [
+    7,
+    160,
+    17,
+    999936,
+    0
+  ],
+  "errors": []
+}

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0e1111" />
+    <title>AETHER — Endless Rides</title>
+    <link rel="icon" href="/mark.svg" />
+  </head>
+  <body>
+    <canvas id="view" aria-label="Aether motorcycle world"></canvas>
+    <div id="ui"></div>
+    <div id="note" role="status"></div>
+    <div id="stats"></div>
+    <button id="fps-meter" title="Customize FPS meter" aria-label="Customize FPS meter" hidden>
+      <span><b id="fps">–</b> FPS <span id="frame-time"></span></span>
+    </button>
+    <div id="loading">
+      <img src="/mark.svg" width="72" /><strong>AETHER</strong><progress max="100" value="2"></progress
+      ><span>Preparing the mountain pass</span>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

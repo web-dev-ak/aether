@@ -1,0 +1,20 @@
+{
+  "frames": 725,
+  "clearedFrames": 0,
+  "meanFps": 59.88321119584457,
+  "p95ms": 20.900000000001455,
+  "maxMs": 34.70000000000073,
+  "peakHorizontalOffsetPx": 5.12803183023743,
+  "peakVerticalOffsetPx": 234.09582085341438,
+  "largestHorizontalJumpPx": 0.10491957652284878,
+  "originChanges": [
+    0,
+    256
+  ],
+  "widths": [
+    1879,
+    1963,
+    2047
+  ],
+  "errors": []
+}

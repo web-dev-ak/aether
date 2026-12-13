@@ -1,0 +1,10 @@
+# AETHER | Sculta-Pipe | X across, Y forward, Z up
+units("mm")
+body__base_2 = cyl(168,820,segs=12) | move(0,0,410) | mat("iron",color=(0.314,0.333,0.337),metallic=0.65,roughness=0.44) | smooth(48)
+body__column_3 = tube([(0,0,750),(0,0,5310),(-171,0,5901),(-597,0,6343),(-2042,0,6610)],r=69,segs=12) | mat("iron",color=(0.314,0.333,0.337),metallic=0.65,roughness=0.44) | smooth(48)
+body__hood_4 = box(928,431,146) | bevel(all,45,2) | move(-2159,0,6592) | mat("iron",color=(0.314,0.333,0.337),metallic=0.65,roughness=0.44) | smooth(48)
+body__panel_5 = box(801,354,37) | bevel(all,16,2) | move(-2159,0,6502) | mat("led",color=(1,0.957,0.871),metallic=0.1,roughness=0.12) | smooth(48)
+body__cap_6 = cyl(185,45,segs=16) | move(0,0,812) | mat("metal",color=(0.678,0.698,0.714),metallic=0.87,roughness=0.29) | smooth(48)
+body__mount_7 = box(442,442,76) | bevel(all,15,2) | move(0,0,38) | mat("iron",color=(0.314,0.333,0.337),metallic=0.65,roughness=0.44) | smooth(48)
+body__maintenance_8 = box(41,167,379) | bevel(all,17,2) | move(-148,0,416) | mat("metal",color=(0.678,0.698,0.714),metallic=0.87,roughness=0.29) | smooth(48)
+body__louvres_9 = box(24,356,37) | move(-2517,0,6490) | array(7,(119,0,0)) | mat("frame",color=(0.204,0.224,0.255),metallic=0.8,roughness=0.31) | smooth(48)
