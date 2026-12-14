@@ -1,6 +1,20 @@
 import { hasRail, surfaceGrid, waterLevel } from './ground'
-import { FJORD, bridge, tunnel, random, region, type Settings } from './config'
+import {
+  FJORD,
+  MOOR,
+  PLAINS,
+  WOODS,
+  bridge,
+  clamp,
+  tunnel,
+  random,
+  scenery,
+  coverage,
+  mix,
+  type Settings,
+} from './config'
 import { Road, CHUNK, point } from './road'
+import { basinAt, roadPeriod } from './road-water'
 export interface Data {
   pos: Float32Array
   uv: Float32Array
@@ -32,7 +46,7 @@ class MeshData {
     }
   }
 }
-const hum = [0.95, 0.09, 1, 0.28, 0.33, 0.98, 0.61, 0, 0.67, 0.39, 0, 0.97]
+const hum = [0.78, 0.09, 1, 0.23, 0.26, 0.96, 0.54, 0, 0.62, 0.39, 0, 0.97, 0.04, 1, 0]
 const greens = [
   [0.45, 0.74, 0.45],
   [1.5, 1.13, 0.9],
@@ -46,6 +60,9 @@ const greens = [
   [0.7, 0.95, 0.63],
   [1, 1, 1],
   [0.68, 0.79, 0.46],
+  [1.47, 0.89, 0.32],
+  [0.39, 0.49, 0.26],
+  [0.87, 0.8, 0.51],
 ]
 export function prepareTerrain(c: Settings, index: number) {
   const start = performance.now(),
@@ -55,6 +72,7 @@ export function prepareTerrain(c: Settings, index: number) {
   const { noise, cols, step, ground } = surfaceGrid(c),
     width = c.width * 0.5
   const islets = random(c.seed + index * 5099 + 2)
+  const saplings = random(c.seed + index * 7351 + 3)
   const land = new MeshData(),
     pavement = new MeshData(),
     gravel = new MeshData()
@@ -71,6 +89,7 @@ export function prepareTerrain(c: Settings, index: number) {
     chevron: [],
     lamp: [],
     chalet: [],
+    windmill: [],
     bridge: [],
     gallery: [],
     stud: [],
@@ -98,12 +117,30 @@ export function prepareTerrain(c: Settings, index: number) {
   let arc = 0
   for (let i = 2; i < ps.length - 1; i++) arc += Math.hypot(ps[i].x - ps[i - 1].x, step)
   const uvScale = (Math.round(arc / 8) * 8) / arc
+  // Separate the 8 m marking phase from a longer coordinate for repairs.
+  // Wrapping only at a tile boundary preserves interpolation and precision.
+  const phase = ((base % roadPeriod) + roadPeriod) % roadPeriod
   let length = 0
   for (let i = 1; i < ps.length - 1; i++) {
     const p = ps[i],
       s = p.s,
-      b = region(s, c),
-      mnt = greens[b]
+      view = scenery(s, c),
+      b = view.t < 0.5 ? view.from : view.to,
+      mnt = greens[view.from].map((x, k) => mix(x, greens[view.to][k], view.t)),
+      plain = coverage(view, PLAINS),
+      wood = coverage(view, WOODS),
+      prairie = coverage(view, MOOR),
+      grove = noise(s * 0.006, 1.95),
+      density = mix(hum[view.from], hum[view.to], view.t),
+      islands =
+        1 -
+        plain -
+        wood -
+        prairie -
+        coverage(view, 1) -
+        coverage(view, 3) -
+        coverage(view, 4) -
+        coverage(view, 7)
     if (i > 1) length += Math.hypot(p.x - ps[i - 1].x, step) * uvScale
     for (let j = 0; j < cols.length; j++) {
       const d = cols[j],
@@ -124,32 +161,40 @@ export function prepareTerrain(c: Settings, index: number) {
         nz = xx * yy - xy * yx,
         mag = Math.hypot(nx, ny, nz)
       land.norm.push(nx / mag, ny / mag, nz / mag)
-      const island = d >= 335 && d <= 820 && b !== 7 && b !== 4 ? 0.185 : 1
+      const island = d >= 335 && d <= 820 ? 1 - 0.815 * islands : 1
+      const crop = plain
+        ? plain *
+          clamp((Math.abs(d) - 8) / 15) *
+          noise(Math.floor((v.x + 0.31 * v.z) / 54) * 0.73, Math.floor((v.z - 0.31 * v.x) / 122) * 0.86)
+        : 0
       land.vertex(
         v.x,
         v.y,
         v.z + base,
         v.x / 8,
         (v.z + base) / 8,
-        shade * mnt[0] * island,
-        shade * mnt[1] * island,
-        shade * mnt[2] * island,
+        shade * mnt[0] * island * (1 + 0.76 * crop),
+        shade * mnt[1] * island * (1 + 0.18 * crop),
+        shade * mnt[2] * island * (1 - 0.48 * crop),
       )
-      if (i < ps.length - 2 && j < cols.length - 1)
-        land.quad((i - 1) * cols.length + j, cols.length)
+      if (i < ps.length - 2 && j < cols.length - 1) land.quad((i - 1) * cols.length + j, cols.length)
     }
+    // The asphalt's RGB attribute carries station, bend-dependent tire path
+    // and drainage. Both sides share a tangent plane across chunk joins.
+    const path = clamp(31 * p.curv, -0.38, 0.38) + noise(s * 0.025, 38) * 0.14
+    const nx = -p.grade * p.nz - p.bank * p.nx
+    const nz = p.grade * p.nx - p.bank * p.nz
+    const norm = Math.hypot(nx, 1, nz)
     for (const d of [-width, width]) {
       const v = point(p, d)
-      pavement.vertex(v.x, v.y, v.z + base, d / 4, length / 4)
-      for (const h of d > 0 ? [width - 0.02, width + 0.91] : [-width - 0.91, -width + 0.02]) {
+      const drainage = basinAt(p, d)
+      pavement.vertex(v.x, v.y, v.z + base, d / 4, length / 4, phase + (s - base), path, drainage)
+      pavement.norm.push(nx / norm, 1 / norm, nz / norm)
+      const apron = 0.83 + 0.27 * noise(s * 0.15, d) + 0.14 * noise(s * 0.039, d)
+      const outer = d + Math.sign(d) * apron
+      for (const h of d > 0 ? [d, outer] : [outer, d]) {
         const w = point(p, h)
-        gravel.vertex(
-          w.x,
-          w.y - (Math.abs(h) > width ? 0.083 : 0.014),
-          w.z + base,
-          h / 2,
-          length / 2,
-        )
+        gravel.vertex(w.x, w.y - (h === d ? 0 : 0.083), w.z + base, h / 2, length / 2)
       }
     }
     if (i < ps.length - 2) {
@@ -159,7 +204,7 @@ export function prepareTerrain(c: Settings, index: number) {
     }
     grassStarts.push(roots.length)
     if (s === base + CHUNK) continue
-    if (b !== 7 && b !== 4) {
+    if (islands > 0.5) {
       const count = Math.round(c.density * step * (c.quality === 0 ? 1.3 : 3.6))
       for (let k = 0; k < count; k++) {
         const root = surface(i, islets(), 410 + islets() * 321)
@@ -211,9 +256,33 @@ export function prepareTerrain(c: Settings, index: number) {
         if (span && s % 16 === 8) prop('bridge', side * width * 0.5, 0, 0, width / 5.5, p.k)
       }
     if (bridge(s) || tunnel(s + step)) continue
-    if (s % 128 === 0 && Math.abs(s) > 80 && rnd() < 0.27 && b !== 7 && b !== FJORD) {
-      const q = ground(p, -width - 9)
-      props.chalet.push([q.x, q.y, q.z + base, -p.yaw + 1.57, 1, 1, 0, 0])
+    // Plant wind farms in exposed stretches. Keep the approaches clear.
+    if ((plain > 0.46 || prairie > 0.62) && s % 96 === 0 && Math.abs(s) > 60 && grove > -0.58) {
+      const d = (noise(s * 0.021, 8) > 0 ? 1 : -1) * (83 + 52 * (1 + noise(8, s * 0.009)))
+      const q = surface(i, 0, d)
+      if (q.y > waterLevel(c) + 3) {
+        const size = 1 + 0.18 * noise(s * 0.035, 7)
+        props.windmill.push([q.x, q.y - 0.9, q.z + base, 0.43 + 0.21 * grove, size, size, 0, 0])
+      }
+    }
+    if (
+      [0, 2, 3, 5, 6, PLAINS].includes(b) &&
+      s % 32 === 0 &&
+      Math.abs(s) > 90 &&
+      noise(s * 0.0041, 12.5) > 0.33
+    ) {
+      const side = noise(s * 0.003, 51) > 0 ? 1 : -1
+      const q = surface(i, 0, side * (width + 11 + noise(3, s * 0.017) * 5))
+      props.chalet.push([
+        q.x,
+        q.y - 0.34,
+        q.z + base,
+        -p.yaw - side * 1.57 + noise(s * 0.04, 5) * 0.13,
+        1,
+        1,
+        0,
+        0,
+      ])
     }
     // Vary the roadside canopy in clusters, alternating open views and shade.
     if (b === FJORD && s % 4 === 0 && noise(s * 0.043, 13) > -0.19) {
@@ -231,33 +300,77 @@ export function prepareTerrain(c: Settings, index: number) {
         0.08 + rnd() * 0.37,
       ])
     }
-    const cnt = Math.ceil(step * c.density * (b === FJORD ? 6 : 9))
+    // Younger growth occupies pockets at the forest edge. Sample each
+    // side independently to leave sightlines into occasional clearings.
+    if (s % 4 === 0 && (b === WOODS || b === 2 || b === 5 || (b === 0 && Math.abs(s) > 110))) {
+      for (const side of [-1, 1]) {
+        const pocket = noise(s * 0.022, side * 29)
+        if (pocket < (b === WOODS ? -0.46 : 0.03) || saplings() > c.density) continue
+        const adult = saplings() < (b === WOODS ? 0.41 : 0.16)
+        const d = side * (width + (adult ? 4.7 : 2.6) + 3.6 * saplings())
+        const root = surface(i, saplings(), d)
+        if (root.y < waterLevel(c) + 0.7) continue
+        const h = adult ? 10 + 14 * saplings() : 1.7 + 4.6 * saplings()
+        const species = b === WOODS && !adult && saplings() < 0.63 ? 2 : b
+        props.trees.push([
+          root.x,
+          root.y - 0.14 - h * 0.018,
+          root.z + base,
+          saplings() * 6,
+          h,
+          species,
+          saplings(),
+          saplings(),
+        ])
+      }
+    }
+    // Mature woodland crowns are much larger and overlap at meadow
+    // spacing. Leave space between trunks and spend that budget on saplings.
+    const cnt = Math.ceil(step * c.density * (b === FJORD ? 6 : 9 - 3.5 * wood))
     for (let t = 0; t < cnt; t++) {
-      const d = (width + 1.9 + rnd() ** 1.28 * (b === FJORD ? 94 : 320)) * (rnd() < 0.5 ? -1 : 1)
+      const d =
+        (width + 1.9 + rnd() ** (1.28 + wood * 0.29) * (b === FJORD ? 94 : 320)) * (rnd() < 0.5 ? -1 : 1)
       if (b === FJORD && (d > 0 || d < -95)) continue
       const v = surface(i, rnd(), d),
         mask = noise(v.x * 0.017, v.z * 0.017) * 0.38 + noise(v.x * 0.065, v.z * 0.065) * 0.17
       if (
-        (b === 7 && Math.abs(d) > 26) ||
-        v.y < -26 ||
+        (b === 7 && Math.abs(d) > 43) ||
+        (b === 4 && d > width + 4) ||
+        v.y < waterLevel(c) + 0.5 ||
         (Math.abs(s) < 36 && (d > 0 ? d < 98 : d > -41)) ||
         (Math.abs(s) < 86 && d > 0 && d < 68 && b !== 8)
       )
         continue
-      if (Math.abs(d) < 33 && rnd() < 0.22 && (b !== FJORD || Math.abs(d) < width + 2.6)) {
+      if (
+        Math.abs(d) < 42 &&
+        rnd() < (b === 7 ? 0.41 : b === 1 ? 0.35 : b === MOOR ? 0.28 : b === PLAINS ? 0.018 : 0.14) &&
+        (b !== FJORD || Math.abs(d) < width + 2.6)
+      ) {
         props.stones.push([
           v.x,
           v.y - 0.28,
           v.z + base,
           rnd() * 6,
-          0.28 + rnd() ** 3 * 1.74,
+          0.24 +
+            rnd() ** 3 *
+              (b === 7 || b === 1 ? Math.min(3, Math.abs(d) * 0.17) : b === MOOR ? 1.1 : 1.52),
           0.68 + rnd(),
-          0,
+          b,
           0,
         ])
-      } else if (b !== 7 && mask + hum[b] * 0.66 > rnd() && Math.abs(d) > width + 3) {
-        const h = (6 + rnd() * 15) * (Math.abs(d) < 18 ? 0.71 : 1)
-        props.trees.push([v.x, v.y - 0.42 - h * 0.024, v.z + base, rnd() * 6, h, b, rnd(), rnd()])
+      } else if (
+        density > 0 &&
+        mask * (1 - plain) + density * (0.57 + grove * 0.56) + wood * 0.21 > rnd() &&
+        Math.abs(d) > width + 2.9
+      ) {
+        const species = rnd() < view.t ? view.to : view.from
+        if (species === MOOR || species === 7) continue
+        const h =
+          (5 + rnd() ** 1.3 * 17) *
+          (Math.abs(d) < 18 ? 0.74 : 1) *
+          (1 + 0.17 * grove + wood * 0.68) *
+          (b === 6 ? 0.54 : 1)
+        props.trees.push([v.x, v.y - 0.24 - h * 0.022, v.z + base, rnd() * 6, h, species, rnd(), rnd()])
       }
     }
     if (b === 8) continue
@@ -269,11 +382,22 @@ export function prepareTerrain(c: Settings, index: number) {
         x = v.x,
         y = v.y - 0.04,
         z = v.z + base
-      const h = 0.16 + rnd() ** 1.8 * 0.43 + noise(x * 0.5, z * 0.5) * 0.11
+      const patch = noise(x * 0.24, v.z * 0.24)
+      const h = (0.18 + rnd() ** 1.8 * 0.43 + patch * 0.18) * (1 + 0.38 * plain - 0.24 * prairie)
       if (h < 0.13 || (b === FJORD && (d > width + 1.9 || d < -width - 2.7))) continue
       if (b === 7 && noise(x * 0.57, z * 0.38) < -0.12) continue
-      const shade = 0.69 + rnd() * 0.42
-      const flower = rnd() < (b === 3 ? 0.6 : 0.004)
+      const shade = (0.74 + rnd() * 0.34 + 0.13 * patch) * (1 - 0.22 * wood)
+      const flower =
+        rnd() <
+        (b === 3
+          ? 0.22 + 0.48 * patch
+          : b === MOOR
+            ? 0.07
+            : b === 7 || b === PLAINS
+              ? 0
+              : patch > 0.28
+                ? 0.12
+                : 0.004)
       const theta = rnd() * 6.28
       roots.push(x, y, z, d, h, shade, +flower, theta, b)
     }
@@ -293,6 +417,45 @@ export function prepareTerrain(c: Settings, index: number) {
 
 export type TerrainTile = ReturnType<typeof prepareTerrain>['tile']
 export type GrassPlan = ReturnType<typeof prepareTerrain>['plan']
+
+// Curved fronds share a central rachis. Adjacent leaflets use the same
+// stem vertices so the silhouette is serrated even when viewed edge on.
+function fern(g: MeshData, x: number, y: number, z: number, h: number, theta: number, shade: number) {
+  for (let j = 0; j < 6; j++) {
+    const a = theta + j * 2.4,
+      dx = Math.sin(a),
+      dz = Math.cos(a)
+    const r = h * (0.64 + 0.06 * j)
+    let last = 0
+    for (let n = 0; n <= 7; n++) {
+      const t = n / 7,
+        bx = x + dx * r * t * t,
+        by = y + h * t * (1.97 - 1.32 * t - 0.046 * j),
+        bz = z + dz * r * t * t
+      const s = shade * (0.28 + 0.86 * t),
+        id = g.pos.length / 3
+      g.vertex(bx, by, bz, -3, 1, s * 0.14, s * 0.32, s * 0.042)
+      if (n > 0) {
+        const w = r * (0.033 + 0.16 * Math.sin(2.85 * t))
+        for (const side of [-1, 1]) {
+          const tip = g.pos.length / 3
+          g.vertex(
+            bx + dz * side * w + dx * w * 0.31,
+            by + 0.28 * w,
+            bz - dx * side * w + dz * w * 0.31,
+            -3,
+            1,
+            s * 0.39,
+            s * 0.61,
+            s * 0.11,
+          )
+          g.idx.push(last, id, tip)
+        }
+      }
+      last = id
+    }
+  }
+}
 
 function grassMesh({ index, c, roots, starts }: GrassPlan) {
   const grass = new MeshData()
@@ -316,24 +479,34 @@ function grassMesh({ index, c, roots, starts }: GrassPlan) {
         theta = roots[i + 7],
         b = roots[i + 8]
       const size = grass.pos.length / 3
+      const gold = b === PLAINS || b === 7
+      const spread = b === PLAINS ? 1.48 : b === WOODS ? 1.24 : 1
       for (let k = 0; k < 2; k++) {
-        const dx = Math.sin(theta + k * 1.57) * h * 0.82,
-          dz = Math.cos(theta + k * 1.57) * h * 0.82
+        const dx = Math.sin(theta + k * 1.57) * h * spread,
+          dz = Math.cos(theta + k * 1.57) * h * spread
         grass.vertex(x - dx, y, z - dz, 0, 0, shade, shade, shade)
         grass.vertex(x + dx, y, z + dz, 1, 0, shade, shade, shade)
         grass.vertex(x - dx, y + h, z - dz, 0, 1, 2.1 * shade, 2.3 * shade, shade * 1.72)
         grass.vertex(x + dx, y + h, z + dz, 1, 1, 2.1 * shade, 2.3 * shade, shade * 1.72)
-        if (b === 7)
+        if (gold || b === MOOR || b === 5)
           for (let j = grass.col.length - 12; j < grass.col.length; j += 3) {
-            grass.col[j] *= 1.59
-            grass.col[j + 1] *= 0.66
-            grass.col[j + 2] *= 0.38
+            grass.col[j] *= gold ? 1.55 : 1.04
+            grass.col[j + 1] *= gold ? 0.65 : 0.81
+            grass.col[j + 2] *= gold ? 0.48 : 0.77
           }
         grass.quad(size + 4 * k, 2)
       }
       // Varied seed heads and leaf silhouettes catch the light at the
       // verge. A separate stream keeps the obstacle layout independent.
-      if (c.quality > 0 && b !== 7 && Math.abs(d) - width < 10 && tufts() < 0.73) {
+      if (
+        c.quality > 0 &&
+        [0, WOODS, 2, 5, FJORD].includes(b) &&
+        Math.abs(d) - width < 8 &&
+        h > 0.28 &&
+        tufts() < (b === WOODS || b === 2 ? 0.089 : 0.026)
+      ) {
+        fern(grass, x, y, z, h * 1.4, theta, shade)
+      } else if (c.quality > 0 && b !== 7 && Math.abs(d) - width < 10 && tufts() < 0.62) {
         const phase = tufts() * 6.28
         for (let j = 0; j < 4; j++) {
           const a = phase + j * 2.41
@@ -353,8 +526,8 @@ function grassMesh({ index, c, roots, starts }: GrassPlan) {
             bz + dz * tip,
             -2,
             1,
-            0.42 * shade,
-            0.442 * shade,
+            (gold ? 0.94 : 0.38) * shade,
+            (gold ? 0.56 : 0.442) * shade,
             0.118 * shade,
           )
           grass.idx.push(id, id + 1, id + 2)
@@ -362,17 +535,17 @@ function grassMesh({ index, c, roots, starts }: GrassPlan) {
       }
       if (flower) {
         const j = grass.pos.length / 3,
-          blue = noise(x * 0.15, z * 0.15) > 0
+          blue = b === MOOR || noise(x * 0.15, (z - index * CHUNK) * 0.15) > 0
         for (let k = 0; k < 5; k++)
           grass.vertex(
-            x + (b === 3 ? 0.085 : 0.031) * Math.cos(k * 1.26),
-            y + h + Math.sin(k * 1.26) * (b === 3 ? 0.072 : 0.042),
-            z + 0.047 * Math.sin(k * 1.26),
+            x + (b === 3 ? 0.046 : 0.024) * Math.cos(k * 1.26),
+            y + h * 0.87 + Math.sin(k * 1.26) * 0.024,
+            z + 0.032 * Math.sin(k * 1.26),
             -1,
             1,
-            blue ? 1.18 : 1.8,
-            blue ? 0.27 : 1.16,
-            blue ? 2.35 : 0.046,
+            blue ? 0.76 : 1.48,
+            blue ? 0.29 : 0.94,
+            blue ? 1.37 : 0.16,
           )
         grass.idx.push(j, j + 1, j + 2, j, j + 2, j + 3, j, j + 3, j + 4)
       }

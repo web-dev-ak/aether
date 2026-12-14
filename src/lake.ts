@@ -1,6 +1,9 @@
 import * as T from 'three'
+import { aerialLight } from './air'
 
-const fragmentShader = `
+const fragmentShader =
+  aerialLight +
+  `
 varying vec3 world;
 uniform sampler2D reflection,weather;
 uniform mat4 reflectedView;
@@ -32,7 +35,8 @@ void main(){
  vec3 water=mix(deep,reflectedColor*vec3(.76,.89,.96),.175+.725*fresnel);
  float spec=max(dot(ray,sun),0.);
  water+=vec3(1.,.748,.442)*(pow(spec,2600.)*11.+pow(spec,64.)*.17)*daylight*(1.-storm);
- gl_FragColor=vec4(mix(water,fog,1.-exp(-dist*(.000166+veil*.008))),1.);
+ // Reflection already includes the air above the far shore.
+ gl_FragColor=vec4(mix(water,atmosphereAt(water,world,vec2(0.,.45),0.),1.-.75*fresnel),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }

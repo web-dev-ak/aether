@@ -27,6 +27,7 @@ export class Assets {
     ]
     const tex = [
       'asphalt',
+      'pavement',
       'normal',
       'rough',
       'grass',
@@ -115,7 +116,7 @@ export class Assets {
           m.flipY = false
           m.minFilter = T.LinearFilter
         } else {
-          m.colorSpace = ['normal', 'rough', 'quarry-nor_gl', 'gneiss-nor'].includes(name)
+          m.colorSpace = ['normal', 'rough', 'pavement', 'quarry-nor_gl', 'gneiss-nor'].includes(name)
             ? T.NoColorSpace
             : T.SRGBColorSpace
           if (!['spruce', 'fir', 'grass_medium_01', 'island_tree_01'].includes(name))

@@ -38,6 +38,7 @@ const items = [
     'notices/terrain.txt',
   ),
   ...materials.sort((a, b) => a.file.localeCompare(b.file)),
+  open('pavement.webp', 'AETHER', 'tools/pavement-map.mjs', 'Original project work'),
   open(
     'rider.glb',
     'Innerscene',

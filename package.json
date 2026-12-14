@@ -33,6 +33,12 @@
     "check:mirrors": "npm run build:benchmark && node tools/mirror-review.mjs && node tools/benchmark.mjs atlasCockpit-fixed atlasCockpit-fixed-mirrors atlasCockpit-fixed-cloth atlasCockpit-adaptive",
     "check:lines": "vitest run tests/hydraulics.test.ts tests/rider-fit.test.ts tests/models.test.ts && npm run build:benchmark && node tools/line-review.mjs",
     "test:offroad": "node tools/offroad.mjs",
+    "check:handling": "npm run build:benchmark && node tools/handling-check.mjs",
+    "check:light": "npm run build:benchmark && node tools/light-review.mjs",
+    "check:pavement": "npm run build:benchmark && node tools/pavement-review.mjs",
+    "check:shadows": "npm run build:benchmark && node tools/shadow-review.mjs",
+    "check:landscapes": "npm run build:benchmark && node tools/landscape-review.mjs",
+    "assets:pavement": "node tools/pavement-map.mjs",
     "test:menu": "node tools/menu.mjs",
     "test:production": "node tools/production.mjs"
   },

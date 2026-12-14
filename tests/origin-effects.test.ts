@@ -71,3 +71,33 @@ it('leaves earlier off-road tyre marks and drifting dust at their world position
   }
   expect(originAt(ride.state.s)).toBe(256)
 })
+
+it('emits smoke at rest, leaves rubber on launch and clears old effects', () => {
+  const ride = new Ride(new Road({ ...defaults }))
+  const atm = { wind: 0, wet: 0, snow: 0, u: { daylight: { value: 1 } } } as Atmosphere
+  const trail = new Trail(new T.Scene())
+  const update = () => trail.update(ride, atm, 0, 1080, false)
+  const m = ride.state
+  Object.assign(m, { burnout: 1, wheelR: 24 })
+  for (let i = 0; i < 30; i++) {
+    m.clock = i / 30
+    update()
+  }
+  expect(trail['clouds'].drawRange.count).toBe(30)
+  update()
+  expect(trail['clouds'].drawRange.count).toBe(30)
+  Object.assign(m, { v: 6, s: 0.5, clock: 1 })
+  update()
+  expect(trail['rubber'].getX(0)).toBeGreaterThan(0)
+  expect(trail['trail'].getZ(0)).not.toBe(trail['trail'].getZ(2))
+  Object.assign(m, { burnout: 0, wheelR: 6, s: 15, clock: 3 })
+  update()
+  expect(trail['cloud'].visible).toBe(false)
+  m.clock = 9
+  update()
+  expect(trail['ribbon'].visible).toBe(false)
+  Object.assign(m, { burnout: 1, wheelR: 24, v: 0 })
+  atm.wet = 1
+  update()
+  expect(trail['cloud'].visible).toBe(false)
+})

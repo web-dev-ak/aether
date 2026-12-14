@@ -70,7 +70,7 @@ export class RideControls {
     c.turn = clamp(Math.sign(this.counts[3]) - Math.sign(this.counts[2]) + this.pad.axis, -1, 1)
     c.gas = this.counts[0] ? 1 : this.pad.gas
     c.brake = this.counts[1] ? 1 : this.pad.brake
-    c.rear = this.counts[4] ? 1 : 0
+    c.rear = this.counts[4] || (this.pad.buttons & 32) ? 1 : 0
     return c
   }
 }

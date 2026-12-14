@@ -1,5 +1,21 @@
 # Performance and validation
 
+## M5.3 · Endless Journey and forest density · 15 December 2026
+
+At 1920 × 1080, the mixed route averaged 60.0 FPS and Old Growth Forest averaged 59.5 FPS. Adaptive scaling remained at full resolution in the final forest run. Both recorded a 20.9 ms frame p95, above the 18 ms goal. A long stall in the initial forest run did not recur after tree thinning and shader warm-up. One repeat cannot establish the cause. [Measurements and reproduction steps](docs/benchmarks/m5-landscapes/README.md) · [Compare 12 scenes](docs/benchmarks/m5-landscapes/compare.html)
+
+## M4.3 and M4.5 · Light calibration and contact shadows · 15 December 2026
+
+The [eight game views and three calibration scenes](docs/benchmarks/m4-shadows/compare.html) show the revised lighting. Removing the flat motorcycle shadow planes saved three draws in each game view. Both 1080p rides averaged 60 FPS with a 20.9 ms frame p95, above the 18 ms goal. No measured interval exceeded 33 ms. [Shadow stability tests](docs/benchmarks/m4-shadows/README.md) · [Frame timings](docs/benchmarks/m4-shadows/timing.json)
+
+## M5.1 and M5.6 · Pavement and rain · 15 December 2026
+
+All [six dry and wet crossings](docs/benchmarks/m5-pavement/README.md) passed at the 256 m shift. The eight [matched views](docs/benchmarks/m5-pavement/compare.html) kept their draw counts. Both 1080p rides averaged 60 FPS and measured 20.9 ms p95 with no frames above 33 ms after warmup. Main GPU p95 was 14.03 ms for Alpine and 15.15 ms for Fjord. A [repeat of Fjord](docs/benchmarks/m5-pavement/fjord-repeat.json) measured 13.93 ms on the main GPU with the same 20.9 ms frame interval at p95. The 18 ms target is open. [Timing data](docs/benchmarks/m5-pavement/timing.json)
+
+## M4.4 · Light and distance · 15 December 2026
+
+The [Alpine and Fjord lighting checks](docs/benchmarks/m4-light/README.md) each averaged 60 FPS at 1920 × 1080. Both measured 20.9 ms at the 95th percentile against the 18 ms goal. Neither recorded a frame over 33 ms in the 19 seconds measured after warmup. These short runs leave endurance and hardware coverage open. [Compare eight scenes](docs/benchmarks/m4-light/compare.html) · [Timing data](docs/benchmarks/m4-light/timing.json)
+
 ## M1.6 and M6.2 · Camera framing and detailed bikes · 14 December 2026
 
 The [six motion runs](docs/benchmarks/m1-06/README.md) compare the submission camera to an absolute control through the 256 m shift. The revised close view kept the estimated rear tire contact in frame for all 1,635 samples. The [Vortex and Nomad report](docs/benchmarks/m6-02/README.md#frame-pacing) includes the model cost and the startup comparison. Both 1080p rides held about 60 FPS after warm-up. The 20.9 ms p95 misses the 18 ms target. The loading screen now primes the mirror shader. Alpine still reached 41.7 ms at startup.

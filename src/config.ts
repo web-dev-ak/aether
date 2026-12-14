@@ -115,6 +115,10 @@ export const bikes = [
   },
 ]
 export const FJORD = 11
+export const JOURNEY = 10,
+  PLAINS = 12,
+  WOODS = 13,
+  MOOR = 14
 // An opt-in scenic setup. Leave saved rides, input bindings and graphics choices alone.
 export const fjordRide = {
   biome: FJORD,
@@ -148,6 +152,9 @@ export const worlds = [
   'Night Highway',
   'Endless Journey',
   'Fjord Road',
+  'Golden Plains',
+  'Old Growth Forest',
+  'Highland Moor',
 ]
 export const cameras = ['Chase', 'Close chase', 'Rider', 'Handlebars', 'Cinematic']
 export const weathers = [
@@ -252,7 +259,7 @@ export const actions = [
   'Brake',
   'Left',
   'Right',
-  'Rear brake',
+  'Rear brake / drift',
   'Shift up',
   'Shift down',
   'Look left',
@@ -289,11 +296,93 @@ export function random(seed: number) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
 }
-export function region(s: number, c: Settings) {
-  if (c.biome !== 10) return c.biome
-  const route = [0, 5, 3, 6, 2, 4, 7, 1, 8, 0, 9]
-  return route[((Math.floor((s + 500) / 3800) % route.length) + route.length) % route.length]
+// Keep the opening mountain, forest and grassland reveal. Shuffle later
+// stretches in related pairs. Each block visits every landscape once.
+const itinerary = [0, WOODS, PLAINS, 7, 4, 5, 1, 8, 6, 3, 2, MOOR]
+const gates = [-248, 434, 988, 1732, 2416, 3100, 3816, 4632, 5408, 6160, 6976, 7744]
+const plans = new Map<string, { order: number[]; starts: number[] }>()
+function trip(seed: number, block: number) {
+  const id = seed + '/' + block
+  let plan = plans.get(id)
+  if (plan) return plan
+  const rng = random(seed ^ Math.imul(block, 0x9e3779b1))
+  const order = itinerary.slice()
+  if (block !== 0 || seed !== 8347291) {
+    const first = block === 0 ? 4 : 0
+    for (let i = 10; i > first; i -= 2) {
+      const j = first + 2 * Math.floor(rng() * ((i - first) / 2 + 1))
+      for (let k = 0; k < 2; k++) [order[i + k], order[j + k]] = [order[j + k], order[i + k]]
+    }
+  }
+  const starts = gates.map((s, i) => s + (i ? Math.round((rng() - 0.5) * 144) : 0))
+  plan = { order, starts }
+  if (plans.size >= 12) plans.delete(plans.keys().next().value!)
+  plans.set(id, plan)
+  return plan
 }
-export const tunnel = (s: number) => Math.abs(((((s - 1936) % 2240) + 3360) % 2240) - 1120) < 72
-export const bridge = (s: number) =>
-  ((s % 2240) + 2240) % 2240 >= 1152 && ((s % 2240) + 2240) % 2240 < 1312
+
+// A quintic transition has continuous grade and curvature at either end.
+export function scenery(s: number, c: Settings) {
+  const b = c.biome
+  if (b !== JOURNEY) return { from: b, to: b, t: 0, dt: 0, ddt: 0 }
+  const block = Math.floor((s + 248) / 8960),
+    local = s - block * 8960
+  const { order, starts } = trip(c.seed, block)
+  let i = 0
+  while (i < 11 && local >= starts[i + 1]) i++
+  const end = i === 11 ? 8712 : starts[i + 1]
+  const entering = local - starts[i] < 168
+  if (!entering && end - local >= 168) return { from: order[i], to: order[i], t: 0, dt: 0, ddt: 0 }
+  const j = entering ? i : i + 1
+  const from = j ? order[j - 1] : trip(c.seed, block - 1).order[11]
+  const to = j < 12 ? order[j] : trip(c.seed, block + 1).order[0]
+  const u = (local - (entering ? starts[i] : end) + 168) / 336
+  return {
+    from,
+    to,
+    t: u * u * u * (10 + u * (6 * u - 15)),
+    dt: (30 * u * u * (1 - u) * (1 - u)) / 336,
+    ddt: (60 * u * (1 - u) * (1 - 2 * u)) / (336 * 336),
+  }
+}
+export type Scenery = ReturnType<typeof scenery>
+export function coverage(view: Scenery, b: number) {
+  return (view.from === b ? 1 - view.t : 0) + (view.to === b ? view.t : 0)
+}
+export function region(s: number, c: Settings) {
+  if (c.biome !== JOURNEY) return c.biome
+  const v = scenery(s, c)
+  return v.t < 0.5 ? v.from : v.to
+}
+// Keep deck joints on 16 m boundaries and gallery sections on 4 m
+// boundaries. The 24 offsets share the pavement's 53,760 m period.
+export const galleryOffsets = [
+  0, 0, -368, -244, 440, -372, 184, 36, -404, 168, -88, 520, -164, 344, -284, 28, 380, -192, 196, -428,
+  392, 112, -296, 0,
+]
+const decks = [
+  1232, 768, 1024, 912, 1136, 768, 1280, 640, 992, 784, 1232, 720, 1088, 1200, 816, 1344, 592, 1040,
+  1200, 784, 1056, 672, 1280, 864,
+]
+const schedule = (i: number) => ((i % 24) + 24) % 24
+export function tunnelDistance(s: number) {
+  const i = Math.floor((s - 816) / 2240)
+  return Math.abs(s - 1936 - i * 2240 - galleryOffsets[schedule(i)])
+}
+export const tunnel = (s: number) => tunnelDistance(s) < 72
+// Ambient light reaches into either portal. Use the same curve on the way
+// out, when reversing, and when resuming a saved trip inside the gallery.
+const underRoof = (d: number, width: number) => 1 - smooth((Math.abs(d) - width * 0.5 - 1) / 2)
+export const tunnelShade = (s: number, d: number, width: number) =>
+  smooth((84 - tunnelDistance(s)) / 42) * underRoof(d, width)
+// Precipitation stops at the portal even while the entrance is still lit.
+export const tunnelCover = (s: number, d: number, width: number) =>
+  smooth((84 - tunnelDistance(s)) / 12) * underRoof(d, width)
+export function deckOffset(s: number) {
+  const i = Math.floor(s / 2240)
+  return s - i * 2240 - decks[schedule(i)]
+}
+export function bridge(s: number) {
+  const offset = deckOffset(s)
+  return offset >= -80 && offset < 80
+}

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AETHER · Pavement and rain</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101314;color:#f6f6ee;font:15px/1.45 system-ui,sans-serif}
+main{width:min(94vw,1480px,143vh);margin:3vh auto}
+header,footer,.tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+a{color:#d2fc75;text-decoration:none}a:hover{text-decoration:underline}
+header{border-bottom:1px solid #383e3f;padding-bottom:13px}
+header b{letter-spacing:.23em}
+h1{font-size:clamp(21px,2vw,32px);font-weight:550;margin:0;letter-spacing:-.04em}
+.tools{margin:17px 0}
+select,button{font:inherit;background:#202527;color:inherit;border:1px solid #464d4c;border-radius:8px;padding:.54em .85em;cursor:pointer}
+button:hover,select:hover{border-color:#d2fc75}
+figure{margin:0;position:relative;aspect-ratio:16/9;background:#1c2021;overflow:hidden;border-radius:10px;--x:43%}
+figure img{position:absolute;width:100%;height:100%;inset:0;object-fit:contain}
+#after{clip-path:inset(0 0 0 var(--x))}
+figure span{position:absolute;top:4%;left:2%;background:#080b0dcc;font-size:12px;padding:.4em .75em;border-radius:5px;letter-spacing:.05em}
+figure span:last-of-type{left:auto;right:2%;color:#d2fc75}
+figure i{position:absolute;left:var(--x);width:2px;height:100%;background:#f8ffe9;box-shadow:0 0 6px #0006}
+figure i:after{content:'‹ ›';position:absolute;top:50%;transform:translate(-50%,-50%);background:#e1ffa9;border-radius:50%;width:35px;text-align:center;font:700 20px/35px system-ui;color:#15230d}
+input{position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0;cursor:ew-resize}
+figure:focus-within{outline:2px solid #d2fc75;outline-offset:4px}
+footer,p{color:#afb8b9}p{margin:14px 0 19px}footer{font-size:13px}
+@media(max-width:610px){main{width:94vw}.tools{align-items:stretch}select{width:100%}footer{display:grid}figure span{font-size:10px}}
+</style>
+</head>
+<body>
+<main>
+<header><b>AETHER</b><a href="../../../REALISM_PLAN.html#phase-tracker">Phase tracker ↗</a></header>
+<div class="tools"><h1>Pavement and rain</h1><select id="scene" aria-label="View"></select></div>
+<figure>
+<img id="before" alt="Original pavement"><img id="after" alt="Revised pavement">
+<span>Before</span><span>After</span><i></i>
+<input aria-label="Before and after divider" type="range" min="0" max="100" value="43">
+</figure>
+<p id="detail" aria-live="polite"></p>
+<footer><div>Drag the divider or use the arrow keys. Each pair uses the same camera and route.</div>
+<div><a id="old">Original frame ↗</a> &nbsp; <a id="updated">Updated frame ↗</a></div></footer>
+</main>
+<script>
+const views = {
+ edge:['Right shoulder · 212 m','Follow the white line past the bike. Loose stones break into the paint, and the gravel apron changes width.'],
+ glare:['After rain · 360 m','Compare the sky reflections under the trees and the warm highlights in the wheel paths. Switch to Dry bend for the same view before rain.'],
+ bend:['Dry bend · 360 m','Check the darker repaired areas and the way the tire paths follow the curve.'],
+ seam:['Tile boundary · 252 m','The world origin changes four metres ahead of the bike. Trace the stripe, asphalt and gravel through the join.'],
+ alpine:['Alpine Pass · 0 m','Compare the size of the aggregate and the contrast of the wheel paths near the rider.'],
+ noon:['Noon cockpit · 360 m','Follow the hairline cracks and dash edges as they recede into the bend.'],
+ wet:['Wet cockpit · 190 m','Look at the isolated pools along the tree shadows and the sheen on the exposed asphalt.'],
+ snow:['Packed snow · 501 m','Check how much paint shows under the snow and how the darker compressed tracks follow the turn.']
+}
+const $=s=>document.querySelector(s), select=$('select')
+for(const [id,[title]] of Object.entries(views))select.add(new Option(title,id))
+function show(){
+ const id=select.value
+ $('#before').src=$('#old').href='before/'+id+'.jpg'
+ $('#after').src=$('#updated').href='after/'+id+'.jpg'
+ $('#detail').textContent=views[id][1]
+}
+function openView(){
+ select.value=Object.hasOwn(views,location.hash.slice(1))?location.hash.slice(1):'edge'
+ show()
+}
+select.onchange=()=>{location.hash=select.value;show()}
+window.onhashchange=openView
+$('input').oninput=e=>$('figure').style.setProperty('--x',e.target.value+'%')
+openView()
+</script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { clamp, random, tunnel } from './config'
+import { clamp, random, tunnelCover } from './config'
 import { geometry, type Ride } from './physics'
 import type { Atmosphere } from './atmosphere'
 
@@ -9,6 +9,7 @@ export class Spray {
   readonly uniforms = {
     phase: { value: 0 },
     speed: { value: 0 },
+    frontFlow: { value: 0 },
     axles: { value: new T.Vector2() },
     slip: { value: 0 },
     strength: { value: 0 },
@@ -27,7 +28,7 @@ export class Spray {
       transparent: true,
       depthWrite: false,
       vertexShader: `
-      uniform float phase,speed,slip,strength;
+      uniform float phase,speed,slip,strength,frontFlow;
       uniform vec2 axles;
       varying float alpha;
       void main(){
@@ -41,7 +42,7 @@ export class Spray {
         vec4 view=modelViewMatrix*vec4(p,1.);
         gl_Position=projectionMatrix*view;
         gl_PointSize=clamp((4.+26.*t+position.z*8.)/max(.35,-view.z),1.,42.);
-        alpha=strength*(.06+.29*rear)*(1.-t)*(1.-smoothstep(-1.,-.33,view.z));
+        alpha=mix(.06*frontFlow,.35*strength,rear)*(1.-t)*(1.-smoothstep(-1.,-.33,view.z));
       }`,
       fragmentShader: `
       varying float alpha;
@@ -63,12 +64,15 @@ export class Spray {
       u = this.uniforms
     const [front, rear] = geometry[c.bike]
     const dirt = ride.dirt
-    const wet = atm.wet * (1 - atm.snow)
-    u.strength.value = clamp((m.v - 4) / 19) * Math.max(wet, dirt * 0.73, atm.snow * 0.47)
-    this.particles.visible = !park && u.strength.value > 0.028 && !tunnel(m.s)
+    const wet = m.waterR * (1 - atm.snow)
+    const speed = Math.max(m.v, m.burnout * m.wheelR)
+    const loose = Math.max(dirt * 0.73, atm.snow * 0.47) * (1 - tunnelCover(m.s, m.d, c.width))
+    u.strength.value = clamp((speed - 4) / 19) * Math.max(wet, loose)
+    u.frontFlow.value = clamp((m.v - 4) / 19) * Math.max(m.waterF * (1 - atm.snow), loose)
+    this.particles.visible = !park && Math.max(u.strength.value, u.frontFlow.value) > 0.028
     if (!this.particles.visible) return
     u.phase.value = m.clock
-    u.speed.value = m.v
+    u.speed.value = speed
     u.slip.value = clamp(Math.abs(m.slipR) * 2)
     u.axles.value.set(front, rear)
     u.dust.value = dirt * (1 - wet) * (1 - atm.snow)

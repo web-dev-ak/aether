@@ -1,5 +1,23 @@
 import { createNoise2D } from 'simplex-noise'
-import { FJORD, bridge, clamp, mix, random, region, smooth, tunnel, type Settings } from './config'
+import {
+  FJORD,
+  JOURNEY,
+  PLAINS,
+  MOOR,
+  WOODS,
+  coverage,
+  scenery,
+  bridge,
+  deckOffset,
+  clamp,
+  mix,
+  random,
+  region,
+  smooth,
+  tunnel,
+  tunnelDistance,
+  type Settings,
+} from './config'
 import { point, type Road, type Sample } from './road'
 
 // Each rail mesh spans the four stations starting at s. Leave a clear
@@ -15,6 +33,9 @@ export function hasRail(c: Settings, s: number, side: number) {
   )
     return true
   if (Math.abs(start) < 80) return false
+  const area = region(start, c)
+  if ([PLAINS, MOOR, 3, 7].includes(area)) return false
+  if (area === 4 && side > 0) return true
   return side > 0 ? Math.sin(start / 75 + 0.45) > 0.25 : Math.cos(start / 98) < -0.84
 }
 
@@ -44,19 +65,30 @@ export function offset(p: Sample, d: number, forward: number, across: number) {
 export function surfaceGrid(c: Settings) {
   const noise = createNoise2D(random(c.seed)),
     width = c.width * 0.5
+  // Reuse the profile for placement, normals and tire samples across a row.
+  const profiles = new WeakMap<Sample, ReturnType<typeof scenery>>()
   function ground(p: Sample, d: number) {
+    let view = profiles.get(p)
+    if (!view) {
+      view = scenery(p.s, c)
+      profiles.set(p, view)
+    }
     const t = Math.abs(d) - width,
       sign = Math.sign(d)
     const sat = clamp(d, -normalReach, normalReach)
     const { x, z } = groundPoint(p, d)
     const n = noise(x * 0.0016, z * 0.0016),
       h = noise(x * 0.006 + n * 0.5, z * 0.006),
-      civil = region(p.s, c)
-    const gallery = Math.abs(((((p.s - 1936) % 2240) + 3360) % 2240) - 1120)
-    const transition = c.biome === 10 ? smooth((((((p.s + 500) % 3800) + 3800) % 3800) - 3250) / 550) : 0
-    const next = region(p.s + 550, c)
-    const shore = d > 0 ? mix(+(civil === 4), +(next === 4), transition) : 0
-    const span = Math.abs(((((p.s - 1232) % 2240) + 3360) % 2240) - 1120)
+      civil = c.biome
+    const gallery = tunnelDistance(p.s)
+    const shore = sign > 0 ? coverage(view, 4) : 0
+    const canyon = coverage(view, 7),
+      plain = coverage(view, PLAINS),
+      moor = coverage(view, MOOR)
+    const valleyFloor = coverage(view, 3),
+      ridge = coverage(view, 1),
+      forest = coverage(view, WOODS)
+    const span = Math.abs(deckOffset(p.s))
     const valley = 1 - smooth((span - 57) / 23)
     const rock = Math.max(0, Math.abs(d) - 10)
     // Use broad folds on the valley floor and shorter wavelengths near
@@ -64,7 +96,9 @@ export function surfaceGrid(c: Settings) {
     // the centreline or individual terrain rows turn into steep fins.
     const folds = noise(x * 0.00114, z * 0.00105 + n * 0.19)
     const detail = 1 - smooth((rock - 9) / 80)
-    const ripple = noise(x * 0.036, z * 0.038) * 0.91 + noise(x * 0.14, z * 0.154) * 0.15
+    // Keep rolling terrain in the actual wheel mesh. Sub-wheelbase noise on
+    // a 2–4 m grid aliases into sharp crests at each triangle boundary.
+    const ripple = noise(x * 0.031, z * 0.032) * 0.72 + noise(x * 0.12, z * 0.13) * 0.055
     const bank = sign < 0 ? 0.188 : -0.137
     let delta =
       bank * rock +
@@ -74,12 +108,16 @@ export function surfaceGrid(c: Settings) {
       0.048 * noise(x * 0.014, z * 0.014) * Math.min(23, rock)
     // Low wooded islands break the waterline well in front of the
     // mountain range. Use the same triangles for the trees and the shore.
-    if (d >= 335 && d <= 820 && civil !== 7 && civil !== 4) {
+    const inland = Math.min(1, canyon + shore + plain + moor + ridge + valleyFloor + forest)
+    let island = 0
+    const islet = d >= 335 && d <= 820 && inland < 1
+    if (islet) {
       const reach = Math.abs(d - 573 - 52 * n) / 214
       const core = 1 - smooth(reach)
       const spine = noise(0.0027 * x + 0.31 * n, 0.0028 * z + 0.12)
       const shore = core * (30 + 31 * spine + 11 * h + 9 * folds) + 1.4 * ripple - 19
-      return { x, y: waterLevel(c) + shore, z }
+      island = waterLevel(c) + shore
+      if (!inland) return { x, y: island, z }
     }
     if (civil === FJORD) {
       // A near-vertical road cut on one side and a broken rock shelf on the other.
@@ -109,34 +147,73 @@ export function surfaceGrid(c: Settings) {
         z,
       }
     }
-    if (civil === 7) {
+    if (canyon) {
       // Isolated, flat-topped outcrops with a steep cap above eroded slopes.
-      const mass = noise(x * 0.0055, z * 0.0047) + noise(x * 0.019, z * 0.014) * 0.079
+      const mass = noise(x * 0.0031, z * 0.0034) + noise(x * 0.019, z * 0.014) * 0.079
       const mesa =
         (smooth((mass - 0.18) / 0.45) * 14 + smooth((mass - 0.48) / 0.103) * 43) * smooth((t - 52) / 112)
-      delta = 0.19 * delta + mesa + n * rock * 0.021
+      const edge = t - 56 - 24 * h - 4 * ripple
+      const walls =
+        (0.27 * smooth((edge + 15) / 22) +
+          0.63 * smooth((edge - 5) / 9) +
+          0.1 * smooth((edge - 22) / 5)) *
+        smooth((mass + 0.56) / 0.61)
+      const strata = walls * (17 + 32 * smooth((mass + 0.28) / 0.61) + 2 * ripple)
+      const sandstone = (mesa * 0.64 + strata) * (1 - smooth((t - 144) / 190))
+      delta = mix(delta, 0.085 * delta + sandstone + n * rock * 0.021, canyon)
     }
-    delta *= c.peaks * mix(civil === 3 ? 0.5 : 1, next === 3 ? 0.5 : 1, transition)
+    // Vary the valley cross-section outside the rideable shoulder.
+    const apron = smooth((t - 2) / 23)
+    if (plain) delta = mix(delta, ripple * 0.48 + apron * (2.9 * h + 5 * n + 0.009 * rock), plain)
+    if (moor) {
+      const stream = smooth((t - 40) / 60) * smooth((46 - Math.abs(t - 151 - 59 * n)) / 33)
+      delta = mix(
+        delta,
+        ripple + apron * (8 * h + 18 * n + Math.max(0, rock - 200) * 0.09 - 48 * stream),
+        moor,
+      )
+    }
+    if (ridge)
+      delta = mix(
+        delta,
+        ripple +
+          apron * ((sign < 0 ? 1 : -0.51) * (17 + 15 * h) + 0.19 * rock + Math.abs(n) * rock * 0.23),
+        ridge,
+      )
+    if (forest) delta += apron * (4 + 6 * h + rock * 0.055) * forest
+    if (shore) delta = mix(delta, -smooth((t - 2) / 86) * (68 + 20 * h), shore)
+    if (sign < 0) delta += coverage(view, 4) * smooth((t - 3) / 14) * (14 + 11 * h)
+    delta *= c.peaks * (1 - 0.61 * valleyFloor)
     // The turnout opens onto a gently graded meadow. Ease it back into
     // the original hills before reaching the first wooded section.
     const meadow = (1 - smooth((Math.abs(p.s) - 55) / 75)) * (1 - smooth((rock - 30) / 120))
     delta *= 1 - 0.56 * meadow
-    if (shore) delta = mix(delta, Math.min(delta, -0.42 * rock), shore)
+
     const cover = (1 - smooth((gallery - 64) / 8)) * smooth((t - 1.5) / 4) * (1 - smooth((t - 10) / 60))
     // A sheltered inlet on the lake side, and forested spurs on the
     // other bank. Blend out road camber and engineered bridge cuts.
-    const lake = sign > 0 && civil !== 7
+    const lake = sign > 0 && inland < 1
     const flank = smooth((rock - 55) / 220)
-    if (lake) delta = mix(delta, -56 + Math.min(0, delta) * 0.25, smooth((rock - 88 - 46 * n) / 189))
+    if (lake)
+      delta = mix(
+        delta,
+        -56 + Math.min(0, delta) * 0.25,
+        (1 - inland) * smooth((rock - 88 - 46 * n) / 189),
+      )
+    // Hand off to the surveyed mountain grid below the waterline. Far
+    // columns are hundreds of metres apart and cannot carry sharp relief.
+    delta = mix(delta, -52, smooth((rock - 290) / 630))
     const y =
       p.y * (1 - flank) +
       p.bank * sat * detail -
       0.092 +
       smooth((t - 0.6) / 8) * (delta + 0.34) +
-      noise(x * 0.28, z * 0.35) * 0.11 * detail * smooth((t - 0.45) / 2) -
+      noise(x * 0.28, z * 0.35) * 0.025 * detail * smooth((t - 0.45) / 2) -
       valley * 45 * (1 - smooth((t - 32) / 66))
+    if (islet) return { x, y: mix(island, y, inland), z }
     return { x, y: mix(y, Math.max(y, p.y + 12 + 2 * h), cover), z }
   }
+  const mesas = c.biome === 7 || c.biome === JOURNEY
   const offsets = [
     0,
     width - 0.16,
@@ -153,23 +230,25 @@ export function surfaceGrid(c: Settings) {
     normalReach,
     17,
     22,
-    ...(c.biome === 7 ? [25] : []),
+    ...(mesas ? [25] : []),
     29,
     38,
+    ...(mesas ? [44] : []),
     49,
+    ...(mesas ? [56] : []),
     63,
+    ...(mesas ? [69, 76] : []),
     82,
-    ...(c.biome === 7 ? [89, 96] : []),
+    ...(mesas ? [89, 96] : []),
     104,
     116,
-    ...(c.biome === 7 ? [119, 125] : []),
+    ...(mesas ? [119, 125] : []),
     132,
-    ...(c.biome === 7 ? [141, 150, 158] : []),
+    ...(mesas ? [141, 150, 158] : []),
     166,
-    ...(c.biome === 7 ? [177, 187, 197] : []),
+    ...(mesas ? [177, 187, 197] : []),
     206,
-    ...(c.biome === 7 ? [221, 237, 246] : []),
-    ...(c.biome === 7 ? [] : [224, 242]),
+    ...(mesas ? [221, 237, 246] : [224, 242]),
     260,
     280,
     305,

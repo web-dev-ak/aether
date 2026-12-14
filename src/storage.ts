@@ -1,4 +1,4 @@
-import { defaults, type Settings } from './config'
+import { defaults, JOURNEY, worlds, type Settings } from './config'
 import type { State } from './physics'
 export interface Snapshot {
   version: 1
@@ -9,9 +9,13 @@ export interface Snapshot {
 const storage = 'aether-1'
 export function preferences(): Settings {
   try {
-    return { ...structuredClone(defaults), ...JSON.parse(localStorage.getItem(storage) || '{}') }
+    return {
+      ...structuredClone(defaults),
+      biome: JOURNEY,
+      ...JSON.parse(localStorage.getItem(storage) || '{}'),
+    }
   } catch {
-    return structuredClone(defaults)
+    return { ...structuredClone(defaults), biome: JOURNEY }
   }
 }
 export function write(c: Settings) {
@@ -60,7 +64,7 @@ export function save(c: Settings, m: State): Snapshot {
 }
 const params = {
   seed: [1, 999999999],
-  biome: [0, 11],
+  biome: [0, worlds.length - 1],
   bends: [0, 1.6],
   hills: [0, 1.6],
   width: [6, 11],

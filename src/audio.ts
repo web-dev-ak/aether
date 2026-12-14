@@ -2,7 +2,7 @@ import { Engine, idleInput } from './engine'
 import motorUrl from './motor.worklet?worker&url'
 import type { Ride } from './physics'
 import type { Settings } from './config'
-import { clamp, tunnel } from './config'
+import { clamp, tunnelShade } from './config'
 import type { Atmosphere } from './atmosphere'
 export class Sound {
   ctx?: AudioContext
@@ -125,7 +125,11 @@ export class Sound {
       const source = ctx.createScriptProcessor(2048, 0, 2),
         split = ctx.createChannelSplitter(2)
       source.onaudioprocess = (e) =>
-        motor.process(this.input, e.outputBuffer.getChannelData(0), e.outputBuffer.getChannelData(1))
+        motor.process(
+          this.input,
+          e.outputBuffer.getChannelData(0),
+          e.outputBuffer.getChannelData(1),
+        )
       source.connect(split)
       split.connect(this.exhaust, 0)
       split.connect(this.mechanical, 1)
@@ -164,9 +168,10 @@ export class Sound {
       m = ride.state,
       rpm = Math.max(b.idle, m.rpm, this.rev)
     const helmet = c.camera === 2 || c.camera === 3
+    const tireWater = (m.waterF + m.waterR) * 0.5
     const set = (v: AudioParam, a: number) => v.setTargetAtTime(a, t, 0.03)
     set(this.master.gain, c.mute ? 0 : paused ? 0.16 : 0.88)
-    set(this.echo.gain, tunnel(m.s) ? 0.28 : 0)
+    set(this.echo.gain, tunnelShade(m.s, m.d, c.width) * 0.28)
     set(this.helmet.frequency, helmet ? 4150 : 8500)
     set(this.exhaust.gain, c.exhaust * (helmet ? 1.08 : 1.24))
     set(this.mechanical.gain, c.engine * (helmet ? 1.38 : 1.06))
@@ -184,10 +189,14 @@ export class Sound {
     const gains = [
       clamp(m.v / 46) ** 1.55 * c.wind * (helmet ? 0.35 : 0.26),
       c.ambient *
-        clamp(m.v / 4) *
+        clamp((m.v + m.burnout * m.wheelR) / 4) *
         (0.032 +
-          (0.12 + 0.16 * weather.wet + 0.11 * ride.dirt) * clamp(m.v / 33) +
-          0.32 * clamp((Math.max(Math.abs(m.slipF), Math.abs(m.slipR)) - 0.11) * 2)),
+          (0.12 + 0.16 * tireWater + 0.11 * ride.dirt) * clamp(m.v / 33) +
+          0.32 *
+            clamp(
+              (Math.max(Math.abs(m.slipF), Math.abs(m.slipR)) - 0.11) * 2 +
+                Math.abs(m.drift) * 0.55,
+            )),
       weather.rain * c.rain * 0.35,
       c.ambient * (0.066 + 0.022 * Math.sin(t * 0.63)),
       sample.load * c.engine * 0.14,
@@ -197,7 +206,7 @@ export class Sound {
       if (i === 1)
         set(
           filter.frequency,
-          970 - 415 * ride.dirt + weather.wet * 1650 + Math.min(1, Math.abs(m.slipR)) * 620,
+          970 - 415 * ride.dirt + tireWater * 1650 + Math.min(1, Math.abs(m.slipR)) * 620,
         )
       if (!i) set(filter.frequency, 180 + m.v * (helmet ? 9 : 17))
     })

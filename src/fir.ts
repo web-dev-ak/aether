@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { random } from './config'
+import { broadleafGeometry } from './broadleaf'
 
 // A tapered trunk and successive whorls of bending shoots. UVs address
 // the bark strip and two separate branch sprays in the Fir Tree 01 atlas.
@@ -17,7 +18,7 @@ export function firGeometry() {
   const ring = 7
   for (let j = 0; j <= 3; j++) {
     const y = [0, 0.2, 0.6, 0.985][j]
-    const radius = [0.0142, 0.0095, 0.0052, 0.0013][j]
+    const radius = [0.024, 0.012, 0.0052, 0.0013][j]
     for (let i = 0; i <= ring; i++) {
       const a = (i * Math.PI * 2) / ring
       vertex(
@@ -104,9 +105,16 @@ export class FirStand extends T.InstancedMesh<T.BufferGeometry, T.MeshBasicMater
   private treeColor = new T.Color()
   private version = -1
   private origin = NaN
-  constructor(map: T.Texture, wind: T.IUniform, time: T.IUniform, snow: T.IUniform, reach: T.IUniform) {
+  constructor(
+    map: T.Texture,
+    wind: T.IUniform,
+    time: T.IUniform,
+    snow: T.IUniform,
+    reach: T.IUniform,
+    private broad = false,
+  ) {
     super(
-      firGeometry(),
+      broad ? broadleafGeometry() : firGeometry(),
       new T.MeshBasicMaterial({ map, side: T.DoubleSide, alphaTest: 0.17, vertexColors: true }),
       capacity,
     )
@@ -116,6 +124,7 @@ export class FirStand extends T.InstancedMesh<T.BufferGeometry, T.MeshBasicMater
     this.instanceColor = new T.InstancedBufferAttribute(new Float32Array(capacity * 3), 3).setUsage(
       T.DynamicDrawUsage,
     )
+    this.material.customProgramCacheKey = () => (broad ? 'near-broadleaf' : 'near-fir')
     this.material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, {
         breeze: wind,
@@ -132,10 +141,17 @@ export class FirStand extends T.InstancedMesh<T.BufferGeometry, T.MeshBasicMater
        #include <begin_vertex>
        vec3 offset=mat3(instanceMatrix)*position;
        float distanceToTree=length(instanceMatrix[3].xz-cameraPosition.xz);
+       // Raise the lower branches on mature trees. Anchor the variation
+       // to X so the trunk cannot change shape during an origin shift.
+       float age=fract(abs(instanceMatrix[3].x)*.717);
+       float crown=${broad ? '0.' : 'step(.14,uv.x)'};
+       transformed.y+=crown*(.04+.28*age*age)*(1.-position.y);
+       transformed.xz*=1.-.19*age*crown;
+       transformed.x+=position.y*position.y*(age-.5)*.082;
        transformed.xz*=1.-smoothstep(firReach*.53,firReach,distanceToTree);
        transformed.x+=sin(phase+instanceMatrix[3].x)*.008*position.y*breeze;
        float lit=dot(normalize(offset.xz+vec2(.00001)),sunward.xz);
-       vColor.rgb*=mix(vec3(.57,.74,.87),vec3(1.95,1.73,1.24),clamp(.48+.62*lit,0.,1.));
+       vColor.rgb*=mix(vec3(.91,1.07,1.21),vec3(2.1,1.94,1.48),clamp(.51+.6*lit,0.,1.));
       `,
         )
       shader.fragmentShader =
@@ -143,13 +159,25 @@ export class FirStand extends T.InstancedMesh<T.BufferGeometry, T.MeshBasicMater
         shader.fragmentShader.replace(
           '#include <map_fragment>',
           `
+        ${
+          broad
+            ? `
+          bool bark=vMapUv.x<0.;
+          vec4 treeTexel=texture2D(map,abs(vMapUv));
+          float luma=dot(treeTexel.rgb,vec3(.24,.66,.1));
+          diffuseColor.rgb*=bark?vec3(.095,.072,.053)*(.48+7.*luma):mix(treeTexel.rgb,vec3(luma),.53)*1.43;
+          diffuseColor.a*=bark?1.:treeTexel.a;
+        `
+            : `
         #include <map_fragment>
         float twig=step(.14,vMapUv.x);
         diffuseColor.a*=1.+.46*twig;
-        diffuseColor.rgb*=mix(vec3(1.53,1.38,1.3),vec3(.8,.61,1.24),twig);
+        diffuseColor.rgb*=mix(vec3(1.86,1.62,1.43),vec3(1.13,.87,1.5),twig);
         float luminanceFir=dot(diffuseColor.rgb,vec3(.24,.67,.09));
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(luminanceFir)*vec3(.82,.93,1.04),.34*twig);
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.31,.39,.47),frost*twig*.79);
+        `
+        }
       `,
         )
     }
@@ -170,7 +198,7 @@ export class FirStand extends T.InstancedMesh<T.BufferGeometry, T.MeshBasicMater
       color = this.treeColor
     for (const group of chunks.values()) {
       if (Math.abs(group.position.z - cam.z - 128) > 128 + reach + 6) continue
-      const trees = group.getObjectByName('trees')
+      const trees = group.getObjectByName(this.broad ? 'grove' : 'trees')
       if (!(trees instanceof T.InstancedMesh)) continue
       const m = trees.instanceMatrix.array
       for (let i = 0; i < trees.count && this.count < capacity; i++) {

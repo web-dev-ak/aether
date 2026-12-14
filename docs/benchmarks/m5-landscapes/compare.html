@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AETHER · Endless Journey</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101314;color:#f6f6ee;font:15px/1.45 system-ui,sans-serif}
+main{width:min(94vw,1480px,143vh);margin:3vh auto}
+header,footer,.tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+a{color:#d2fc75;text-decoration:none}a:hover{text-decoration:underline}
+header{border-bottom:1px solid #383e3f;padding-bottom:13px}
+header b{letter-spacing:.23em}
+h1{font-size:clamp(21px,2vw,32px);font-weight:550;margin:0;letter-spacing:-.04em}
+.tools{margin:17px 0}
+select,button{font:inherit;background:#202527;color:inherit;border:1px solid #464d4c;border-radius:8px;padding:.54em .85em;cursor:pointer}
+button:hover,select:hover{border-color:#d2fc75}
+figure{margin:0;position:relative;aspect-ratio:16/9;background:#1c2021;overflow:hidden;border-radius:10px;--x:43%}
+figure img{position:absolute;width:100%;height:100%;inset:0;object-fit:contain}
+#after{clip-path:inset(0 0 0 var(--x))}
+figure span{position:absolute;top:4%;left:2%;background:#080b0dcc;font-size:12px;padding:.4em .75em;border-radius:5px;letter-spacing:.05em}
+figure span:last-of-type{left:auto;right:2%;color:#d2fc75}
+figure i{position:absolute;left:var(--x);width:2px;height:100%;background:#f8ffe9;box-shadow:0 0 6px #0006}
+figure i:after{content:'‹ ›';position:absolute;top:50%;transform:translate(-50%,-50%);background:#e1ffa9;border-radius:50%;width:35px;text-align:center;font:700 20px/35px system-ui;color:#15230d}
+input{position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0;cursor:ew-resize}
+figure:focus-within{outline:2px solid #d2fc75;outline-offset:4px}
+footer,p{color:#afb8b9}p{margin:14px 0 19px}footer{font-size:13px}
+@media(max-width:610px){main{width:94vw}.tools{align-items:stretch}select{width:100%}footer{display:grid}figure span{font-size:10px}}
+</style>
+</head>
+<body>
+<main>
+<header><b>AETHER</b><a href="../../../REALISM_PLAN.html#phase-tracker">Phase tracker ↗</a></header>
+<div class="tools"><h1>Endless Journey</h1><select id="scene" aria-label="View"></select></div>
+<figure>
+<img id="before" alt="Original landscape"><img id="after" alt="Revised landscape">
+<span>Before</span><span>After</span><i></i>
+<input aria-label="Before and after divider" type="range" min="0" max="100" value="43">
+</figure>
+<p id="detail" aria-live="polite"></p>
+<footer><div>Drag the divider or use the arrow keys. Each pair uses the same seed, route station and camera settings.</div>
+<div><a id="old">Original frame ↗</a> &nbsp; <a id="updated">Updated frame ↗</a></div></footer>
+</main>
+<script>
+const views = {
+ pass:['Alpine Pass · 0 m','The route opens above a lake. Look across the water to the high peaks, then follow the break in the tree line.'],
+ wood:['Old Growth Forest · 655 m','Look along the verge for younger broadleaves beneath the deep conifer canopy.'],
+ plains:['Golden Plains · 1,370 m','A gentler road crosses fields of gold. Scattered trees and wind turbines give the open country a sense of scale.'],
+ mesa:['Red Canyon · 2,110 m','The valley narrows between sandstone shelves. Look for the boulders and dry ground at the foot of each wall.'],
+ shore:['Pacific Coast · 2,720 m','A steep road cut to the left opens a long view over the water to the right.'],
+ autumn:['Autumn Forest · 3,420 m','Look for small trees at the edge of the woods and changing shades of copper, ochre and red across the larger crowns.'],
+ ridge:['Himalayan Ridge · 4,390 m','Exposed slopes rise above scattered conifers. The road turns more sharply around the mountainside.'],
+ winter:['Nordic Winter · 5,040 m','Snow settles on the evergreens and the road. Watch how the pair of tire tracks carries the bend.'],
+ orchard:['Sakura Hills · 5,800 m','Shorter trees with pink crowns break up the grassy slopes. Look for gaps between the groups.'],
+ flowers:['Flower Valley · 6,640 m','A broad valley floor makes room for meadows, groves and houses ahead of the bend.'],
+ ghats:['Western Ghats · 7,370 m','Dense broadleaf groves take over from the open meadows. Compare the crown widths and the lower branches.'],
+ moor:['Highland Moor · 8,120 m','Follow the treeless folds down to the watercourse on the right. Hills and wind turbines mark the skyline.']
+}
+const $=s=>document.querySelector(s), select=$('select')
+for(const [id,[title]] of Object.entries(views))select.add(new Option(title,id))
+function show(){
+ const id=select.value
+ $('#before').src=$('#old').href='before/'+id+'.jpg'
+ $('#after').src=$('#updated').href='after/'+id+'.jpg'
+ $('#detail').textContent=views[id][1]
+}
+function openView(){
+ select.value=Object.hasOwn(views,location.hash.slice(1))?location.hash.slice(1):'plains'
+ show()
+}
+select.onchange=()=>{location.hash=select.value;show()}
+window.onhashchange=openView
+$('input').oninput=e=>$('figure').style.setProperty('--x',e.target.value+'%')
+openView()
+</script>
+</body>
+</html>

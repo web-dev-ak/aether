@@ -4,6 +4,7 @@ import {
   defaults,
   fjordRide,
   FJORD,
+  JOURNEY,
   worlds,
   region,
   clamp,
@@ -89,7 +90,7 @@ async function init() {
   calibrating = false
   const world = new Landscape(scene, assets, c),
     atm = new Atmosphere(scene, world, c),
-    bike = new Machine(scene, assets, c),
+    bike = new Machine(scene, assets, c, world.canopy),
     mirrors = new Mirrors(atm.peaks, world.firReach)
   const spray = new Spray(),
     trail = new Trail(scene)
@@ -286,7 +287,12 @@ async function init() {
     open('ride', false)
     if (!resuming) view.leaveMenu()
     persist()
-    toast(ride.state.auto ? 'Auto-ride resumed' : 'W to accelerate   ·   F for auto-ride')
+    if (ride.state.auto) toast('Auto-ride resumed')
+    else if (matchMedia('(pointer: coarse)').matches) toast('Hold Ride to accelerate')
+    else {
+      const label = (i: number) => c.keys[i].replace('Key', '')
+      toast(`${label(0)} to accelerate   ·   ${label(10)} for auto-ride`)
+    }
   }
   function returnToRoad() {
     ride.recover()
@@ -375,6 +381,13 @@ async function init() {
       return
     }
     switch (id) {
+      case 'journey':
+        if (c.time === 22) c.time = 17.7
+        if ([9, 11].includes(c.weather)) c.weather = 2
+        redraw({ ...world.selected, biome: JOURNEY })
+        paint()
+        toast('Endless Journey · Landscapes change as you ride')
+        break
       case 'fjord': {
         Object.assign(c, world.selected, fjordRide)
         redraw(c)
@@ -463,6 +476,7 @@ async function init() {
         break
       case 'gas':
       case 'brake':
+      case 'rear':
       case 'left':
       case 'right':
         break
@@ -485,7 +499,7 @@ async function init() {
     if (menu.mode === 'settings') paint()
     else open('settings')
   })
-  const touchIds = ['gas', 'brake', 'left', 'right']
+  const touchIds = ['gas', 'brake', 'left', 'right', 'rear']
   ui.addEventListener('pointerdown', (e) => {
     const b = (e.target as HTMLElement).closest('button')
     const id = touchIds.indexOf(b?.dataset.do ?? '')
@@ -542,7 +556,7 @@ async function init() {
       if (next.biome === FJORD) c.time = 16.55
       else if (next.biome === 9) c.time = 22
       else if (c.time === 22) c.time = 17.7
-      c.weather = [0, 1, 4, 1, 0, 7, 2, 0, 9, 12, 13, 0][next.biome]
+      c.weather = [0, 1, 4, 1, 0, 7, 2, 0, 9, 12, 2, 0, 1, 2, 3][next.biome]
       snap = true
     }
     if (key === 'stripe' || key === 'panniers') bike.select()
@@ -738,7 +752,7 @@ async function init() {
     const pad = navigator.getGamepads?.()[0],
       axis = (i: number) => (Math.abs(pad?.axes[i] ?? 0) > 0.13 ? pad!.axes[i] : 0)
     const buttons = pad
-      ? pad.buttons.slice(0, 4).reduce((a, b, i) => a + (b.pressed ? 1 << i : 0), 0)
+      ? pad.buttons.slice(0, 6).reduce((a, b, i) => a + (b.pressed ? 1 << i : 0), 0)
       : 0
     if (buttons & ~lastButtons & 1) command(9)
     lastButtons = buttons
@@ -839,7 +853,15 @@ async function init() {
       view.look,
     )
     view.update(visual, bike, dt, menu.mode, parked)
-    const flash = atm.update(photo ? 0 : dt, cam, bike.root.position, station, snap, film.reduced)
+    const flash = atm.update(
+      photo ? 0 : dt,
+      cam,
+      bike.root.position,
+      station,
+      snap,
+      film.reduced,
+      visual.state.d,
+    )
     bike.assets.surfaceWater.value = atm.wet
     const kit = bike.pilot.weather.value
     kit.x = atm.wet
@@ -859,6 +881,8 @@ async function init() {
         load.y = damp(load.y, atm.snow * speed, 0.32, dt)
       }
     }
+    world.groundShade.follow(bike)
+    world.groundShade.refresh(bike.root.position,origin,world.canopyVersion,world.chunks)
     const canopyUpdated = world.canopy.draw(
       renderer,
       scene,
@@ -936,7 +960,17 @@ async function init() {
       // loader is opaque. Release the glass again for the parked view.
       // A later camera switch still captures both sides at the new pose.
       if (c.quality > 0) mirrors.draw(now, true, bike, scene, renderer)
+      // Wind farms first enter the view several hundred metres into a
+      // Journey. Warm this instanced variant before the ride starts.
+      const farm = new T.InstancedMesh(world.turbine.geometry, world.turbine.material, 1)
+      farm.receiveShadow = true
+      farm.frustumCulled = false
+      farm.position.copy(cam.position)
+      farm.position.y -= 100
+      scene.add(farm)
       draw(0, true)
+      scene.remove(farm)
+      farm.dispose()
       if (c.quality > 0) mirrors.draw(now, false, bike, scene, renderer)
       for (const o of casters) o.frustumCulled = true
       atm.drops.visible = rain
@@ -1047,6 +1081,9 @@ async function init() {
         menu,
         renderer,
         sound,
+        ...(import.meta.env.MODE === 'benchmark' && {
+          lightStudy: async () => (await import('./light-study')).lightStudy(atm,film,renderer),
+        }),
         ...(probe && { probe, mirrors, film }),
         resolution,
         metrics: () => ({

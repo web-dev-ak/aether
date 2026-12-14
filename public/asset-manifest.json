@@ -99,6 +99,15 @@
     "sha256": "ead2db24e15e72c4c514d7e24c7ab667778be3a2269e8397b088c54a2717d6f2"
   },
   {
+    "file": "assets/pavement.webp",
+    "author": "AETHER",
+    "source": "tools/pavement-map.mjs",
+    "license": "Original project work",
+    "attribution": false,
+    "bytes": 65976,
+    "sha256": "b653ceaff70cef93caadb2bad1e3a57189e055f08edb10943e4c5086ec2c4912"
+  },
+  {
     "file": "assets/rider.glb",
     "author": "Innerscene",
     "source": "https://www.innerscene.com/tools/library/3d-parts/motorcyclist-in-sport-crouch-helmet-and-jacket-8e483cf6",
@@ -257,8 +266,8 @@
     "source": "models/guardrail.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 6460,
-    "sha256": "fde01c409fa490073928b28e31a3dd225d910c6c1bc3e1f5ac15244037d90afd"
+    "bytes": 6464,
+    "sha256": "bc9b3adb99a57170b6aa7a72fd6fa514e68e39a49779c306caffea382a673581"
   },
   {
     "file": "assets/helmet.glb",

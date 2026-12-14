@@ -518,6 +518,15 @@ small {
 .slider {
   gap: 7px;
 }
+.ride-tips {
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: #d8dedf;
+}
+.ride-tips b {
+  color: #d2fc75;
+  margin-right: 0.45em;
+}
 .row output {
   width: 45px;
   text-align: right;
@@ -1137,8 +1146,9 @@ aside span {
     background: #1015188c;
     border: 1px solid #fff6;
     min-height: calc(52px * var(--touch));
-    min-width: min(16vw, 54px * var(--touch));
-    padding-inline: min(2vw, 15px);
+    min-width: min(13vw, 54px * var(--touch));
+    padding-inline: min(1.2vw, 15px);
+    touch-action: none;
   }
   .touch button:nth-child(3) {
     margin-left: auto;

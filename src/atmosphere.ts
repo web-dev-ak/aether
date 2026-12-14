@@ -3,7 +3,21 @@ import { Range } from './range'
 import { Lake } from './lake'
 import { rearViewLayer } from './mirrors'
 import { skyShader, weatherNoise } from './sky'
-import { FJORD, tunnel, clamp, damp, region, smooth, type Settings } from './config'
+import { installAir } from './air'
+import {
+  FJORD,
+  WOODS,
+  scenery,
+  coverage,
+  mix,
+  tunnelCover,
+  tunnelShade,
+  clamp,
+  damp,
+  region,
+  smooth,
+  type Settings,
+} from './config'
 import { waterLevel } from './ground'
 import type { Landscape } from './world'
 const vert = `varying vec3 v;
@@ -13,6 +27,9 @@ const clearSky = new T.Color(0xbad6eb),
   dust = new T.Color(0xc59362)
 const noon = new T.Color(0xfff2de),
   twilight = new T.Color(0xa0c3ff)
+const canyonAir = new T.Color(0xce9575)
+const temperatures = [16, 7, 26, 20, 23, 14, 19, 33, -7, 15, 0, 13, 25, 12, 9]
+const relief = [1, 1.39, 0.61, 0.29, 0.32, 0.46, 0.51, 0.79, 0.85, 0.56, 1, 0.9, 0.071, 0.59, 0.47]
 const forecast = [
   [0, 0, 0, 0, 1],
   [0, 0, 0, 0, 0.55],
@@ -58,24 +75,47 @@ export class Atmosphere {
     public c: Settings,
   ) {
     const tex = world.assets.textures
+    const weather = { value: weatherNoise() }
+    const air = {
+      skyNoise: weather,
+      lightDir: { value: this.sun },
+      airColor: { value: this.fog.color },
+      airOrigin: { value: 0 },
+      airClock: { value: 0 },
+      airDay: { value: 1 },
+      airNoon: { value: 0 },
+      airCloud: { value: 0 },
+      airHaze: { value: 0 },
+    }
+    for (const mat of [world.road, world.side, world.land, world.rock, world.turbine.material])
+      installAir(mat, air)
+    for (const mat of [
+      world.pine,
+      world.broad,
+      world.firs.material,
+      world.deciduous.material,
+      world.blades,
+    ])
+      installAir(mat, air, true)
     const u = (this.u = {
+      ...air,
       massif: { value: tex.massif },
       crag: { value: tex.gneiss },
       rockNormal: { value: tex['gneiss-nor'] },
-      weather: { value: weatherNoise() },
+      weather,
       economy: { value: 0 },
       frost: world.snow,
-      veil: { value: 0 },
+      veil: air.airHaze,
       waterY: { value: 0 },
       wind: world.wind,
-      stationOffset: { value: 0 },
-      sun: { value: this.sun },
-      clock: { value: 0 },
+      stationOffset: air.airOrigin,
+      sun: air.lightDir,
+      clock: air.airClock,
       rock: { value: tex.rock },
-      storm: { value: 0 },
-      fog: { value: this.fog.color },
-      daylight: { value: 1 },
-      highSun: { value: 0 },
+      storm: air.airCloud,
+      fog: air.airColor,
+      daylight: air.airDay,
+      highSun: air.airNoon,
       ice: { value: 1 },
     })
     this.sky = new T.Mesh(
@@ -149,9 +189,7 @@ export class Atmosphere {
       near: 0.1,
       far: 150,
     })
-    this.key.shadow.bias = -0.00017
-    this.key.shadow.normalBias = 0.019
-    this.key.shadow.radius = 1.6
+    this.key.shadow.camera.updateProjectionMatrix()
     scene.environment = tex.dusk
     scene.fog = this.fog
     scene.add(this.key, this.key.target, this.fill, this.sky, this.peaks, this.drops, this.lake)
@@ -159,16 +197,19 @@ export class Atmosphere {
   reseed() {
     this.peaks.reseed(this.c.seed)
   }
-  update(dt: number, cam: T.Camera, focus: T.Vector3, s: number, snap = false, low = false) {
+  update(dt: number, cam: T.Camera, focus: T.Vector3, s: number, snap = false, low = false, d = 0) {
     const { c, u, world: w } = this,
       reg = region(s, c),
+      view = scenery(s, c),
       t = c.time
     this.time += dt
     const day = Math.sin(((t - 6) * Math.PI) / 12),
       daylight = smooth((day + 0.14) / 0.21),
       highSun = smooth((day - 0.125) * 2.4)
-    const az = daylight < 0.1 ? 2.9 : (reg === FJORD ? 2.48 : 1.14) + (t - 17.7) * 0.18
-    const elevation = 0.192 + Math.abs(day) * 0.83
+    // The setting sun rakes across the valley and the water ahead. One
+    // continuous path keeps reflections and shadow direction across regions.
+    const az = -Math.PI / 2 + 0.59 * Math.sin(((t - 12) * Math.PI) / 12) + Math.PI * (1 - daylight)
+    const elevation = 0.141 + Math.abs(day) * 0.88
     this.sun.set(Math.cos(az), Math.tan(elevation), Math.sin(az)).normalize()
     this.condition =
       c.weather === 13
@@ -186,32 +227,29 @@ export class Atmosphere {
       rain ? 0.28 : 0.045,
       k,
     )
-    this.snow = damp(this.snow, reg === 8 ? 1 : snow, 0.19, k)
+    this.snow = damp(this.snow, Math.max(coverage(view, 8), snow), 0.34, k)
     const fjord = reg === FJORD
     this.lake.position.y = w.waterY.value = u.waterY.value = waterLevel(c)
     u.stationOffset.value = w.origin % 32768
     u.veil.value = this.haze
     u.economy.value = +(low || c.quality === 0)
     this.temp = Math.round(
-      [16, 7, 26, 20, 23, 14, 19, 33, -7, 15, 0, 13][reg] + day * 6 - this.rain * 5,
+      mix(temperatures[view.from], temperatures[view.to], view.t) + day * 6 - this.rain * 5,
     )
     u.daylight.value = daylight
     u.highSun.value = highSun
     u.clock.value = this.time
     u.storm.value = this.clouds
-    const mountain = (r: number) =>
-      [1, 1.36, 0.68, 0.73, 0.47, 0.85, 0.75, 0.72, 1, 0.55, 1, 0.9][r]
     const ice = (r: number) => ([0, 1, 8].includes(r) ? 1 : r === FJORD ? 0.35 : 0)
-    const blend = c.biome === 10 ? smooth((((((s + 500) % 3800) + 3800) % 3800) - 3250) / 550) : 0
-    const next = region(s + 550, c)
-    u.ice.value = ice(reg) * (1 - blend) + ice(next) * blend
+    const desert = coverage(view, 7)
+    u.ice.value = mix(ice(view.from), ice(view.to), view.t)
     this.sky.position.copy(cam.position)
     this.peaks.update(
       w.origin,
       cam,
       low || c.quality === 0,
-      c.peaks * (mountain(reg) * (1 - blend) + mountain(next) * blend),
-      +(reg === 7) * (1 - blend) + +(next === 7) * blend,
+      c.peaks * mix(relief[view.from], relief[view.to], view.t),
+      desert,
     )
     this.lake.position.x = cam.position.x
     this.lake.position.z = cam.position.z
@@ -219,7 +257,7 @@ export class Atmosphere {
       .setHex(0x9caec4)
       .lerp(clearSky, highSun)
       .lerp(this.condition === 11 ? dust : overcast, this.clouds)
-    if (reg === 7) this.fog.color.setHex(0xce9575)
+    this.fog.color.lerp(canyonAir, desert)
     this.fog.color.multiplyScalar(0.03 + (fjord ? 0.53 : 0.77) * daylight)
     this.fog.density = (low ? 0.00174 : fjord ? 0.00084 : 0.00093) + this.haze ** 2 * 0.031
     const flash = c.flash && !snap && this.condition === 6 && this.time >= this.nextFlash
@@ -230,6 +268,11 @@ export class Atmosphere {
     this.flash = damp(this.flash, 0, 15, dt)
     // Stabilise shadow samples in the sun's plane across origin changes.
     const texel = 34 / this.key.shadow.mapSize.x
+    // Express offsets in world texels, then convert depth to clip range.
+    const shadow = this.key.shadow
+    shadow.bias = -Math.min(0.014, texel * 0.24) / (shadow.camera.far - shadow.camera.near)
+    shadow.normalBias = Math.min(0.019, texel * 0.38)
+    shadow.radius = clamp(0.024 / texel, 1, 2)
     const right = this.shadowRight.set(this.sun.z, 0, -this.sun.x).normalize()
     const up = this.shadowUp.crossVectors(this.sun, right)
     const anchor = this.key.target.position.copy(focus)
@@ -244,37 +287,37 @@ export class Atmosphere {
       .setHex(0xffbf83)
       .lerp(noon, highSun)
       .lerp(twilight, 1 - daylight)
+    const shade = tunnelShade(s, d, c.width)
     this.key.intensity =
-      (tunnel(s) ? 0.04 : 1) * (0.39 + daylight * (fjord ? 3.96 : 3.54)) * (1 - this.clouds * 0.82)
-    this.fill.intensity = (tunnel(s) ? 0.25 : 1) * (0.24 + daylight * 0.98 + this.flash)
+      (1 - shade * 0.96) * (0.39 + daylight * (fjord ? 3.96 : 3.54)) * (1 - this.clouds * 0.82)
+    this.fill.intensity = (1 - shade * 0.75) * (0.24 + daylight * (0.9 - 0.09 * highSun) + this.flash)
     this.fill.color.setHex(0xb5d5ff)
     this.fill.groundColor.setHex(0x837766)
     this.scene.environmentIntensity =
-      (tunnel(s) ? 0.24 : 1) * (0.17 + 0.78 * daylight) * (1 - 0.32 * this.clouds)
+      (1 - shade * 0.76) * (0.17 + (0.74 - 0.08 * highSun) * daylight) * (1 - 0.32 * this.clouds)
     this.scene.environment = highSun > 0.5 ? w.assets.textures.day : w.assets.textures.dusk
-    w.canyon.value = +(reg === 7)
+    w.canyon.value = desert
     w.fjord.value = +fjord
     w.road.envMapIntensity = 1 - 0.46 * this.wet
-    w.road.roughness = 0.94 - 0.61 * this.wet
-    w.road.metalness = 0.025 + 0.17 * this.wet
     w.time.value = this.time
     w.wind.value = this.wind
     w.wet.value = this.wet
     w.snow.value = this.snow
-    w.pine.color
-      .setHex(0xffefe3)
-      .multiplyScalar((0.096 + 0.79 * daylight) * (1 - 0.45 * this.clouds) + this.snow)
+    w.pine.color.setHex(0xffefe3).multiplyScalar((0.096 + 0.79 * daylight) * (1 - 0.45 * this.clouds))
     w.blades.color.setScalar(0.043 + 1.21 * daylight * (1 - 0.6 * this.clouds))
     w.broad.color.copy(w.pine.color)
-    w.firReach.value = low || c.quality < 2 ? 0 : 60
-    w.firs.material.color.copy(w.pine.color)
-    w.firs.sun.value.copy(this.sun)
-    w.firs.update(w.chunks, w.origin, w.canopyVersion, cam.position, w.firReach.value)
+    w.firReach.value = low || c.quality < 2 ? 0 : 60 - 12 * coverage(view, WOODS)
+    for (const stand of [w.firs, w.deciduous]) {
+      stand.material.color.copy(w.pine.color)
+      stand.sun.value.copy(this.sun)
+      stand.update(w.chunks, w.origin, w.canopyVersion, cam.position, w.firReach.value)
+    }
     this.drops.position.copy(cam.position)
-    this.drops.visible = !tunnel(s) && this.rain > 0.01
+    const cover = tunnelCover(s, d, c.width)
+    this.drops.visible = cover < 1 && this.rain > 0.01
     if (this.drops.visible) {
       const a = this.drops.geometry.getAttribute('position'),
-        count = Math.floor(this.rain * a.count)
+        count = Math.floor(this.rain * a.count * (1 - cover))
       this.drops.geometry.setDrawRange(0, count)
       this.drops.material.size = snow ? 0.081 : 0.193
       if (this.drops.material.userData.ice) this.drops.material.userData.ice.value = snow

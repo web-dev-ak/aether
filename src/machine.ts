@@ -1,5 +1,14 @@
 import * as T from 'three'
-import { bikes, colors, damp, clamp, smooth, type Settings } from './config'
+import {
+  bikes,
+  colors,
+  damp,
+  clamp,
+  smooth,
+  tunnelDistance,
+  tunnelShade,
+  type Settings,
+} from './config'
 import type { Assets } from './assets'
 import { geometry, type Ride } from './physics'
 import { Rider } from './rider'
@@ -7,6 +16,7 @@ import { rearViewLayer } from './mirrors'
 import { Chain } from './chain'
 import { drawCluster } from './instrument'
 import { markVehicle } from './finishes'
+import type { Canopy } from './canopy'
 import { loose, elevation, offset as groundOffset } from './ground'
 const Y = new T.Vector3(0, 1, 0)
 const steeringAxis = Y.clone().applyAxisAngle(new T.Vector3(1, 0, 0), 0.44)
@@ -48,7 +58,6 @@ export class Machine {
   chain: Chain
   onboard = false
   pilot: Rider
-  tires: T.Mesh[] = []
   headlight = new T.SpotLight(0xffefda, 100, 110, 0.43, 0.68, 1.4)
   brake!: T.MeshStandardMaterial
   led!: T.MeshStandardMaterial
@@ -62,13 +71,17 @@ export class Machine {
     scene: T.Scene,
     public assets: Assets,
     public c: Settings,
+    private canopy: Canopy,
   ) {
     this.root.add(this.chassis)
     scene.add(this.root)
     this.rider = assets.models.rider
     this.pilot = new Rider(this.rider)
     this.chain = new Chain(assets.models.chainlink)
-    for (const part of this.pilot.parts) markVehicle(part.material as T.Material)
+    for (const part of this.pilot.parts) {
+      markVehicle(part.material as T.Material)
+      canopy.vehicle(part.material as T.Material)
+    }
     this.chain.group.traverse((o) => {
       if (o instanceof T.Mesh) markVehicle(o.material)
     })
@@ -83,33 +96,6 @@ export class Machine {
     this.headlight.layers.enable(rearViewLayer)
     this.headlight.target.position.set(0, -0.8, -29)
     this.chassis.add(this.rider, this.headlight, this.headlight.target)
-    const ctx = document.createElement('canvas')
-    ctx.width = ctx.height = 128
-    const context = ctx.getContext('2d')!,
-      grad = context.createRadialGradient(64, 64, 1, 64, 64, 64)
-    grad.addColorStop(0, 'rgba(0,0,0,.91)')
-    grad.addColorStop(0.45, 'rgba(0,0,0,.49)')
-    grad.addColorStop(1, 'transparent')
-    context.fillStyle = grad
-    context.fillRect(0, 0, 128, 128)
-    const shadow = new T.Mesh(
-      new T.PlaneGeometry(1.12, 2.95),
-      new T.MeshBasicMaterial({
-        map: new T.CanvasTexture(ctx),
-        transparent: true,
-        depthWrite: false,
-      }),
-    )
-    shadow.position.y = 0.012
-    shadow.rotation.x = -Math.PI / 2
-    this.root.add(shadow)
-    for (const z of [0.728, -0.708]) {
-      const tire = shadow.clone()
-      tire.scale.set(0.42, 0.23, 1)
-      tire.position.set(0, 0.017, z)
-      this.tires.push(tire)
-      this.root.add(tire)
-    }
     this.select()
   }
   select() {
@@ -166,13 +152,11 @@ export class Machine {
       this.damper.add(axis)
       axis.add(shell)
     }
-    const [front, rear] = geometry[c.bike]
-    this.tires[0].position.z = rear
-    this.tires[1].position.z = -front
     this.model.traverse((o) => {
       if (o instanceof T.Mesh) {
         const m = o.material as T.MeshStandardMaterial
         markVehicle(m)
+        this.canopy.vehicle(m)
         if (m.name === 'mirror' || m.name === 'liveMirror') this.reflector = o
         if (m.name === 'brake') this.brake = m
         if (m.name === 'led') this.led = m
@@ -230,7 +214,10 @@ export class Machine {
     this.led.emissiveIntensity = this.c.lights ? 3.6 : 0.18
     this.brake.emissiveIntensity = 0.75 + m.brake * 5
     this.headlight.intensity = this.c.lights
-      ? 185 - 180 * smooth((Math.sin(((this.c.time - 6) * Math.PI) / 12) + 0.12) * 5)
+      ? 185 -
+        180 *
+          smooth((Math.sin(((this.c.time - 6) * Math.PI) / 12) + 0.12) * 5) *
+          (1 - tunnelShade(m.s, m.d, this.c.width))
       : 0
     this.clock += dt
     if (this.clock > (this.onboard ? 0.045 : 0.15)) {
@@ -422,11 +409,19 @@ export class View {
     const sight = this.sight.sample(bend * (1 - dirt) * motion, 7.3, dt, reset)
     // Smooth the actual world heading across corners. Smoothing the road-
     // relative angle alone adds the curvature back as camera jitter.
-    const travelYaw = this.travelYaw.sample(p.yaw + m.heading, onboard ? 32 : 11.8, dt, reset, true)
+    const slideYaw = outside
+      ? 0.72 * Math.atan2(m.side, Math.max(3, m.v)) * smooth(Math.abs(m.drift) * 3)
+      : 0
+    const travelYaw = this.travelYaw.sample(
+      p.yaw + m.heading + slideYaw,
+      onboard ? 32 : 11.8,
+      dt,
+      reset,
+      true,
+    )
     if (onboard) yaw -= sight * (c.camera === 2 ? 0.62 : 0.27)
     else if (outside && !cinematic) yaw -= sight * 0.32 * Math.max(0, Math.cos(yaw)) ** 4
-    const tunnelDistance = Math.abs(((((m.s - 1936) % 2240) + 3360) % 2240) - 1120)
-    const enclosure = outside ? smooth((105 - tunnelDistance) / 25) * (1 - dirt) : 0
+    const enclosure = outside ? smooth((105 - tunnelDistance(m.s)) / 25) * (1 - dirt) : 0
     if (cinematic) {
       yaw *= 1 - 0.77 * enclosure
       dist += (4 - dist) * enclosure
@@ -536,6 +531,15 @@ export class View {
     }
     pos.y += isolation
     target.y += isolation
+    // Band-limited movement of the eye only. Use the ride clock so the
+    // effect freezes on pause and does not depend on refresh rate.
+    if (!c.reducedMotion && !photo && !still) {
+      const rough = Math.max(dirt, c.surface * 0.6) * smooth((m.v - 1) / 12)
+      const pulse = clamp(Math.abs(m.frontRise - m.rearRise) * 0.45)
+      const bob = rough * (0.005 + 0.004 * pulse) * (onboard ? 0.66 : 1)
+      pos.y += bob * (Math.sin(m.clock * 18.5) + 0.32 * Math.sin(m.clock * 29.2))
+      target.y += bob * Math.sin(m.clock * 17.3 + 1.3)
+    }
     cam.position.copy(pos)
     cam.lookAt(this.target)
     const headRoll = this.headRoll.sample(

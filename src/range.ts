@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { defaults, random, type Settings } from './config'
+import { aerialLight, cloudField } from './air'
 
 // The camera can cross thousands of floating origins. Each grid patch stays on
 // the same lattice in metres. Only its bounded texture coordinate wraps.
@@ -20,8 +21,10 @@ float metres(vec3 data){ return dot(data.rg,vec2(16320.,63.75)); }
 float level(vec2 st){return metres(textureLod(massif,st,0.).rgb);}
 `
 const vertexShader =
+  cloudField +
   relief +
   `
+varying vec2 airField;
 varying vec3 world;
 varying vec2 st;
 varying float mantle;
@@ -53,12 +56,15 @@ void main(){
   world.y+=east*max(0.,woods)*sqrt(reliefScale)*(1.-mantle)*(1.-desert);
   // Slightly back the range away from the water's depth plane at its foot.
   if(world.y<0.)world.y*=1.22;
+  airField=weatherAt(world);
   gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
 }
 `
 const fragmentShader =
+  aerialLight +
   relief +
   `
+varying vec2 airField;
 uniform sampler2D rock,crag,rockNormal;
 uniform vec3 sun,fog;
 uniform float daylight,highSun,storm,ice,frost,veil,waterY,economy;
@@ -67,9 +73,6 @@ varying vec2 st;
 varying float mantle;
 void main(){
   if(world.y<waterY-0.1) discard;
-  vec3 ray=world-cameraPosition;
-  float range=length(ray);
-  vec3 dir=ray/range;
   vec3 sampleDEM=textureLod(massif,st,0.).rgb;
   float height=metres(sampleDEM);
   float sky=sampleDEM.b;
@@ -81,7 +84,7 @@ void main(){
   N=normalize(mix(geo,N,(1.-desert*.9)*(.27+.64*mantle)));
   // Two scales of geological texture with a vertical projection on steep
   // faces. Both periods divide the floating-origin wrap exactly.
-  vec3 loc=world-vec3(0.,northing,0.);
+  vec3 loc=world-vec3(0.,0.,northing);
   vec2 wall=vec2(loc.x+.8125*loc.z,loc.y+.21*loc.x-.0625*loc.z);
   vec3 stratum=texture2D(rock,wall/512.).rgb;
   vec2 detail=wall/256.+stratum.rg*.095;
@@ -120,12 +123,7 @@ void main(){
   vec3 diffuse=mix(vec3(.166,.248,.406),vec3(.41,.492,.592),highSun);
   vec3 ambient=diffuse*(.29+.71*sky)*(.54+.46*N.y);
   vec3 c=matter*(ambient+key*exposure*(1.-storm*.89))*(.026+daylight);
-  float haze=1.-exp(-range*(.000113+.00014*storm+veil*.008)*exp(-max(0.,world.y)*.00112));
-  float low=exp(-abs(world.y+34.)*.0065);
-  vec3 air=mix(vec3(.146,.245,.393)*(.03+daylight),fog,clamp(.28+storm*.63+veil,0.,1.));
-  c=mix(c,air,clamp(haze+.125*low*(1.-foothill),0.,1.));
-  float facing=max(dot(dir,sun),0.);
-  c+=daylight*(1.-storm)*vec3(1.,.518,.21)*(.45*pow(facing,12.)+.38*pow(facing,88.))*(.36+.56*low);
+  c=atmosphereAt(c,world,airField,1.);
   gl_FragColor=vec4(c,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

@@ -126,6 +126,7 @@ const condition = (c: Settings, a: Atmosphere): Icon =>
               : 'Sun'
 export const hudTab = 3
 export class Interface {
+  private touch = matchMedia('(pointer: coarse)')
   readonly meter = document.querySelector<HTMLButtonElement>('#fps-meter')!
   private fps = document.getElementById('fps')!
   private frameTime = document.getElementById('frame-time')!
@@ -248,7 +249,7 @@ export class Interface {
    <aside><svg viewBox="0 0 175 104"><path id="route" stroke="white" stroke-width="4" fill="none" stroke-linecap="round"/><path id="rider-pin" d="m87 75-8 17 8-4 8 4z" fill="#d2fc75"/></svg>
    <b id="place"></b><span id="distance"></span></aside>
    <div id="dial"><svg viewBox="0 0 220 182"><path d="M19 154A101 101 0 1 1 201 154" stroke="#ffffff44"/><path d="M19 154A101 101 0 1 1 201 154" id="rpm" pathLength="100"/><path d="M203 73A101 101 0 0 1 201 154" stroke="#f46448"/></svg><strong id="speed"></strong><small>${c.mph ? 'MPH' : 'KM/H'}</small><b id="gear"></b></div></div>
-   <div class="touch">${btn('left', '', 'ChevronLeft')}${btn('right', '', 'ChevronRight')}${btn('auto', '', 'Navigation')}${btn('brake', 'Brake')}${btn('gas', 'Ride')}</div>`
+   <div class="touch">${btn('left', '', 'ChevronLeft')}${btn('right', '', 'ChevronRight')}${btn('auto', '', 'Navigation')}${btn('rear', 'Rear')}${btn('brake', 'Brake')}${btn('gas', 'Ride')}</div>`
       return
     }
     if (mode === 'pause')
@@ -278,6 +279,7 @@ export class Interface {
     if (mode === 'world')
       html =
         close('Worlds') +
+        btn('journey', 'Endless Journey · 12 landscapes', 'Globe2', 'secondary') +
         btn('fjord', 'Fjord Road · Twin & rider view', 'MountainSnow', 'secondary') +
         world +
         `<div class="seed"><label>Seed <input type="number" min="1" max="999999999" data-key="seed" value="${c.seed}"></label>${circle('roll', 'Shuffle', 'Random seed')}${circle('link', 'Link2', 'Copy world link')}</div>` +
@@ -307,6 +309,7 @@ export class Interface {
     if (mode === 'keys')
       html =
         close('Controls', 'Select a key to rebind') +
+        `<p class="ride-tips"><b>Burnout</b> Stop in first gear. Hold brake and throttle together. Release the brake to launch.<br><b>Drift</b> Above ${unit(29, c.mph)} ${c.mph ? 'mph' : 'km/h'}, hold the rear brake (RB/R1 on a controller) while turning. Add throttle to sustain the slide. Release the rear brake to regain grip.</p>` +
         actions
           .map(
             (label, i) =>
@@ -413,9 +416,12 @@ export class Interface {
       'auto',
       m.auto
         ? 'Auto-ride   ·   ' + unit(c.cruise, c.mph) + (c.mph ? ' mph' : ' km/h')
-        : ride.offRoad
-          ? 'F   ·   Rejoin road'
-          : 'F   ·   Auto-ride',
+        : m.burnout > 0.35 && m.wheelR > 2
+          ? 'Burnout'
+          : Math.abs(m.drift) > 0.18 && Math.abs(m.side) > m.v * 0.055
+            ? 'Drifting'
+            : (this.touch.matches ? '' : c.keys[10].replace('Key', '') + '   ·   ') +
+              (ride.offRoad ? 'Rejoin road' : 'Auto-ride'),
     )
     document.getElementById('auto')!.classList.toggle('enabled', m.auto)
     document.getElementById('rpm')!.style.strokeDasharray = (100 * m.rpm) / ride.bike.red + ' 100'

@@ -129,7 +129,8 @@ void main(){
    float halo=length(ray*vec2(pixel.y/pixel.x,1.));
    for(int i=0;i<9;i++){
      float t=(float(i)+1.)/9.;
-     visible+=smoothstep(750.,1650.,distanceAt(st+ray*t));
+     // A distant rock face can still cover the sun. Count only sky samples.
+     visible+=smoothstep(planes.y*.965,planes.y*.995,distanceAt(st+ray*t));
    }
    color+=vec3(1.,.56,.28)*solar.z*(visible/9.)*(.32*exp(-halo*9.)+.46*exp(-halo*48.));
   }
@@ -280,7 +281,7 @@ export class Film {
     )
     this.exposure = damp(
       this.exposure,
-      0.72 + 0.32 * atm.clouds + 0.44 * (1 - atm.u.daylight.value),
+      0.72 + 0.32 * atm.clouds + 0.44 * (1 - atm.u.daylight.value) - .105*atm.u.highSun.value*atm.u.daylight.value,
       2,
       dt,
     )

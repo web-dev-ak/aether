@@ -63,7 +63,7 @@ try {
     const limit = caps ? Number(variant.split('-')[2]) : 60
     const valid = caps
       ? /^alpine-(fixed|adaptive)-(30|45|60|75|90|105|120)$/
-      : /^(alpine|fjord|atlas|atlasCockpit)-(fixed|adaptive)(-(light|lake|mirrors|cloth|canopy|film|shadows|foliage|prefetch|visibility|rain))?$/
+      : /^(alpine|fjord|journey|forest|atlas|atlasCockpit)-(fixed|adaptive)(-(light|lake|mirrors|cloth|canopy|film|shadows|foliage|prefetch|visibility|rain))?$/
     if (!valid.test(variant) || results[variant]) throw Error(variant)
     const [route, quality, option] = variant.split('-')
     const omit = caps ? undefined : option
@@ -86,6 +86,7 @@ try {
             'aether-1',
             JSON.stringify({
               quality: 2,
+              biome: route === 'journey' ? 10 : route === 'forest' ? 13 : 0,
               shadow: 2,
               dynamic,
               scale: 1,

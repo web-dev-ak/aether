@@ -92,9 +92,7 @@ try {
     await page.locator('#subject').click()
     await page.getByRole('heading', { name: 'Rider detail' }).waitFor({ timeout: 4000 })
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
-    await page
-      .locator('#field img')
-      .evaluateAll((images) => Promise.all(images.map((i) => i.decode())))
+    await page.locator('#field img').evaluateAll((images) => Promise.all(images.map((i) => i.decode())))
     for (const bike of ['vortex', 'nomad', 'atlas']) {
       await page.locator('[data-bike="' + bike + '"]').click()
       for (const shot of ['reach', 'turn', 'helmet', 'brake', 'cockpit', 'back']) {
@@ -112,6 +110,30 @@ try {
     await page.screenshot({ path: folder + 'rider-' + width + '.jpg', quality: 92 })
     await page.locator('#subject').click()
     await page.getByRole('heading', { name: 'Bike detail' }).waitFor({ timeout: 4000 })
+    for (const folderName of ['m4-light', 'm5-pavement', 'm4-shadows', 'm5-landscapes']) {
+      const shadowStudy = folderName === 'm4-shadows'
+      const landscapes = folderName === 'm5-landscapes'
+      await page.goto(pathToFileURL('docs/benchmarks/' + folderName + '/compare.html').href)
+      const views = await page.locator('option').evaluateAll((options) => options.map((o) => o.value))
+      assert.equal(views.length, shadowStudy ? 11 : landscapes ? 12 : 8)
+      for (const shot of views) {
+        await page.locator('#scene').selectOption(shot)
+        for (const side of ['before', 'after']) {
+          const frame = page.locator('#' + side)
+          const ext = shadowStudy && ['noon', 'cloud', 'sunset'].includes(shot) ? '.png' : '.jpg'
+          assert.equal(await frame.getAttribute('src'), side + '/' + shot + ext)
+          await frame.evaluate((el) => el.decode())
+        }
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
+      }
+      await page.locator('#scene').selectOption(shadowStudy ? 'rail' : landscapes ? 'plains' : 'alpine')
+      await page.locator('input[type=range]').fill('38')
+      assert.equal(
+        await page.locator('figure').evaluate((el) => el.style.getPropertyValue('--x')),
+        '38%',
+      )
+      await page.screenshot({ path: folder + folderName + '-' + width + '.jpg', quality: 92 })
+    }
     assert.deepEqual(errors, [])
     results.push({ width, height, href, ...state })
     await page.close()

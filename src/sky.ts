@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { random } from './config'
+import { cloudField } from './air'
 
 // A small periodic lattice for cloud density and wind ripples. Reconstruct
 // smooth noise from filtered samples with a cubic interpolation of the UV.
@@ -16,7 +17,9 @@ export function weatherNoise() {
   tex.needsUpdate = true
   return tex
 }
-export const skyShader = `
+export const skyShader =
+  cloudField +
+  `
 varying vec3 v;
 uniform sampler2D weather;
 uniform vec3 fog,sun;
@@ -26,7 +29,8 @@ float field(vec2 p){
  return texture2D(weather,(floor(p)+f*f*(3.-2.*f)+.5)/256.).r;
 }
 float cover(vec2 p) {
- mat2 warp=mat2(1.76,-1.08,1.08,1.76);
+ // Integer transforms preserve both axes of the periodic cloud sheet.
+ mat2 warp=mat2(2.,-1.,1.,2.);
  float v=.49*field(p);
  p=warp*p;
  v+=.26*field(p);
@@ -42,24 +46,22 @@ void main(){
  float altitude=clamp(d.y,0.,1.);
  float mu=max(dot(d,sun),0.);
  float inner=pow(mu,122.);
- vec3 horizon=mix(vec3(.87,.74,.654),vec3(.78,.91,1.06),highSun);
- vec3 zenith=mix(vec3(.036,.126,.281),vec3(.046,.209,.477),highSun);
+ vec3 horizon=mix(vec3(.93,.762,.61),vec3(.78,.91,1.06),highSun);
+ vec3 zenith=mix(vec3(.062,.154,.30),vec3(.064,.202,.399),highSun);
  vec3 sky=mix(zenith,horizon,exp(-altitude*4.93));
- vec3 light=mix(vec3(1.,.523,.201),vec3(1.,.87,.72),highSun);
+ vec3 light=mix(vec3(1.,.623,.312),vec3(1.,.87,.72),highSun);
  sky+=light*(pow(mu,10.)*.52+inner*1.26);
  sky=mix(sky,vec3(.28,.35,.44)*(.58+.52*exp(-altitude*4.)),storm);
- // March two points toward the sun through a sheared cloud sheet.
- vec2 p=d.xz/(altitude+.085)*1.87+vec2(clock*.006,clock*.001);
- p.y*=1.09;
- float density=cover(p);
- float curls=economy>.5 ? .53 : cover(p*4.+density*.54);
- density+=.24*(curls-.53);
- float body=smoothstep(.524-.41*storm,.637-.28*storm,density)*smoothstep(.01,.175,d.y);
- vec2 ray=sun.xz*.32;
- float edge=clamp((density-cover(p+ray*.63))*3.8+.54,0.,1.);
- vec3 grey=mix(vec3(.265,.284,.381),vec3(.426,.509,.648),highSun);
- vec3 clouds=mix(grey,light*1.74,edge*(1.-storm*.81));
- clouds+=light*(.46+inner*2.)*(1.-body)*(1.-storm);
+ vec2 p=cloudUV(cameraPosition,d);
+ float mass=cloudMass(p);
+ float curls=cover(p*3.+mass*.85);
+ float fine=economy>.5 ? .5 : cover(p*11.+curls*1.2);
+ float density=mass+.44*(curls-.5)+.15*(fine-.5);
+ float body=smoothstep(.455-.52*storm,.712-.39*storm,density)*smoothstep(.012,.205,d.y);
+ float edge=clamp((density-cloudMass(p+sun.xz*.36))*2.1+.42,0.,1.);
+ float rim=(1.-smoothstep(.54,.9,density))*(.49+pow(mu,12.)*2.4);
+ vec3 grey=mix(vec3(.242,.242,.292),vec3(.359,.424,.528),highSun);
+ vec3 clouds=grey*(.89+.31*fine-.33*storm)+light*(.71*edge+rim+inner*1.2)*(1.-storm*.93);
  sky=mix(sky,clouds,body*.96);
  sky+=light*(smoothstep(.999943,.999973,mu)*13.+inner*inner*2.)*(1.-storm)*(1.-body*.93);
  vec2 cells=floor(d.xz*715.);

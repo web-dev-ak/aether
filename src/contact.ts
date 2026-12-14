@@ -14,19 +14,21 @@ export class Obstacles {
     return Math.floor(z / 12) * 4096 + Math.floor(x / 12)
   }
   constructor(tile: Pick<Tile, 'index' | 'props'>) {
-    for (const kind of ['trees', 'stones', 'chalet', 'lamp', 'chevron']) {
-      for (const [x, , localZ, , size] of tile.props[kind]) {
+    for (const kind of ['trees', 'stones', 'chalet', 'lamp', 'chevron', 'windmill']) {
+      for (const [x, , localZ, , size] of tile.props[kind] ?? []) {
         if (kind === 'stones' && size < 0.62) continue
         const z = localZ - tile.index * CHUNK
         const r =
           0.32 +
           (kind === 'trees'
             ? size * 0.015
-            : kind === 'stones'
-              ? 0.79 * size
-              : kind === 'chalet'
-                ? 3.1
-                : 0.11)
+            : kind === 'windmill'
+              ? size * 2.3
+              : kind === 'stones'
+                ? 0.79 * size
+                : kind === 'chalet'
+                  ? 3.1
+                  : 0.11)
         const obstacle = { x, z, r }
         const left = this.key(x - r, z - r),
           right = this.key(x + r, z - r)

@@ -46,10 +46,16 @@ export class Canopy {
         }`,
     })
   }
-  receive(mat: T.Material, foliage = false) {
+  private riders = new WeakSet<T.Material>()
+  vehicle(mat: T.Material) {
+    if (!(mat instanceof T.MeshStandardMaterial) || mat.transparent || this.riders.has(mat)) return
+    this.riders.add(mat)
+    this.receive(mat, false, true)
+  }
+  receive(mat: T.Material, foliage = false, vehicle = false) {
     const base = mat.onBeforeCompile
     const key = mat.customProgramCacheKey()
-    mat.customProgramCacheKey = () => key + '-canopy'
+    mat.customProgramCacheKey = () => key + (vehicle ? '-rider-canopy' : '-canopy')
     mat.onBeforeCompile = (s, r) => {
       base.call(mat, s, r)
       Object.assign(s.uniforms, {
@@ -73,8 +79,10 @@ export class Canopy {
       s.fragmentShader =
         'uniform highp sampler2DShadow woodland; uniform float shade; varying vec3 groveCoord;\n' +
         s.fragmentShader.replace(
-          '#include <opaque_fragment>',
+          vehicle ? '#include <lights_fragment_end>' : '#include <opaque_fragment>',
           `
+          ${vehicle ? '#include <lights_fragment_end>' : ''}
+          {
           vec3 q=groveCoord;
           vec2 bounds=abs(q.xy-.5);
           float factor=shade*(1.-smoothstep(.34,.48,max(bounds.x,bounds.y)));
@@ -83,9 +91,23 @@ export class Canopy {
             vec2 d=vec2(.00043,.00024);
             float light=.25*(texture(woodland,q+vec3(d,0.))+texture(woodland,q-vec3(d,0.))+
               texture(woodland,q+vec3(-d.y,d.x,0.))+texture(woodland,q+vec3(d.y,-d.x,0.)));
-            outgoingLight*=mix(vec3(1.),vec3(.225,.329,.493),factor*(1.-light));
+            ${
+              vehicle
+                ? `
+              float occluded=factor*(1.-light);
+              reflectedLight.directDiffuse*=1.-.96*occluded;
+              reflectedLight.directSpecular*=1.-.96*occluded;
+              reflectedLight.indirectDiffuse*=mix(vec3(1.),vec3(.61,.73,.89),occluded);
+              reflectedLight.indirectSpecular*=1.-.33*occluded;
+              #ifdef USE_CLEARCOAT
+                clearcoatSpecularDirect*=1.-.96*occluded;
+              #endif
+            `
+                : 'outgoingLight*=mix(vec3(1.),vec3(.225,.329,.493),factor*(1.-light));'
+            }
           }
-          #include <opaque_fragment>`,
+          }
+          ${vehicle ? '' : '#include <opaque_fragment>'}`,
         )
     }
   }

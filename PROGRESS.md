@@ -1,12 +1,14 @@
 # AETHER — Phase tracker
 
-**13 of 71 tasks complete** · 2 in progress · 58 remaining · 0 of 8 visual studies passed
+**15 of 71 tasks complete** · 6 in progress · 56 remaining · 0 of 8 visual studies passed
 
 Counts measure checklist items. They do not estimate elapsed time or visual quality.
 
 [Interactive tracker](REALISM_PLAN.html#phase-tracker) · [Source checklist](REALISM_PLAN.md) · [Scene results](REALISM_PLAN.md#visual-review)
 
-Next up — **M6.3 Finish the details closest to the eye**
+Active — **M5.3 Vegetation** · [Priorities by visible impact](REALISM_PLAN.md#priorities-by-visible-impact)
+
+**Current priority · M5.3 vegetation and landscape variety, then M4.6 shimmer.** [Compare all 12 landscapes](docs/benchmarks/m5-landscapes/compare.html) or [inspect the ride data](docs/benchmarks/m5-landscapes/README.md). Next, check leaf edges, crown transitions and shadows on a moving forest bend. Keep the exposed plains open.
 
 | Phase | Done | In progress | Left |
 | --- | --- | --- | --- |
@@ -14,8 +16,8 @@ Next up — **M6.3 Finish the details closest to the eye**
 | [M1 · Stabilize the frame and camera](#m1-stabilize-the-frame-and-camera) | 6 / 6 | 0 | 0 |
 | [M2 · Build the road and the land beyond it](#m2-build-the-road-and-the-land-beyond-it) | 0 / 7 | 0 | 7 |
 | [M3 · Calibrate the motorcycle](#m3-calibrate-the-motorcycle) | 0 / 7 | 0 | 7 |
-| [M4 · Light a stable landscape](#m4-light-a-stable-landscape) | 0 / 7 | 0 | 7 |
-| [M5 · Finish the road, land and water](#m5-finish-the-road-land-and-water) | 0 / 7 | 0 | 7 |
+| [M4 · Light a stable landscape](#m4-light-a-stable-landscape) | 1 / 7 | 2 | 6 |
+| [M5 · Finish the road, land and water](#m5-finish-the-road-land-and-water) | 1 / 7 | 2 | 6 |
 | [M6 · Put a rider on a finished motorcycle](#m6-put-a-rider-on-a-finished-motorcycle) | 1 / 7 | 2 | 6 |
 | [M7 · Make the engine respond to the ride](#m7-make-the-engine-respond-to-the-ride) | 0 / 6 | 0 | 6 |
 | [M8 · Accept one complete ride](#m8-accept-one-complete-ride) | 0 / 5 | 0 | 5 |
@@ -64,20 +66,20 @@ Next up — **M6.3 Finish the details closest to the eye**
 
 - [ ] [M4.1 Fix the mountains in world coordinates](REALISM_PLAN.md#m4-light-a-stable-landscape) · Planned
 - [ ] [M4.2 Control level of detail](REALISM_PLAN.md#m4-light-a-stable-landscape) · Planned
-- [ ] [M4.3 Set the light before grading](REALISM_PLAN.md#m4-light-a-stable-landscape) · Planned
-- [ ] [M4.4 Give the air depth](REALISM_PLAN.md#m4-light-a-stable-landscape) · Planned
-- [ ] [M4.5 Anchor shadows](REALISM_PLAN.md#m4-light-a-stable-landscape) · Planned
+- [x] [M4.3 Set the light before grading](REALISM_PLAN.md#m4-light-a-stable-landscape) · Done · [Evidence](docs/benchmarks/m4-shadows/README.md)
+- [ ] [M4.4 Give the air depth](REALISM_PLAN.md#m4-light-a-stable-landscape) · In progress · [Evidence](docs/benchmarks/m4-light/README.md)
+- [ ] [M4.5 Anchor shadows](REALISM_PLAN.md#m4-light-a-stable-landscape) · In progress · [Evidence](docs/benchmarks/m4-shadows/README.md)
 - [ ] [M4.6 Address shimmer](REALISM_PLAN.md#m4-light-a-stable-landscape) · Planned
 - [ ] [M4.7 Stress the light model](REALISM_PLAN.md#m4-light-a-stable-landscape) · Planned
 
 ## M5 Finish the road, land and water
 
-- [ ] [M5.1 Pavement](REALISM_PLAN.md#m5-finish-the-road-land-and-water) · Planned
+- [x] [M5.1 Pavement](REALISM_PLAN.md#m5-finish-the-road-land-and-water) · Done · [Evidence](docs/benchmarks/m5-pavement/README.md)
 - [ ] [M5.2 Cliffs and verges](REALISM_PLAN.md#m5-finish-the-road-land-and-water) · Planned
-- [ ] [M5.3 Vegetation](REALISM_PLAN.md#m5-finish-the-road-land-and-water) · Planned
+- [ ] [M5.3 Vegetation](REALISM_PLAN.md#m5-finish-the-road-land-and-water) · In progress · [Evidence](docs/benchmarks/m5-landscapes/README.md)
 - [ ] [M5.4 Civil works](REALISM_PLAN.md#m5-finish-the-road-land-and-water) · Planned
 - [ ] [M5.5 Water](REALISM_PLAN.md#m5-finish-the-road-land-and-water) · Planned
-- [ ] [M5.6 Weather and tracks](REALISM_PLAN.md#m5-finish-the-road-land-and-water) · Planned
+- [ ] [M5.6 Weather and tracks](REALISM_PLAN.md#m5-finish-the-road-land-and-water) · In progress · [Evidence](docs/benchmarks/m5-pavement/README.md)
 - [ ] [M5.7 Approve transitions at three distances](REALISM_PLAN.md#m5-finish-the-road-land-and-water) · Planned
 
 ## M6 Put a rider on a finished motorcycle

@@ -988,7 +988,7 @@ add(
     rot(90, 0, 0) +
     move(0, 0, 535),
 )
-add('post', 'iron', box(86, 119, 752, 5) + move(69, 0, 369))
+add('post', 'iron', box(86, 119, 942, 5) + move(69, 0, 274))
 add('bolt', 'metal', cyl(15, 32, 6) + axle + move(-24, 0, 638))
 add('reflector', 'amber', box(16, 52, 42, 4) + move(-31, 0, 691))
 save('guardrail')

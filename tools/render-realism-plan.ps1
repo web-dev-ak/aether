@@ -30,7 +30,9 @@ if ($scenes.Count -ne 8 -or $phases.Count -ne 11 -or !$tasks.Count) { throw 'Inc
 $passed = @($scenes | Where-Object { $_.Groups[1].Value -eq 'Passed' }).Count
 $done = @($tasks | Where-Object state -eq 'Done').Count
 $active = @($tasks | Where-Object state -eq 'In progress').Count
-$next = $tasks | Where-Object state -eq 'In progress' | Select-Object -First 1
+$priority = [regex]::Match($source,'(?m)^\*\*Current priority · (M\d+\.\d+)').Groups[1].Value
+$next = $tasks | Where-Object { $_.id -eq $priority -and $_.state -eq 'In progress' } | Select-Object -First 1
+if (!$next) { $next = $tasks | Where-Object state -eq 'In progress' | Select-Object -First 1 }
 if (!$next) { $next = $tasks | Where-Object state -eq 'Planned' | Select-Object -First 1 }
 $progress = @(
     '# AETHER — Phase tracker'
@@ -41,7 +43,9 @@ $progress = @(
     ''
     "[Interactive tracker](REALISM_PLAN.html#phase-tracker) · [Source checklist](REALISM_PLAN.md) · [Scene results](REALISM_PLAN.md#visual-review)"
     ''
-    "Next up — **$($next.id) $($next.title)**"
+    "Active — **$($next.id) $($next.title)** · [Priorities by visible impact](REALISM_PLAN.md#priorities-by-visible-impact)"
+    ''
+    ($source -split '\r?\n' | Where-Object { $_.StartsWith('**Current priority') } | Select-Object -First 1)
     ''
     '| Phase | Done | In progress | Left |'
     '| --- | --- | --- | --- |'
@@ -62,7 +66,7 @@ foreach ($item in $phases) {
 }
 $progress += @('', 'Edit the source checklist in REALISM_PLAN.md and run `npm run tracker` to regenerate both reading copies.')
 Set-Content -LiteralPath (Join-Path $root 'PROGRESS.md') -Value $progress -Encoding utf8
-$trackerData = ConvertTo-Json -InputObject @{phases=$phases;tasks=$tasks;passed=$passed} -Depth 5 -Compress -EscapeHandling EscapeHtml
+$trackerData = ConvertTo-Json -InputObject @{phases=$phases;tasks=$tasks;passed=$passed;next=$next.id} -Depth 5 -Compress -EscapeHandling EscapeHtml
 $references = Get-Content -Raw -Encoding utf8 -LiteralPath (Join-Path $root 'docs/realism/references.json') | ConvertFrom-Json
 if ($references.Count -ne 8) { throw 'Expected eight visual studies' }
 foreach ($ref in $references) {
@@ -451,7 +455,7 @@ const trackerFilter = make('div','tracking')
 const taskArea = make('div','phases')
 trackerBody.querySelector('h2').after(totals)
 trackerBody.append(trackerFilter,taskArea)
-const nextTask=tasks.find(t=>t.state==='In progress')||tasks.find(t=>t.state==='Planned')
+const nextTask=tasks.find(t=>t.id===tracker.next)
 const taskCards = tracker.phases.map(phase=>{
   const list=tasks.filter(t=>t.phase===phase.id)
   const completed=count(list,'Done')

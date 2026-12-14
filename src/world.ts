@@ -5,9 +5,11 @@ import type { Ride, State } from './physics'
 import type { Data, GrassPlan, PackedGrass, TerrainTile } from './terrain'
 import type { TerrainReply } from './terrain-jobs'
 import type { Assets } from './assets'
-import type { Settings } from './config'
+import { MOOR, type Settings } from './config'
 import { Materials } from './materials'
 import { Canopy } from './canopy'
+import { GroundShade } from './ground-shade'
+import { turbine } from './turbine'
 import { FirStand } from './fir'
 import { rearViewLayer } from './mirrors'
 const attr = (a: Float32Array, n = 3) => new T.BufferAttribute(a, n)
@@ -79,8 +81,11 @@ class TerrainRing {
 }
 
 export class Landscape extends Materials {
+  groundShade = new GroundShade()
+  turbine = turbine(this.time)
   canopy: Canopy
   firs: FirStand
+  deciduous: FirStand
   broad: T.MeshBasicMaterial
   private active: TerrainRing
   private loading: TerrainRing
@@ -157,7 +162,17 @@ export class Landscape extends Materials {
     this.broad.customProgramCacheKey = () => 'broadleaf'
     this.canopy = new Canopy(assets)
     this.firs = new FirStand(assets.textures.fir, this.wind, this.time, this.snow, this.firReach)
-    scene.add(this.firs)
+    this.deciduous = new FirStand(
+      assets.textures.island_tree_01,
+      this.wind,
+      this.time,
+      this.snow,
+      this.firReach,
+      true,
+    )
+    scene.add(this.firs, this.deciduous)
+    this.canopy.receive(this.deciduous.material, true)
+    for (const surface of [this.road, this.side, this.land]) this.groundShade.receive(surface)
     this.canopy.receive(this.firs.material, true)
     for (const surface of [this.land, this.side, this.road, this.rock, this.blades])
       this.canopy.receive(surface)
@@ -259,14 +274,12 @@ export class Landscape extends Materials {
         const x = (tile.pavement.pos[0] + tile.pavement.pos[3]) / 2
         let centre = 0
         for (let j = 1; j < cols; j++)
-          if (Math.abs(tile.land.pos[3 * j] - x) < Math.abs(tile.land.pos[3 * centre] - x))
-            centre = j
+          if (Math.abs(tile.land.pos[3 * j] - x) < Math.abs(tile.land.pos[3 * centre] - x)) centre = j
         this.loading.rearIndex = rearTerrainIndex(cols, rows, centre)
       }
       // Share the vertex buffers and material. Only the element buffer changes.
       const g = new T.BufferGeometry()
-      for (const [name, attr] of Object.entries(land.geometry.attributes))
-        g.setAttribute(name, attr)
+      for (const [name, attr] of Object.entries(land.geometry.attributes)) g.setAttribute(name, attr)
       g.setIndex(new T.BufferAttribute(this.loading.rearIndex, 1))
       const rear = new T.Mesh(g, this.land)
       rear.layers.set(rearViewLayer)
@@ -302,19 +315,40 @@ export class Landscape extends Materials {
         dummy.position.set(x, y, z)
         dummy.rotation.set(p, yaw, r, 'YXZ')
         dummy.scale.set(a, 1, b)
+        if (kind === 'windmill') dummy.scale.setScalar(a)
         if (kind === 'chevron') material.side = T.DoubleSide
-        if (kind === 'stones') dummy.scale.set(a, a * 0.73, a * b)
+        if (kind === 'stones') {
+          dummy.scale.set(a, a * (0.63 + 0.23 * Math.cos(yaw * 2)), a * b)
+          inst.setColorAt(i, col.setHex(p === 7 ? 0xffa175 : p === MOOR ? 0x9f978b : 0xd6d4cc))
+          dummy.rotation.set(0, yaw, 0, 'YXZ')
+        }
         if (kind === 'trees' || kind === 'grove') {
           dummy.rotation.set(0, yaw, 0)
-          dummy.scale.setScalar(kind === 'grove' ? a * 0.69 : a)
+          const height = kind === 'grove' ? a * 0.69 : a
+          const crown = 0.72 + 0.49 * p
+          dummy.scale.set(height * crown, height, height * (1.19 - 0.33 * r))
           col
             .setHex(
               [
-                0x92bc87, 0xb4ac95, 0x6dbd79, 0xb7c884, 0x9ab694, 0xff872d, 0xffafb9, 0xbf9667,
-                0xd2dde6, 0x8d987b, 0x889176, 0xc8a856,
+                0x92bc87, 0xb4ac95, 0x6dbd79, 0xb7c884, 0x9ab694, 0xff872d, 0xffafb9, 0xbf9667, 0xd2dde6,
+                0x8d987b, 0x889176, 0xc8a856, 0xa2ad6f, 0x719565, 0x85875d,
               ][b],
             )
             .multiplyScalar((0.83 + r * 0.74) * 1.14)
+          if (b === 5 || b === 6)
+            col
+              .setHex(
+                b === 5
+                  ? p < 0.26
+                    ? 0xc5481e
+                    : p < 0.61
+                      ? 0xef8f22
+                      : 0xc5a03e
+                  : p < 0.52
+                    ? 0xff9cb9
+                    : 0xffdce6,
+              )
+              .multiplyScalar(b === 5 ? 1.65 : 2.4)
           if (b === 11)
             col
               .setHex(r < 0.22 ? 0xffb249 : r < 0.47 ? 0xffef81 : 0xacc285)
@@ -340,8 +374,9 @@ export class Landscape extends Materials {
           const subset = rows.filter(
             (row) =>
               ((row[5] === 11 && row[7] < 0.47) ||
-                [2, 3, 4, 5, 6].includes(row[5]) ||
-                (row[5] === 0 && row[7] < 0.055)) === wide,
+                [2, 3, 4, 6, 12].includes(row[5]) ||
+                (row[5] === 5 && row[7] > 0.13) ||
+                (row[5] === 0 && row[7] < 0.19)) === wide,
           )
           if (!subset.length) continue
           const g = new T.BufferGeometry(),
@@ -374,7 +409,9 @@ export class Landscape extends Materials {
           g.setAttribute('crop', new T.InstancedBufferAttribute(new Float32Array(crop), 2))
           batch(g, wide ? this.broad : this.pine, subset, undefined, wide ? 'grove' : name)
         }
-      } else if (name === 'stones') batch(this.stone, this.rock, rows, undefined, name)
+      } else if (name === 'windmill')
+        batch(this.turbine.geometry, this.turbine.material, rows, undefined, name)
+      else if (name === 'stones') batch(this.stone, this.rock, rows, undefined, name)
       else if (name === 'stud') batch(this.stud, this.reflector, rows, undefined, name)
       else {
         const model = this.assets.models[name]
@@ -385,6 +422,7 @@ export class Landscape extends Materials {
       }
     }
     group.position.z = this.origin - tile.index * CHUNK
+    this.groundShade.attach(group, tile)
     this.loading.obstacles.set(tile.index, new Obstacles(tile))
     this.loading.chunks.set(tile.index, group)
     if (!this.rebuilding) {
@@ -414,6 +452,7 @@ export class Landscape extends Materials {
         o.castShadow =
           distance <= 1 &&
           o.name !== 'stud' &&
+          o.name !== 'windmill' &&
           !foliage &&
           (!this.economical || o.name !== 'stones')
       }

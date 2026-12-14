@@ -84,6 +84,7 @@ test('chase camera isolates vertical kicks on the meadow while keeping the axle 
       lastEye = 0
     for (let i = 0; i < 600; i++) {
       m.s += m.v * step
+      m.clock += step
       const p = ride.pose()
       bike.root.position.set(p.x, p.y, p.z)
       view.update(ride, bike, step, 'ride', false)
