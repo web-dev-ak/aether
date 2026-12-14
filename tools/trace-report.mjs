@@ -33,6 +33,17 @@ export function summarize({ info, frames, events, longTasks, checkpoints }, warm
   ]
   const sample = (rows, key) => stats(rows.map((f) => f[key]).filter(Number.isFinite))
   const metrics = Object.fromEntries(fields.map((k) => [k, sample(steady, k)]))
+  const captures = steady.filter((row) => row.mirrorsDraws > 0)
+  // A zero-cost skipped frame would dilute the cost of actual reflection work.
+  if (captures.length) {
+    metrics.mirrorCaptureGpu = sample(captures, 'mirrorsGpu')
+    metrics.mirrorCaptureCpu = sample(captures, 'mirrorsCpu')
+    metrics.mirrorTriangles = sample(captures, 'mirrorTriangles')
+    for (const [side, key] of ['leftMirrorMs', 'rightMirrorMs'].entries()) {
+      const times = captures.filter((row) => row.mirrorSide === side).map((row) => row.now)
+      metrics[key] = stats(times.slice(1).map((t, i) => t - times[i]))
+    }
+  }
   const windows = []
   for (let t = 0; t < info.end.elapsed; t += 5000) {
     const rows = drawn.filter((r) => r.now - start >= t && r.now - start < t + 5000)

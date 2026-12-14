@@ -3,6 +3,7 @@ import { clamp, colors, smooth } from './config'
 import type { Ride } from './physics'
 import { gear } from './rider-materials'
 import { RiderCloth } from './rider-cloth'
+import { rearViewLayer } from './mirrors'
 
 const V = T.Vector3,
   Q = T.Quaternion
@@ -135,6 +136,7 @@ export class Rider {
   private cloth = new RiderCloth()
   readonly weather = new T.Uniform(new T.Vector3())
   parts: T.SkinnedMesh[] = []
+  readonly reflected: T.SkinnedMesh[] = []
   gripError = 0
   pegError = 0
   constructor(public model: T.Group) {
@@ -145,6 +147,10 @@ export class Rider {
         o.customDepthMaterial = depth
         o.frustumCulled = false
         o.material = gear(o.material.name, this.paint, this.touring, this.weather)
+        if (/^(Jacket|Bicep|Guard|Yoke|Sleeve|Armour)/.test(o.material.name)) {
+          o.layers.enable(rearViewLayer)
+          this.reflected.push(o)
+        }
         this.parts.push(o)
       }
     })

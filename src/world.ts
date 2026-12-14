@@ -9,6 +9,7 @@ import type { Settings } from './config'
 import { Materials } from './materials'
 import { Canopy } from './canopy'
 import { FirStand } from './fir'
+import { rearViewLayer } from './mirrors'
 const attr = (a: Float32Array, n = 3) => new T.BufferAttribute(a, n)
 function mesh(d: Data | PackedGrass, m: T.Material) {
   const g = new T.BufferGeometry()
@@ -23,6 +24,31 @@ function mesh(d: Data | PackedGrass, m: T.Material) {
   obj.userData.temporary = true
   return obj
 }
+
+// Keep all rows alongside the asphalt. Beyond the verge connect every fourth
+// row with a triangle fan so the change of density leaves no open T-junctions.
+// Neighbouring chunks always keep identical first and last rows.
+export function rearTerrainIndex(columns: number, rows: number, centre: number) {
+  const indices: number[] = []
+  for (let j = 0; j < columns - 1; j++) {
+    const a = Math.abs(j - centre) <= 8 ? 1 : 4
+    const b = Math.abs(j + 1 - centre) <= 8 ? 1 : 4
+    let left = 0,
+      right = 0
+    while (left < rows - 1 || right < rows - 1) {
+      const u = left * columns + j,
+        v = right * columns + j + 1
+      if ((left + a <= right + b && left < rows - 1) || right === rows - 1) {
+        left = Math.min(rows - 1, left + a)
+        indices.push(u, v, left * columns + j)
+      } else {
+        right = Math.min(rows - 1, right + b)
+        indices.push(u, v, right * columns + j + 1)
+      }
+    }
+  }
+  return new Uint16Array(indices)
+}
 // Only these settings affect the generated surface and its collision grid.
 // Keep controls, time, camera, bike and audio live during a rebuild.
 function terrainSettings(c: Settings) {
@@ -31,9 +57,16 @@ function terrainSettings(c: Settings) {
 }
 
 class TerrainRing {
+  rearIndex?: Uint16Array
   chunks = new Map<number, T.Group>()
   obstacles = new Map<number, Obstacles>()
-  grass = new Map<number, { geometry: T.BufferGeometry; starts: number[] }>()
+  grass = new Map<
+    number,
+    {
+      strips: { first: number; end: number; blades: T.Mesh }[]
+      starts: number[]
+    }
+  >()
   plans = new Map<number, GrassPlan>()
   constructor(public settings: ReturnType<typeof terrainSettings>) {}
   ready(i: number) {
@@ -142,7 +175,7 @@ export class Landscape extends Materials {
         this.build(reply.tile)
         this.loading.plans.set(i, reply.plan)
       } else if (reply.detail && this.loading.chunks.has(i)) {
-        this.buildGrass(i, reply.detail.grass, reply.detail.grassStarts)
+        this.buildGrass(i, reply.detail.strips, reply.detail.grassStarts)
       }
     }
     this.schedule()
@@ -187,13 +220,23 @@ export class Landscape extends Materials {
     const { grass } = this.active
     return grass.has(this.last) && grass.has(this.last - 1) && grass.has(this.last + 1)
   }
-  buildGrass(i: number, data: PackedGrass, starts: number[]) {
+  buildGrass(i: number, data: PackedGrass[], starts: number[]) {
     const group = this.loading.chunks.get(i)!
-    const blades = mesh(data, this.blades)
-    blades.renderOrder = 3
-    blades.name = 'blades'
-    group.add(blades)
-    this.loading.grass.set(i, { geometry: blades.geometry, starts })
+    const verge = new T.Group()
+    verge.name = 'blades'
+    group.add(verge)
+    const strips = []
+    for (const strip of data) {
+      if (!strip.idx.length) continue
+      const blades = mesh(strip, this.blades)
+      blades.renderOrder = 3
+      blades.name = 'blades'
+      blades.visible = false
+      verge.add(blades)
+      strips.push({ first: strip.first, end: strip.end, blades })
+    }
+    // Empty chunks (snow, tunnels) must still count as complete.
+    this.loading.grass.set(i, { strips, starts })
     if (!this.rebuilding) this.clipGrass(i)
     this.lod(i, group)
   }
@@ -204,7 +247,34 @@ export class Landscape extends Materials {
     const land = mesh(tile.land, this.land)
     land.renderOrder = 1
     land.layers.enable(2)
-    group.add(land, mesh(tile.pavement, this.road), mesh(tile.gravel, this.side))
+    const road = mesh(tile.pavement, this.road),
+      gravel = mesh(tile.gravel, this.side)
+    road.layers.enable(rearViewLayer)
+    gravel.layers.enable(rearViewLayer)
+    group.add(land, road, gravel)
+    if (this.loading.settings.quality > 0) {
+      if (!this.loading.rearIndex) {
+        const rows = tile.pavement.pos.length / 6
+        const cols = tile.land.pos.length / (3 * rows)
+        const x = (tile.pavement.pos[0] + tile.pavement.pos[3]) / 2
+        let centre = 0
+        for (let j = 1; j < cols; j++)
+          if (Math.abs(tile.land.pos[3 * j] - x) < Math.abs(tile.land.pos[3 * centre] - x))
+            centre = j
+        this.loading.rearIndex = rearTerrainIndex(cols, rows, centre)
+      }
+      // Share the vertex buffers and material. Only the element buffer changes.
+      const g = new T.BufferGeometry()
+      for (const [name, attr] of Object.entries(land.geometry.attributes))
+        g.setAttribute(name, attr)
+      g.setIndex(new T.BufferAttribute(this.loading.rearIndex, 1))
+      const rear = new T.Mesh(g, this.land)
+      rear.layers.set(rearViewLayer)
+      rear.userData.temporary = true
+      rear.receiveShadow = true
+      rear.renderOrder = land.renderOrder
+      land.add(rear)
+    }
     const dummy = new T.Object3D(),
       mat = new T.Matrix4(),
       col = new T.Color()
@@ -217,6 +287,7 @@ export class Landscape extends Materials {
     ) => {
       if (!rows.length) return
       const inst = new T.InstancedMesh(geo, material, rows.length)
+      if (kind !== 'stones' && kind !== 'stud') inst.layers.enable(rearViewLayer)
       if (kind !== 'trees' && kind !== 'grove' && kind !== 'stud') {
         let depth = this.depths.get(material)
         if (!depth) {
@@ -351,14 +422,21 @@ export class Landscape extends Materials {
   private clipGrass(i: number) {
     const row = this.active.grass.get(i)
     if (!row) return
-    const { geometry, starts } = row
+    const { strips, starts } = row
     const step = CHUNK / (starts.length - 1)
     const local = this.station - i * CHUNK
     const radius = this.economical ? 32 : this.c.quality === 0 ? 58 : 105
     const first = Math.max(0, Math.floor((local - radius) / step))
     const last = Math.min(starts.length - 1, Math.ceil((local + radius) / step))
-    if (first >= last) geometry.setDrawRange(0, 0)
-    else geometry.setDrawRange(starts[first], starts[last] - starts[first])
+    for (const strip of strips) {
+      const lo = Math.max(first, strip.first)
+      const hi = Math.min(last, strip.end)
+      const count = lo < hi ? starts[hi] - starts[lo] : 0
+      // Three uploads the entire buffer before it checks drawRange. Hide
+      // inactive strips from traversal so untouched rows stay on the CPU.
+      strip.blades.visible = count > 0
+      if (count > 0) strip.blades.geometry.setDrawRange(starts[lo] - starts[strip.first], count)
+    }
   }
   private remove(ring: TerrainRing, i: number) {
     ring.obstacles.delete(i)

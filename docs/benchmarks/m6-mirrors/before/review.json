@@ -1,0 +1,288 @@
+[
+  {
+    "name": "atlas",
+    "counts": [
+      {
+        "guardrail": 4032,
+        "gallery": 25632,
+        "stud": 720,
+        "MeshStandardMaterial": 205056,
+        "stones": 14832,
+        "MeshBasicMaterial": 54960,
+        "trees": 37026,
+        "grove": 1382,
+        "blades": 68294,
+        "ShaderMaterial": 273056
+      },
+      {
+        "guardrail": 4464,
+        "chalet": 976,
+        "chevron": 152,
+        "gallery": 25632,
+        "stud": 720,
+        "MeshStandardMaterial": 205824,
+        "stones": 14832,
+        "MeshBasicMaterial": 54960,
+        "trees": 37026,
+        "grove": 1382,
+        "blades": 68294,
+        "ShaderMaterial": 281248
+      }
+    ],
+    "triangles": [
+      684990,
+      695510
+    ],
+    "glass": "liveMirror"
+  },
+  {
+    "name": "atlas-left",
+    "counts": [
+      {
+        "guardrail": 4464,
+        "chalet": 976,
+        "chevron": 152,
+        "gallery": 25632,
+        "stud": 720,
+        "MeshStandardMaterial": 205824,
+        "stones": 14832,
+        "MeshBasicMaterial": 54960,
+        "trees": 37026,
+        "grove": 1382,
+        "blades": 68294,
+        "ShaderMaterial": 297632
+      },
+      {
+        "guardrail": 4464,
+        "chalet": 976,
+        "chevron": 152,
+        "gallery": 25632,
+        "stud": 720,
+        "MeshStandardMaterial": 205824,
+        "stones": 14832,
+        "MeshBasicMaterial": 54960,
+        "trees": 37026,
+        "grove": 1382,
+        "blades": 68294,
+        "ShaderMaterial": 281248
+      }
+    ],
+    "triangles": [
+      711894,
+      695510
+    ],
+    "glass": "liveMirror"
+  },
+  {
+    "name": "atlas-right",
+    "counts": [
+      {
+        "stud": 720,
+        "MeshStandardMaterial": 204288,
+        "stones": 14832,
+        "MeshBasicMaterial": 54960,
+        "trees": 31890,
+        "grove": 1110,
+        "blades": 68294,
+        "ShaderMaterial": 297632
+      },
+      {
+        "guardrail": 4032,
+        "gallery": 25632,
+        "stud": 720,
+        "MeshStandardMaterial": 205824,
+        "stones": 14832,
+        "MeshBasicMaterial": 54960,
+        "trees": 37026,
+        "grove": 1382,
+        "blades": 68294,
+        "ShaderMaterial": 281248
+      }
+    ],
+    "triangles": [
+      673726,
+      693950
+    ],
+    "glass": "liveMirror"
+  },
+  {
+    "name": "vortex",
+    "counts": [
+      {
+        "guardrail": 4032,
+        "gallery": 25632,
+        "stud": 720,
+        "MeshStandardMaterial": 205056,
+        "stones": 14832,
+        "MeshBasicMaterial": 54960,
+        "trees": 37026,
+        "grove": 1382,
+        "blades": 68294,
+        "ShaderMaterial": 273056
+      },
+      {
+        "guardrail": 4464,
+        "chalet": 976,
+        "chevron": 152,
+        "gallery": 25632,
+        "stud": 720,
+        "MeshStandardMaterial": 205824,
+        "stones": 14832,
+        "MeshBasicMaterial": 54960,
+        "trees": 37026,
+        "grove": 1382,
+        "blades": 68294,
+        "ShaderMaterial": 281248
+      }
+    ],
+    "triangles": [
+      684990,
+      695510
+    ],
+    "glass": "liveMirror"
+  },
+  {
+    "name": "nomad",
+    "counts": [
+      {
+        "guardrail": 4032,
+        "gallery": 25632,
+        "stud": 720,
+        "MeshStandardMaterial": 205056,
+        "stones": 14832,
+        "MeshBasicMaterial": 54960,
+        "trees": 37026,
+        "grove": 1382,
+        "blades": 68294,
+        "ShaderMaterial": 273056
+      },
+      {
+        "guardrail": 4464,
+        "chalet": 976,
+        "chevron": 152,
+        "gallery": 25632,
+        "stud": 720,
+        "MeshStandardMaterial": 205824,
+        "stones": 14832,
+        "MeshBasicMaterial": 54960,
+        "trees": 37026,
+        "grove": 1382,
+        "blades": 68294,
+        "ShaderMaterial": 281248
+      }
+    ],
+    "triangles": [
+      684990,
+      695510
+    ],
+    "glass": "liveMirror"
+  },
+  {
+    "name": "spectre",
+    "counts": [
+      {
+        "guardrail": 4032,
+        "gallery": 25632,
+        "stud": 720,
+        "MeshStandardMaterial": 205056,
+        "stones": 14832,
+        "MeshBasicMaterial": 54960,
+        "trees": 37026,
+        "grove": 1382,
+        "blades": 68294,
+        "ShaderMaterial": 273056
+      },
+      {
+        "guardrail": 4464,
+        "chalet": 976,
+        "chevron": 152,
+        "gallery": 25632,
+        "stud": 720,
+        "MeshStandardMaterial": 205824,
+        "stones": 14832,
+        "MeshBasicMaterial": 54960,
+        "trees": 37026,
+        "grove": 1382,
+        "blades": 68294,
+        "ShaderMaterial": 281248
+      }
+    ],
+    "triangles": [
+      684990,
+      695510
+    ],
+    "glass": "liveMirror"
+  },
+  {
+    "name": "phantom",
+    "counts": [
+      {
+        "guardrail": 4032,
+        "gallery": 25632,
+        "stud": 720,
+        "MeshStandardMaterial": 205056,
+        "stones": 14832,
+        "MeshBasicMaterial": 54960,
+        "trees": 37026,
+        "grove": 1382,
+        "blades": 68294,
+        "ShaderMaterial": 273056
+      },
+      {
+        "guardrail": 4464,
+        "chalet": 976,
+        "chevron": 152,
+        "gallery": 25632,
+        "stud": 720,
+        "MeshStandardMaterial": 205824,
+        "stones": 14832,
+        "MeshBasicMaterial": 54960,
+        "trees": 37026,
+        "grove": 1382,
+        "blades": 68294,
+        "ShaderMaterial": 281248
+      }
+    ],
+    "triangles": [
+      684990,
+      695510
+    ],
+    "glass": "liveMirror"
+  },
+  {
+    "name": "monarch",
+    "counts": [
+      {
+        "guardrail": 4032,
+        "gallery": 25632,
+        "stud": 720,
+        "MeshStandardMaterial": 205056,
+        "stones": 14832,
+        "MeshBasicMaterial": 54960,
+        "trees": 37026,
+        "grove": 1382,
+        "blades": 68294,
+        "ShaderMaterial": 273056
+      },
+      {
+        "guardrail": 4464,
+        "chalet": 976,
+        "chevron": 152,
+        "gallery": 25632,
+        "stud": 720,
+        "MeshStandardMaterial": 205824,
+        "stones": 14832,
+        "MeshBasicMaterial": 54960,
+        "trees": 37026,
+        "grove": 1382,
+        "blades": 68294,
+        "ShaderMaterial": 281248
+      }
+    ],
+    "triangles": [
+      684990,
+      695510
+    ],
+    "glass": "liveMirror"
+  }
+]

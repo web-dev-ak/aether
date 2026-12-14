@@ -1,17 +1,31 @@
 import * as T from 'three'
 import type { Machine } from './machine'
+import type { Range } from './range'
+
+// Separate from the main camera, lake reflection and canopy depth passes.
+export const rearViewLayer = 5
 
 // One atlas, one physical viewpoint per mirror. Stagger refreshes to avoid
 // submitting two extra views on every reflection frame.
 export class Mirrors {
-  cameras = [0, 1].map(() => new T.PerspectiveCamera(37, 1.8, 0.1, 6000))
+  cameras = [0, 1].map(() => {
+    const camera = new T.PerspectiveCamera(37, 1.8, 0.055, 6000)
+    camera.layers.set(rearViewLayer)
+    return camera
+  })
   centers = [new T.Vector3(), new T.Vector3()]
   private side = 0
   buffer = new T.WebGLRenderTarget(512, 144, { type: T.HalfFloatType })
   glass = new T.MeshBasicMaterial({ name: 'liveMirror', map: this.buffer.texture, color: 0xe7f1fc })
   last = -Infinity
+  private next = -Infinity
   current?: T.Mesh
   fallback?: T.Material | T.Material[]
+  private revealed: T.Mesh[] = []
+  constructor(
+    private peaks?: Range,
+    private firReach?: T.IUniform<number>,
+  ) {}
   prepare(o: T.Mesh) {
     const g = o.geometry
     const p = g.getAttribute('position'),
@@ -53,18 +67,38 @@ export class Mirrors {
         this.last = -Infinity
       }
     }
-    // A first frame or an overdue reflection still wins over a busy frame.
-    if (!mirror || now - this.last < (reduced ? 76 : 31) + (busy ? 10 : 0)) return
+    if (!mirror) return
     const first = this.last === -Infinity
+    // Keep a running deadline. Measuring from the last actual draw loses a
+    // refresh every few frames on displays whose rate isn't a multiple of 60.
+    // Defer a clash with a lake or canopy pass once, without a catch-up burst.
+    const interval = reduced ? 80 : 1000 / 30
+    if (
+      !first &&
+      (now - this.last < interval * 0.6 ||
+        (now < this.next + (busy ? 9 : -1) && now - this.last < interval * 1.5))
+    )
+      return
+    this.next = first || now - this.next >= interval ? now + interval : this.next + interval
     this.last = now
     mirror.updateWorldMatrix(true, false)
-    const riderVisible = bike.rider.visible,
-      modelVisible = bike.model.visible
+    const terrain = this.peaks?.batch.geometry
+    const reach = this.firReach?.value
     const previous = renderer.getRenderTarget(),
       shadows = renderer.shadowMap.autoUpdate
     try {
-      bike.rider.visible = false
-      bike.model.visible = false
+      // Reveal the same skinned upper arms that the cockpit hides to avoid
+      // clipping the eye. The rider group still honours the hide-rider switch.
+      if (bike.rider.visible) {
+        for (const part of bike.pilot.reflected) {
+          if (part.visible) continue
+          this.revealed.push(part)
+          part.visible = true
+        }
+      }
+      if (this.peaks) this.peaks.batch.geometry = this.peaks.coarse
+      // The broad tree cards take over from high-detail 3D needles.
+      if (this.firReach) this.firReach.value = 0
       renderer.shadowMap.autoUpdate = false
       this.buffer.scissorTest = true
       // Both halves must be valid before showing a newly selected bike.
@@ -73,8 +107,8 @@ export class Mirrors {
         const cam = this.cameras[index]
         cam.position.copy(this.centers[index]).applyMatrix4(mirror.matrixWorld)
         mirror.getWorldQuaternion(cam.quaternion)
-        cam.rotateY(Math.PI + (index === 0 ? -0.245 : 0.245))
-        cam.rotateX(-0.115)
+        cam.rotateY(Math.PI + (index === 0 ? -0.29 : 0.29))
+        cam.rotateX(-0.09)
         this.buffer.viewport.set(256 * index, 0, 256, 144)
         this.buffer.scissor.copy(this.buffer.viewport)
         renderer.setRenderTarget(this.buffer)
@@ -84,8 +118,10 @@ export class Mirrors {
     } finally {
       renderer.setRenderTarget(previous)
       renderer.shadowMap.autoUpdate = shadows
-      bike.rider.visible = riderVisible
-      bike.model.visible = modelVisible
+      if (this.peaks && terrain) this.peaks.batch.geometry = terrain
+      if (this.firReach && reach !== undefined) this.firReach.value = reach
+      for (const part of this.revealed) part.visible = false
+      this.revealed.length = 0
     }
   }
 }

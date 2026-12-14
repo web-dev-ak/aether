@@ -297,11 +297,13 @@ export type GrassPlan = ReturnType<typeof prepareTerrain>['plan']
 function grassMesh({ index, c, roots, starts }: GrassPlan) {
   const grass = new MeshData()
   const grassStarts: number[] = []
+  const vertices: number[] = []
   const { noise } = surfaceGrid(c)
   const width = c.width * 0.5
   const tufts = random(c.seed + index * 5503 + 1)
   for (let row = 0; row < starts.length; row++) {
     grassStarts.push(grass.idx.length)
+    vertices.push(grass.pos.length / 3)
     if (row === starts.length - 1) break
     for (let i = starts[row]; i < starts[row + 1]; i += 9) {
       const x = roots[i],
@@ -376,7 +378,7 @@ function grassMesh({ index, c, roots, starts }: GrassPlan) {
       }
     }
   }
-  return { grass, grassStarts }
+  return { grass, grassStarts, vertices }
 }
 
 export function growGrass(plan: GrassPlan) {
@@ -388,21 +390,44 @@ export function growGrass(plan: GrassPlan) {
 // UVs are integer atlas flags (-2..1). Linear leaf and flower colors reach
 // 3.71 in the desert, so store 0..4 with the matching scale in wind().
 export function packGrass(plan: GrassPlan) {
-  const { grass, grassStarts } = grassMesh(plan)
+  const { grass, grassStarts, vertices } = grassMesh(plan)
   const n = grass.pos.length / 3
-  const data = new ArrayBuffer(20 * n + 4 * grass.idx.length)
+  // Each 16 m strip can be submitted independently. Even the densest meadow
+  // fits 16-bit local indices. Keep a fallback for custom vegetation settings.
+  const rows = grassStarts.length - 1
+  const stride = (16 * rows) / CHUNK
+  let Index: Uint16ArrayConstructor | Uint32ArrayConstructor = Uint16Array
+  for (let i = 0; i < rows; i += stride)
+    if (vertices[i + stride] - vertices[i] > 65535) Index = Uint32Array
+  const data = new ArrayBuffer(20 * n + Index.BYTES_PER_ELEMENT * grass.idx.length)
   const pos = new Float32Array(data, 0, n * 3)
   const col = new Uint16Array(data, n * 12, n * 3)
   const uv = new Int8Array(data, n * 18, n * 2)
-  const idx = new Uint32Array(data, n * 20, grass.idx.length)
+  const idx = new Index(data, n * 20, grass.idx.length)
   pos.set(grass.pos)
   uv.set(grass.uv)
-  idx.set(grass.idx)
   for (let i = 0; i < col.length; i++)
     col[i] = Math.round(Math.min(4, Math.max(0, grass.col[i])) * (65535 / 4))
-  return { grass: { pos, col, uv, idx }, grassStarts }
+  const strips = []
+  for (let first = 0; first < rows; first += stride) {
+    const end = first + stride
+    const base = vertices[first],
+      limit = vertices[end]
+    const start = grassStarts[first],
+      stop = grassStarts[end]
+    for (let i = start; i < stop; i++) idx[i] = grass.idx[i] - base
+    strips.push({
+      first,
+      end,
+      pos: pos.subarray(base * 3, limit * 3),
+      col: col.subarray(base * 3, limit * 3),
+      uv: uv.subarray(base * 2, limit * 2),
+      idx: idx.subarray(start, stop),
+    })
+  }
+  return { strips, grassStarts }
 }
-export type PackedGrass = ReturnType<typeof packGrass>['grass']
+export type PackedGrass = ReturnType<typeof packGrass>['strips'][number]
 
 // Offline generation and tests can still request a complete tile in one call.
 export function generate(c: Settings, index: number) {

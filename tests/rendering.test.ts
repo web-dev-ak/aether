@@ -9,25 +9,44 @@ import { growGrass, prepareTerrain } from '../src/terrain'
 import { runTerrainJob } from '../src/terrain-jobs'
 
 test('one worker transfer preserves grass triangles, atlas flags and linear HDR colors', () => {
-  for (const biome of [0, 3, 7]) {
-    const { plan } = prepareTerrain({ ...defaults, biome, density: 0.25 }, 0)
+  for (const biome of [0, 3, 7, 8]) {
+    const { plan } = prepareTerrain({ ...defaults, biome, density: biome === 3 ? 1.5 : 0.25 }, 0)
     const reference = growGrass(plan)
     const { result, transfer } = runTerrainJob({ i: 0, version: 1, plan })
     expect(transfer).toHaveLength(1)
     const detail = structuredClone(result.detail!, { transfer })
-    const { pos, col, uv, idx } = detail.grass
     expect(detail.grassStarts).toEqual(reference.grassStarts)
-    expect(pos.buffer === col.buffer && uv.buffer === idx.buffer && uv.buffer === col.buffer).toBe(
-      true,
-    )
-    expect(pos.length).toBeGreaterThan(0)
-    expect(pos.every((x, i) => x === reference.grass.pos[i])).toBe(true)
-    expect(idx.every((x, i) => x === reference.grass.idx[i])).toBe(true)
-    expect(uv.every((x, i) => x === reference.grass.uv[i])).toBe(true)
-    expect(col.every((x, i) => Math.abs((x * 4) / 65535 - reference.grass.col[i]) < 0.000031)).toBe(
-      true,
-    )
-    expect(pos.buffer.byteLength).toBe(20 * (pos.length / 3) + idx.byteLength)
+    expect(detail.strips).toHaveLength(16)
+    const buffer = detail.strips[0].pos.buffer
+    let base = 0,
+      bytes = 0,
+      row = 0
+    for (const { pos, col, uv, idx, first, end } of detail.strips) {
+      expect(first).toBe(row)
+      expect([pos, col, uv, idx].every((a) => a.buffer === buffer)).toBe(true)
+      expect(idx).toBeInstanceOf(Uint16Array)
+      const start = reference.grassStarts[first]
+      expect(idx.length).toBe(reference.grassStarts[end] - start)
+      expect(
+        idx.every((x, i) => x < pos.length / 3 && x + base === reference.grass.idx[start + i]),
+      ).toBe(true)
+      expect(pos.every((x, i) => x === reference.grass.pos[3 * base + i])).toBe(true)
+      expect(uv.every((x, i) => x === reference.grass.uv[2 * base + i])).toBe(true)
+      expect(
+        col.every(
+          (x, i) => Math.abs((x * 4) / 65535 - reference.grass.col[3 * base + i]) < 0.000031,
+        ),
+      ).toBe(true)
+      base += pos.length / 3
+      bytes += idx.byteLength
+      row = end
+    }
+    expect(row).toBe(reference.grassStarts.length - 1)
+    if (biome === 8) expect(base).toBe(0)
+    else expect(base).toBeGreaterThan(0)
+    expect(base * 3).toBe(reference.grass.pos.length)
+    expect(bytes).toBe(2 * reference.grass.idx.length)
+    expect(buffer.byteLength).toBe(20 * base + bytes)
   }
 })
 

@@ -12,6 +12,7 @@ import {
 } from '@gltf-transform/functions'
 import { MeshoptEncoder } from 'meshoptimizer'
 import { bakeVisibility } from './component-occlusion.mjs'
+import { flexLines } from './atlas-lines.mjs'
 await MeshoptEncoder.ready
 const io = new NodeIO()
   .registerExtensions(ALL_EXTENSIONS)
@@ -120,6 +121,7 @@ for (let file of fs.readdirSync('models').filter((f) => f.endsWith('.pipe'))) {
         .setTranslation(pivot.map((v) => -v)),
     )
   }
+  if (id === 'atlas') await flexLines(doc, nodes.steer)
   await pack(doc, id)
 }
 if (!selection.length) await import('./rig.mjs')

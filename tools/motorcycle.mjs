@@ -73,7 +73,7 @@ export function buildMotorcycleDetails({
     )
   }
   function bolt(name, pose, size = 1) {
-    add(name, 'metal', cyl(5.5 * size, 4 * size, 12) + pose)
+    add(name, 'metal', cyl(5.5 * size, 4 * size, adventure && size <= 1.25 ? 8 : 12) + pose)
     add(name, 'alloy', cyl(3 * size, 1.3 * size, 6) + move(0, 0, 2 * size) + pose)
   }
   function header(x) {
@@ -235,12 +235,14 @@ export function buildMotorcycleDetails({
   }
   function rearHardware(d, face) {
     // Seat supports and rear wheel adjuster hardware.
-    add(
-      'subframe',
-      'alloy',
-      tube(11, [d * 146, -207, 601], [d * 126, -412, 644], [d * 103, -563, classic ? 744 : 817]),
-    )
-    add('subframe', 'frame', tube(11, [d * 149, -158, 716], [d * 126, -412, 644]))
+    if (!adventure) {
+      add(
+        'subframe',
+        'alloy',
+        tube(11, [d * 146, -207, 601], [d * 126, -412, 644], [d * 103, -563, classic ? 744 : 817]),
+      )
+      add('subframe', 'frame', tube(11, [d * 149, -158, 716], [d * 126, -412, 644]))
+    }
     group('swing')
     if (d > 0) {
       const rear = rot(26, 0, 0) + move(113, r + 65, 417)
@@ -1117,33 +1119,35 @@ export function buildMotorcycleDetails({
       add('leverTip', 'alloy', 'sphere(11,segs=12)' + move(d * 349, 400, bars - 36))
       add('lever', 'titanium', cyl(12, 19, 10) + move(d * 199, 436, bars))
       group('steer')
-      add(
-        'line',
-        'rubber',
-        tube(
-          5,
-          [d * 174, 431, bars + 4],
-          [d * 158, 462, bars + 29],
-          [d * 131, 476, bars + 39],
-          [d * 104, 493, bars + 41],
-          [d * 87, 502, bars + 22],
-          [d * 76, 504, 988],
-          [d * 34, 486, 923],
-        ),
-      )
-      add(
-        'line',
-        'frame',
-        tube(
-          4,
-          [d * 174, 416, bars - 5],
-          [d * 163, 450, bars + 18],
-          [d * 122, 487, bars + 26],
-          [d * 84, 511, bars - 15],
-          [d * 31, 527, 916],
-        ),
-      )
-      add('line', 'metal', tube(7, [d * 166, 446, bars + 16], [d * 158, 462, bars + 29]))
+      if (!adventure) {
+        add(
+          'line',
+          'rubber',
+          tube(
+            5,
+            [d * 174, 431, bars + 4],
+            [d * 158, 462, bars + 29],
+            [d * 131, 476, bars + 39],
+            [d * 104, 493, bars + 41],
+            [d * 87, 502, bars + 22],
+            [d * 76, 504, 988],
+            [d * 34, 486, 923],
+          ),
+        )
+        add(
+          'line',
+          'frame',
+          tube(
+            4,
+            [d * 174, 416, bars - 5],
+            [d * 163, 450, bars + 18],
+            [d * 122, 487, bars + 26],
+            [d * 84, 511, bars - 15],
+            [d * 31, 527, 916],
+          ),
+        )
+        add('line', 'metal', tube(7, [d * 166, 446, bars + 16], [d * 158, 462, bars + 29]))
+      }
       const z = bars + (adventure ? 196 : classic ? 155 : 146)
       const baseY = upright ? 482 : 556
       if (!upright) group('body')

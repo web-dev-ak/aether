@@ -1,0 +1,126 @@
+[
+  [
+    {
+      "frame": 10,
+      "expected": 213.10898304593903,
+      "observed": 213.1118721461187,
+      "pixels": 219
+    },
+    {
+      "frame": 14,
+      "expected": 179.11195026022244,
+      "observed": 179.07142857142858,
+      "pixels": 140
+    },
+    {
+      "frame": 18,
+      "expected": 157.68224483185642,
+      "observed": 157.69791666666666,
+      "pixels": 96
+    },
+    {
+      "frame": 22,
+      "expected": 142.9528358375085,
+      "observed": 142.92307692307693,
+      "pixels": 78
+    },
+    {
+      "frame": 26,
+      "expected": 132.22674531336898,
+      "observed": 132.5,
+      "pixels": 54
+    },
+    {
+      "frame": 30,
+      "expected": 124.09135016352529,
+      "observed": 124.12857142857143,
+      "pixels": 35
+    },
+    {
+      "frame": 34,
+      "expected": 117.73560652662202,
+      "observed": 117.8030303030303,
+      "pixels": 33
+    },
+    {
+      "frame": 38,
+      "expected": 112.66097227959692,
+      "observed": 113,
+      "pixels": 24
+    },
+    {
+      "frame": 42,
+      "expected": 108.54440174189365,
+      "observed": 109,
+      "pixels": 22
+    },
+    {
+      "frame": 46,
+      "expected": 105.16760406369119,
+      "observed": 105,
+      "pixels": 20
+    }
+  ],
+  [
+    {
+      "frame": 8,
+      "expected": 15.674315866129945,
+      "observed": 15.595890410958905,
+      "pixels": 365
+    },
+    {
+      "frame": 12,
+      "expected": 60.553184219893524,
+      "observed": 60.56417112299465,
+      "pixels": 187
+    },
+    {
+      "frame": 16,
+      "expected": 87.14293905258212,
+      "observed": 87.14,
+      "pixels": 125
+    },
+    {
+      "frame": 20,
+      "expected": 104.7350705151854,
+      "observed": 104.82941176470588,
+      "pixels": 85
+    },
+    {
+      "frame": 24,
+      "expected": 117.2493312103867,
+      "observed": 117.30952380952381,
+      "pixels": 63
+    },
+    {
+      "frame": 28,
+      "expected": 126.62612026733312,
+      "observed": 126.5,
+      "pixels": 51
+    },
+    {
+      "frame": 32,
+      "expected": 133.9363156282346,
+      "observed": 134,
+      "pixels": 30
+    },
+    {
+      "frame": 36,
+      "expected": 139.81965945272046,
+      "observed": 139.9814814814815,
+      "pixels": 27
+    },
+    {
+      "frame": 40,
+      "expected": 144.68221661117914,
+      "observed": 145,
+      "pixels": 24
+    },
+    {
+      "frame": 44,
+      "expected": 148.79442197389827,
+      "observed": 149,
+      "pixels": 22
+    }
+  ]
+]

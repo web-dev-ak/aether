@@ -5,7 +5,8 @@ import { defaults } from '../src/config'
 import { blank } from '../src/physics'
 import { CHUNK, originAt } from '../src/road'
 import { runTerrainJob, type TerrainJob, type TerrainReply } from '../src/terrain-jobs'
-import { Landscape } from '../src/world'
+import { Landscape, rearTerrainIndex } from '../src/world'
+import { rearViewLayer } from '../src/mirrors'
 
 // Delay delivery while retaining the real generator, structured clones,
 // transferred buffers, Three.js groups, collision grids and scheduler.
@@ -44,6 +45,74 @@ function harness(quality = 0) {
 
 afterEach(() => vi.unstubAllGlobals())
 
+test.each([0, 2])('only intersecting grass rows reach the renderer at quality %i', (quality) => {
+  const { world, move, drain } = harness(quality)
+  drain()
+  const original = world.chunks.get(0)!.getObjectByName('blades')!
+  const disposed = vi.fn()
+  ;(original.children[0] as T.Mesh).geometry.addEventListener('dispose', disposed)
+  for (const reduced of [false, true]) {
+    world.detail(reduced)
+    const radius = reduced ? 32 : quality === 0 ? 58 : 105
+    for (const s of [-1, 0, 15.9, 16, 256 - radius, 255.9, 256, 512 - radius, 512, 255, -2]) {
+      move(s)
+      drain()
+      for (const [i, { starts }] of world['active'].grass) {
+        const rows = starts.length - 1
+        const local = s - i * CHUNK
+        const clamp = (n: number) => Math.max(0, Math.min(rows, n))
+        const a = clamp(Math.floor(((local - radius) * rows) / CHUNK))
+        const b = clamp(Math.ceil(((local + radius) * rows) / CHUNK))
+        let submitted = 0
+        world.chunks
+          .get(i)!
+          .getObjectByName('blades')!
+          .traverseVisible((obj) => {
+            if (!(obj instanceof T.Mesh)) return
+            const { start, count } = obj.geometry.drawRange
+            expect(start).toBeGreaterThanOrEqual(0)
+            expect(count).toBeGreaterThan(0)
+            expect(start + count).toBeLessThanOrEqual(obj.geometry.index.count)
+            submitted += count
+          })
+        expect(submitted).toBe(starts[b] - starts[a])
+      }
+    }
+  }
+  expect(disposed).not.toHaveBeenCalled()
+  move(4 * CHUNK)
+  expect(disposed).toHaveBeenCalledOnce()
+})
+
+test('rear terrain stitches the fine verge to the hills without holes or inverted faces', () => {
+  const width = 39,
+    height = 18,
+    centre = 15
+  const idx = rearTerrainIndex(width, height, centre)
+  let area = 0
+  const edges = new Map<string, number>()
+  for (let k = 0; k < idx.length; k += 3) {
+    const [a, b, c] = idx.subarray(k, k + 3)
+    const x = (i: number) => i % width,
+      y = (i: number) => Math.floor(i / width)
+    const twice = (x(b) - x(a)) * (y(c) - y(a)) - (x(c) - x(a)) * (y(b) - y(a))
+    expect(twice).toBeGreaterThan(0)
+    area += twice / 2
+    for (const [u, v] of [
+      [a, b],
+      [b, c],
+      [c, a],
+    ]) {
+      if (x(u) === x(v) && [0, width - 1].includes(x(u))) continue
+      if (y(u) === y(v) && [0, height - 1].includes(y(u))) continue
+      const edge = [Math.min(u, v), Math.max(u, v)].join('/')
+      edges.set(edge, 1 + (edges.get(edge) ?? 0))
+    }
+  }
+  expect(area).toBe((width - 1) * (height - 1))
+  expect(new Set(edges.values())).toEqual(new Set([2]))
+})
+
 test('swept camera, speed and turn select the longer side without evicting contact tiles', () => {
   const { world, drain, jobs, deliver } = harness(2)
   const camera = new T.PerspectiveCamera(60, 1.6)
@@ -51,6 +120,14 @@ test('swept camera, speed and turn select the longer side without evicting conta
   const stream = () => world.stream(0, 0, state, camera)
   drain()
   const base = world.chunks.get(0)
+  const terrain = base!.children[0] as T.Mesh
+  const rear = terrain.children[0] as T.Mesh
+  expect(rear.geometry.attributes.position).toBe(terrain.geometry.attributes.position)
+  expect(rear.geometry.index!.count).toBeLessThan(terrain.geometry.index!.count / 2)
+  expect(rear.layers.isEnabled(rearViewLayer)).toBe(true)
+  expect(rear.layers.isEnabled(0)).toBe(false)
+  expect(terrain.layers.isEnabled(rearViewLayer)).toBe(false)
+  expect(base!.getObjectByName('blades')!.layers.isEnabled(rearViewLayer)).toBe(false)
   const indices = () => [...world.chunks.keys()].sort((a, b) => a - b)
   expect(indices()).toEqual([-3, -2, -1, 0, 1, 2, 3, 4, 5])
   stream()

@@ -3,6 +3,7 @@ import { bikes, colors, damp, clamp, smooth, type Settings } from './config'
 import type { Assets } from './assets'
 import { geometry, type Ride } from './physics'
 import { Rider } from './rider'
+import { rearViewLayer } from './mirrors'
 import { Chain } from './chain'
 import { drawCluster } from './instrument'
 import { markVehicle } from './finishes'
@@ -10,6 +11,20 @@ import { loose, elevation, offset as groundOffset } from './ground'
 const Y = new T.Vector3(0, 1, 0)
 const steeringAxis = Y.clone().applyAxisAngle(new T.Vector3(1, 0, 0), 0.44)
 const throttleAxis = new T.Vector3(1, -0.119, 0.526).normalize()
+
+// The GLB stores displacements at half and full travel on both sides of
+// neutral. Quadratic interpolation keeps the bends smooth through half lock.
+export function flexHydraulics(weights: number[], angle: number, fork: number) {
+  weights.fill(0)
+  const turn = clamp(Math.abs(angle) / 0.47)
+  const travel = clamp(fork > 0 ? fork / 0.078 : -fork / 0.043)
+  const top = angle >= 0 ? 0 : 2
+  const bottom = fork >= 0 ? 4 : 6
+  weights[top] = turn * (2 * turn - 1)
+  weights[top + 1] = 4 * turn * (1 - turn)
+  weights[bottom] = travel * (2 * travel - 1)
+  weights[bottom + 1] = 4 * travel * (1 - travel)
+}
 
 export class Machine {
   root = new T.Group()
@@ -27,6 +42,7 @@ export class Machine {
   frontLever!: T.Object3D
   clutch!: T.Object3D
   throttle?: T.Object3D
+  private lines?: number[]
   rearPedal?: T.Object3D
   shiftPedal?: T.Object3D
   chain: Chain
@@ -64,6 +80,7 @@ export class Machine {
     this.screen.position.set(0, 0.089, -0.054)
     this.screen.rotation.x = -0.66
     this.headlight.position.set(0, 0.86, -0.94)
+    this.headlight.layers.enable(rearViewLayer)
     this.headlight.target.position.set(0, -0.8, -29)
     this.chassis.add(this.rider, this.headlight, this.headlight.target)
     const ctx = document.createElement('canvas')
@@ -114,6 +131,8 @@ export class Machine {
     ] as const)
       this[key] = this.model.getObjectByName(key)!
     this.throttle = this.model.getObjectByName('throttle')
+    this.lines = (this.steer.getObjectByName('hydraulics') as T.Mesh | undefined)
+      ?.morphTargetInfluences
     this.rearPedal = this.model.getObjectByName('rearPedal')
     this.shiftPedal = this.model.getObjectByName('shiftPedal')
     const round = b.id === 'nomad'
@@ -161,6 +180,12 @@ export class Machine {
         if (m.name === 'accent') m.color.set(c.stripe ? '#f7f1df' : colors[c.paint])
       }
     })
+    // The stems are packed into the same GLB node as the mirror pair.
+    // Include the mounting hardware in the rear pass, never the live glass.
+    for (const part of this.reflector.parent!.children) {
+      if (part instanceof T.Mesh && /^(alloy|carbon|ceramic)$/.test(part.material.name))
+        part.layers.enable(rearViewLayer)
+    }
   }
   update(
     ride: Ride,
@@ -198,10 +223,9 @@ export class Machine {
     if (this.chain.group.visible) this.chain.update(m.angle)
     this.slider.position.y = -0.593 + m.fork
     this.slider.position.z = 0.431 - front + m.fork * 0.46
-    this.steer.quaternion.setFromAxisAngle(
-      steeringAxis,
-      0.19 * this.mount - (1 - this.mount) * m.bar,
-    )
+    const angle = 0.19 * this.mount - (1 - this.mount) * m.bar
+    this.steer.quaternion.setFromAxisAngle(steeringAxis, angle)
+    if (this.lines) flexHydraulics(this.lines, angle, m.fork)
     if (this.rider.visible) this.pilot.update(ride, this.steer.quaternion, look, this.onboard)
     this.led.emissiveIntensity = this.c.lights ? 3.6 : 0.18
     this.brake.emissiveIntensity = 0.75 + m.brake * 5

@@ -12,7 +12,7 @@ export function runTerrainJob(job: TerrainJob) {
     const detail = packGrass(job.plan)
     return {
       result: { i, version, detail, ms: performance.now() - start },
-      transfer: [detail.grass.pos.buffer],
+      transfer: [detail.strips[0].pos.buffer],
     }
   }
   const { tile, plan } = prepareTerrain(job.c, i)

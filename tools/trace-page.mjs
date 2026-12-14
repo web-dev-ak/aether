@@ -89,11 +89,16 @@ export function installTrace({ seconds, detail, omit, tape, start = 0 }) {
       if (query) gl.beginQuery(gpu.TIME_ELAPSED_EXT, query)
       const t = performance.now()
       const draws = row.draws
+      const triangles = row.triangles
       try {
         return original(...args)
       } finally {
         row[name + 'Cpu'] = performance.now() - t
         row[name + 'Draws'] = row.draws - draws
+        if (name === 'mirrors' && row.mirrorsDraws) {
+          row.mirrorTriangles = row.triangles - triangles
+          row.mirrorSide = mirrors.buffer.viewport.x > 0 ? 1 : 0
+        }
         if (query) {
           gl.endQuery(gpu.TIME_ELAPSED_EXT)
           pending.push({ q: query, row, field: name + 'Gpu' })
@@ -140,6 +145,23 @@ export function installTrace({ seconds, detail, omit, tape, start = 0 }) {
       }
       return result
     }
+    // Track buffer ownership without retaining discarded tiles. Three can
+    // upload attributes even when a mesh has an empty draw range.
+    const owners = new WeakMap()
+    function trackChunk(group, index) {
+      group?.traverse((o) => {
+        if (!o.isMesh) return
+        const g = o.geometry
+        const label = o.name === 'blades' ? 'grass' : o.isInstancedMesh ? 'props' : 'surface'
+        const tag = { index, label, g }
+        if (o.instanceMatrix) owners.set(o.instanceMatrix.array, tag)
+        if (o.instanceColor) owners.set(o.instanceColor.array, tag)
+        if (!o.userData.temporary && label === 'props') return
+        if (g.index) owners.set(g.index.array, tag)
+        for (const attr of Object.values(g.attributes)) owners.set(attr.array, tag)
+      })
+    }
+    for (const [index, group] of world.chunks) trackChunk(group, index)
     for (const method of ['build', 'buildGrass']) {
       const build = world[method].bind(world)
       world[method] = (...args) => {
@@ -147,6 +169,8 @@ export function installTrace({ seconds, detail, omit, tape, start = 0 }) {
         build(...args)
         buildMs += performance.now() - t
         builds++
+        const index = method === 'build' ? args[0].index : args[0]
+        trackChunk(world.chunks.get(index), index)
       }
     }
     // Count bytes submitted for buffers, including instanced and dynamic meshes.
@@ -157,18 +181,34 @@ export function installTrace({ seconds, detail, omit, tape, start = 0 }) {
           const i = method === 'bufferData' ? 1 : 2
           const data = args[i]
           const length = args[4]
-          current.bufferBytes +=
+          const bytes =
             typeof data === 'number'
               ? data
               : length && data?.BYTES_PER_ELEMENT
                 ? length * data.BYTES_PER_ELEMENT
                 : data?.byteLength || 0
+          current.bufferBytes += bytes
+          const owner = owners.get(data)
+          if (owner) {
+            const key = owner.label + ':' + owner.index
+            const uploads = (current.uploads ??= {})
+            uploads[key] = (uploads[key] || 0) + bytes
+            if (owner.g.drawRange.count === 0)
+              current.emptyRangeBytes = (current.emptyRangeBytes || 0) + bytes
+          }
         }
         return submit(...args)
       }
     }
   }
   if (omit === 'film') ride.c.film = false
+  // Keep the same geometry, shaders and rider IK. Only freeze the four
+  // fabric weights, so comparison runs measure the cost of animating them.
+  if (omit === 'cloth') {
+    const cloth = bike.pilot.cloth
+    cloth.update = () => {}
+    cloth.apply = (weights) => weights.fill(0)
+  }
   if (omit === 'visibility') {
     // Invalidate a pending menu sample and leave the usual reflection
     // cadence in place for the control run.

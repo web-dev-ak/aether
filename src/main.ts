@@ -53,8 +53,7 @@ async function init() {
     presentation = new Presentation(ride),
     view = new View(),
     sound = new Sound(c)
-  const mirrors = new Mirrors(),
-    film = new Film(renderer, c)
+  const film = new Film(renderer, c)
   const draw = (dt: number, warmRide = false) =>
     film.draw(
       scene,
@@ -90,7 +89,8 @@ async function init() {
   calibrating = false
   const world = new Landscape(scene, assets, c),
     atm = new Atmosphere(scene, world, c),
-    bike = new Machine(scene, assets, c)
+    bike = new Machine(scene, assets, c),
+    mirrors = new Mirrors(atm.peaks, world.firReach)
   const spray = new Spray(),
     trail = new Trail(scene)
   bike.root.add(spray.particles)

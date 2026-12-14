@@ -1,7 +1,10 @@
 import * as T from 'three'
 import { expect, test, vi } from 'vitest'
 import type { Machine } from '../src/machine'
-import { Mirrors } from '../src/mirrors'
+import { Mirrors, rearViewLayer } from '../src/mirrors'
+import { Range } from '../src/range'
+import { defaults } from '../src/config'
+import { frameDue } from '../src/presentation'
 
 test('a mirror pair follows its two mounts, uses disjoint crops and restores the main scene', () => {
   const mirrors = new Mirrors(),
@@ -27,7 +30,7 @@ test('a mirror pair follows its two mounts, uses disjoint crops and restores the
     getRenderTarget: () => null,
     setRenderTarget: vi.fn(),
     render: vi.fn(() => {
-      expect(mount.visible).toBe(false)
+      expect(glass.layers.test(mirrors.cameras[0].layers)).toBe(false)
       crops.push(mirrors.buffer.scissor.x)
     }),
   } as unknown as T.WebGLRenderer
@@ -58,3 +61,79 @@ test('a mirror pair follows its two mounts, uses disjoint crops and restores the
   draw(100)
   expect(crops).toHaveLength(6)
 })
+
+function fixture() {
+  const peaks = new Range({}, defaults)
+  const reach = { value: 60 }
+  const mirrors = new Mirrors(peaks, reach)
+  const scene = new T.Scene()
+  const reflector = new T.Mesh(new T.BoxGeometry(0.7, 0.1, 0.02))
+  const shoulder = new T.Mesh(),
+    cuff = new T.Mesh()
+  shoulder.visible = false
+  const bike = {
+    rider: new T.Group(),
+    pilot: { reflected: [shoulder, cuff] },
+    reflector,
+  } as unknown as Machine
+  const previous = new T.WebGLRenderTarget(16, 16)
+  const renderer = {
+    shadowMap: { autoUpdate: true },
+    getRenderTarget: () => previous,
+    setRenderTarget: vi.fn(),
+    render: vi.fn(),
+  } as unknown as T.WebGLRenderer
+  const draw = (now: number, reduced = false, busy = false) =>
+    mirrors.draw(now, true, bike, scene, renderer, reduced, busy)
+  return { renderer, mirrors, peaks, reach, previous, bike, shoulder, cuff, draw }
+}
+
+test('rear view restores cockpit visibility, detail and shadow state even on a failed draw', () => {
+  const { renderer, mirrors, peaks, reach, previous, shoulder, cuff, draw } = fixture()
+  vi.mocked(renderer.render).mockImplementation((_scene, cam) => {
+    expect(cam.layers.isEnabled(rearViewLayer)).toBe(true)
+    expect(cam.layers.isEnabled(0)).toBe(false)
+    expect(shoulder.visible && cuff.visible).toBe(true)
+    expect(peaks.batch.geometry).toBe(peaks.coarse)
+    expect(reach.value).toBe(0)
+    throw Error('failed reflection')
+  })
+  expect(() => draw(1)).toThrow('failed reflection')
+  expect(shoulder.visible).toBe(false)
+  expect(cuff.visible).toBe(true)
+  expect(reach.value).toBe(60)
+  expect(peaks.batch.geometry).toBe(peaks.fine)
+  expect(renderer.setRenderTarget).toHaveBeenLastCalledWith(previous)
+  expect(renderer.shadowMap.autoUpdate).toBe(true)
+  expect(mirrors.buffer.scissorTest).toBe(true)
+})
+
+test.each([60, 120, 144])(
+  'keeps alternating views near 15 Hz per side on a %i Hz display',
+  (hz) => {
+    const { renderer, mirrors, draw } = fixture()
+    const updates: number[][] = [[], []]
+    let time = 0,
+      previous = 0,
+      due = 0
+    vi.mocked(renderer.render).mockImplementation((_s, cam) => {
+      updates[cam === mirrors.cameras[0] ? 0 : 1].push(time)
+    })
+    for (let i = 0; i < hz * 10; i++) {
+      time = 1000 + (i * 1000) / hz
+      if (!frameDue(time, previous, due, 1000 / 60)) continue
+      due = (previous ? due : time) + 1000 / 60
+      previous = time
+      draw(time, false, i % 7 === 2)
+    }
+    for (const times of updates) {
+      expect(times.length).toBeGreaterThanOrEqual(149)
+      expect(times.length).toBeLessThanOrEqual(152)
+      expect(Math.max(...times.slice(1).map((t, i) => t - times[i]))).toBeLessThan(100)
+    }
+    const calls = vi.mocked(renderer.render).mock.calls.length
+    draw(20000)
+    draw(20006)
+    expect(renderer.render).toHaveBeenCalledTimes(calls + 1)
+  },
+)

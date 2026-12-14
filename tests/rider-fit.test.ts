@@ -66,6 +66,28 @@ function leverClearance(
   return 1000 * Math.sqrt(min) - (swept ? 7 : 6)
 }
 
+// Keep the static corner cases, then move through the intermediate poses
+// for four seconds at 60 Hz. The clutch and brake move independently.
+function* controlSweep() {
+  for (const bar of [-0.47, -0.25, 0, 0.25, 0.47])
+    for (const v of [0, 1.5, 4])
+      for (let i = -4; i <= 4; i++) {
+        const brake = Math.max(0, i / 4)
+        yield { bar, v, brake, gas: Math.max(0, -i / 4), clutch: brake }
+      }
+  for (let i = 0; i <= 240; i++) {
+    const t = (i * Math.PI) / 120
+    const load = Math.sin(2 * t)
+    yield {
+      bar: -0.47 * Math.cos(t),
+      v: 2 + Math.sin(t),
+      brake: Math.max(0, load),
+      gas: Math.max(0, -load),
+      clutch: 0.5 + 0.5 * Math.cos(3 * t),
+    }
+  }
+}
+
 it('keeps both gloved hands on the controls through full lock', async () => {
   const rider = await loadRider(),
     ride = new Ride(new Road({ ...defaults }))
@@ -86,62 +108,50 @@ it('keeps both gloved hands on the controls through full lock', async () => {
     let grip = 0,
       min = Infinity,
       max = -Infinity
-    for (const bar of [-0.47, -0.25, 0, 0.25, 0.47])
-      for (const v of [0, 1.5, 4])
-        for (const [brake, gas] of [
-          [0, 0],
-          [0, 0.25],
-          [0, 0.5],
-          [0, 0.75],
-          [0, 1],
-          [0.25, 0],
-          [0.5, 0],
-          [0.75, 0],
-          [1, 0],
-        ]) {
-          Object.assign(ride.state, {
-            bar,
-            v,
-            acc: -8 * brake,
-            frontBrake: brake,
-            gas,
-            lean: v > 0 ? bar * 0.46 : 0,
-          })
-          ride.shiftDelay = brake * 0.09
-          const steering = new T.Quaternion().setFromAxisAngle(axis, -bar)
-          rider.update(ride, steering, bar, false)
-          grip = Math.max(grip, rider.gripError)
-          rider.model.updateMatrixWorld(true)
-          glove.skeleton.update()
-          for (const s of [-1, 1]) {
-            const center = new T.Vector3(s * 0.269, b.bar - 0.013, -0.356)
-              .sub(pivot)
-              .applyQuaternion(steering)
-              .add(pivot)
-            const palm = rider.joints[s < 0 ? 'PalmL' : 'PalmR'].bone.getWorldPosition(pt)
-            grip = Math.max(grip, center.distanceTo(palm))
-          }
-          if (b.id === 'vortex' && Math.abs(bar) === 0.47) {
-            cuff.skeleton.update()
-            for (let i = 0; i < cuff.geometry.attributes.position.count; i++) {
-              cuff.getVertexPosition(i, pt)
-              if (pt.x * bar > 0) innerCuff = Math.min(innerCuff, Math.abs(pt.x))
-            }
-          }
-          for (const [i, ids] of fingers.entries()) {
-            const gap = leverClearance(
-              glove,
-              ids,
-              i < 2 ? -1 : 1,
-              b.bar,
-              [0, 2, 3].includes(bike),
-              brake * (i < 2 ? 0.26 : -0.257),
-              steering,
-            )
-            min = Math.min(min, gap)
-            max = Math.max(max, gap)
-          }
+    for (const { bar, v, brake, gas, clutch } of controlSweep()) {
+      Object.assign(ride.state, {
+        bar,
+        v,
+        acc: -8 * brake,
+        frontBrake: brake,
+        gas,
+        lean: v > 0 ? bar * 0.46 : 0,
+      })
+      ride.shiftDelay = clutch * 0.09
+      const steering = new T.Quaternion().setFromAxisAngle(axis, -bar)
+      rider.update(ride, steering, bar, false)
+      grip = Math.max(grip, rider.gripError)
+      rider.model.updateMatrixWorld(true)
+      glove.skeleton.update()
+      for (const s of [-1, 1]) {
+        const center = new T.Vector3(s * 0.269, b.bar - 0.013, -0.356)
+          .sub(pivot)
+          .applyQuaternion(steering)
+          .add(pivot)
+        const palm = rider.joints[s < 0 ? 'PalmL' : 'PalmR'].bone.getWorldPosition(pt)
+        grip = Math.max(grip, center.distanceTo(palm))
+      }
+      if (b.id === 'vortex' && Math.abs(bar) === 0.47) {
+        cuff.skeleton.update()
+        for (let i = 0; i < cuff.geometry.attributes.position.count; i++) {
+          cuff.getVertexPosition(i, pt)
+          if (pt.x * bar > 0) innerCuff = Math.min(innerCuff, Math.abs(pt.x))
         }
+      }
+      for (const [i, ids] of fingers.entries()) {
+        const gap = leverClearance(
+          glove,
+          ids,
+          i < 2 ? -1 : 1,
+          b.bar,
+          [0, 2, 3].includes(bike),
+          i < 2 ? clutch * 0.26 : -brake * 0.257,
+          steering,
+        )
+        min = Math.min(min, gap)
+        max = Math.max(max, gap)
+      }
+    }
     worst = Math.max(worst, grip)
     if (process.env.RIDER_FIT_REPORT)
       console.log(JSON.stringify({ bike: b.id, gripMm: 1000 * grip, min, max }))

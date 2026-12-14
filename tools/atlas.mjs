@@ -1,4 +1,7 @@
 // Atlas 1250 adventure kit. Sculta uses millimetres, X across, +Y forward, +Z up.
+import { sockets } from './atlas-lines.mjs'
+import { Vector3 } from 'three'
+
 // The contact radius includes the tread. Do not enlarge the axle-to-ground distance.
 export function atlasWheels({ add, hub, ctr, w, torus, rot, move, extr, cyl, pipe, n, pts }) {
   const ring = (count) => ' | radial(' + count + ',r=0,axis=x)' + ctr
@@ -60,7 +63,7 @@ export function atlasWheels({ add, hub, ctr, w, torus, rot, move, extr, cyl, pip
 
 export function buildAtlas({
   add,
-  box,
+  box: roundedBox,
   move,
   rot,
   pipe,
@@ -80,6 +83,9 @@ export function buildAtlas({
   loop,
   bars,
 }) {
+  // Keep a single chamfer on small stamped parts, saving the bevel budget
+  // for the head castings and the rounded edges beside the rider.
+  const box = (x, y, z, b = 0) => roundedBox(x, y, z, b, b <= 5 ? 1 : 2)
   const face = (d, x, y, z) => rot(0, 90 * d, 0) + move(x * d, y, z)
   const front = (x, y, z) => rot(-90, 0, 0) + move(x, y, z)
   const back = (x, y, z) => rot(90, 0, 0) + move(x, y, z)
@@ -99,8 +105,59 @@ export function buildAtlas({
     }
     return out
   }
+  function simplify(out) {
+    // Keep the radii on bends, remove redundant rings on straight sections.
+    return out.filter((p, i) => {
+      if (!i || i === out.length - 1) return true
+      const a = new Vector3(...out[i - 1]),
+        b = new Vector3(...out[i + 1])
+      const chord = b.sub(a).normalize()
+      const delta = new Vector3(...p).sub(a)
+      return delta.addScaledVector(chord, -delta.dot(chord)).length() > 0.12
+    })
+  }
+  // At an angled junction, trace the intersection of the small brace with
+  // the rail cylinder. A slight axial ripple breaks up the weld highlight.
+  function weld(center, axis, radius, branch, throat, material) {
+    const u = axis.clone().cross(branch).normalize()
+    const v = branch.clone().cross(u)
+    const perp = (p) => p.clone().addScaledVector(axis, -axis.dot(p))
+    const slope = perp(branch)
+    const seam = loop(24, (a, i) => {
+      const p = u
+        .clone()
+        .multiplyScalar(throat * Math.cos(a))
+        .addScaledVector(v, throat * Math.sin(a))
+      const q = perp(p),
+        b = q.dot(slope),
+        c = q.lengthSq() - radius * radius
+      const t = (Math.sqrt(Math.max(0, b * b - slope.lengthSq() * c)) - b) / slope.lengthSq()
+      return p
+        .addScaledVector(branch, t + 0.38 * Math.sin((i * 2 * Math.PI) / 3))
+        .add(center)
+        .toArray()
+    })
+    add('weld', material, 'tube(' + pts(seam) + ',r=2.1,segs=6,closed=true)', 60)
+  }
+  function stay(d) {
+    const lower = new Vector3(d * 159, -135, 476),
+      peak = new Vector3(d * 103.35, -662, 880)
+    const upper = new Vector3(d * 149, -158, 716),
+      end = new Vector3(d * 126, -412, 644)
+    const a = lower.clone().lerp(peak, 0.265),
+      b = upper.clone().lerp(end, 0.35)
+    const branch = b.clone().sub(a).normalize()
+    // Terminate the horizontal rail on the stay instead of in open air.
+    const mid = a.clone().lerp(b, 0.4)
+    add('subframe', 'alloy', tube(9, mid.toArray(), end.toArray(), [d * 103, -563, 817]))
+    add('subframe', 'frame', tube(11, [d * 159, -88, 635], upper.toArray(), end.toArray()))
+    add('seatStay', 'frame', tube(10, a.toArray(), b.toArray()))
+    weld(mid, branch, 10, end.clone().sub(mid).normalize(), 9, 'titanium')
+    weld(a, peak.clone().sub(lower).normalize(), 16, branch, 10, 'titanium')
+    weld(b, end.clone().sub(upper).normalize(), 11, branch.negate(), 10, 'titanium')
+  }
   const bent = (diameter, ...path) =>
-    'tube(' + pts(roundPath(path)) + ',r=' + diameter / 2 + ',segs=10)'
+    'tube(' + pts(simplify(roundPath(path))) + ',r=' + diameter / 2 + ',segs=10)'
   const bankY = (d) => 158 + d * 26
   function header(x) {
     const d = Math.sign(x),
@@ -970,6 +1027,7 @@ export function buildAtlas({
     add('reflector', 'lensRed', box(96, 19, 17, 3) + move(0, 0, -83) + plate)
   }
   function controls() {
+    sockets({ add, group, pts, cyl, move, axle })
     group('steer')
     // Wrap-around guards on the bars and a cowl-mounted support for the navigation display.
     for (const d of both) {
@@ -1044,6 +1102,7 @@ export function buildAtlas({
   }
   function body() {
     motor()
+    for (const d of both) stay(d)
     frontEnd()
     tail()
   }

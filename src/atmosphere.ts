@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { Range } from './range'
 import { Lake } from './lake'
+import { rearViewLayer } from './mirrors'
 import { skyShader, weatherNoise } from './sky'
 import { FJORD, tunnel, clamp, damp, region, smooth, type Settings } from './config'
 import { waterLevel } from './ground'
@@ -137,6 +138,8 @@ export class Atmosphere {
         )
     }
     this.lake = new Lake(u)
+    for (const o of [this.key, this.fill, this.sky, this.peaks.batch, this.lake])
+      o.layers.enable(rearViewLayer)
     this.key.castShadow = true
     Object.assign(this.key.shadow.camera, {
       left: -17,

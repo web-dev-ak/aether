@@ -63,7 +63,7 @@ try {
     const limit = caps ? Number(variant.split('-')[2]) : 60
     const valid = caps
       ? /^alpine-(fixed|adaptive)-(30|45|60|75|90|105|120)$/
-      : /^(alpine|fjord|atlas|atlasCockpit)-(fixed|adaptive)(-(light|lake|mirrors|canopy|film|shadows|foliage|prefetch|visibility|rain))?$/
+      : /^(alpine|fjord|atlas|atlasCockpit)-(fixed|adaptive)(-(light|lake|mirrors|cloth|canopy|film|shadows|foliage|prefetch|visibility|rain))?$/
     if (!valid.test(variant) || results[variant]) throw Error(variant)
     const [route, quality, option] = variant.split('-')
     const omit = caps ? undefined : option

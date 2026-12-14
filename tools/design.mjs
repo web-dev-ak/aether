@@ -37,7 +37,8 @@ const pt = (p) => '(' + p.map(n).join(',') + ')',
   pts = (p) => '[' + p.map(pt).join(',') + ']'
 const move = (...p) => ' | move' + pt(p),
   rot = (...p) => ' | rot' + pt(p)
-const box = (x, y, z, b = 0) => 'box' + pt([x, y, z]) + (b ? ' | bevel(all,' + b + ',2)' : '')
+const box = (x, y, z, b = 0, steps = 2) =>
+  'box' + pt([x, y, z]) + (b ? ' | bevel(all,' + b + ',' + steps + ')' : '')
 const pipe = (r, i, h, s = 40) => 'pipe(' + [r, i, h] + ',segs=' + s + ')'
 const cyl = (r, h, s = 16) => 'cyl(' + [r, h] + ',segs=' + s + ')'
 const tube = (r, ...p) => 'tube(' + pts(p) + ',r=' + r + ',segs=12)'
@@ -915,17 +916,18 @@ function bike(id, i) {
       add('bremse', 'frame', tube(10, [12 * d, 16, offset], [19 * d, 70, offset - 9]) + caliper)
     }
     add('bremse', 'metal', box(13, 32, 14, 3) + move(d * 28, -31, 0) + caliper)
-    add(
-      'hose',
-      'rubber',
-      tube(
-        4.5,
-        [d * 95, f - 120, 433],
-        [d * 111, f - 139, 571],
-        [d * 121, f - 196, 639],
-        [d * 115, f - 194, 738],
-      ),
-    )
+    if (!adv)
+      add(
+        'hose',
+        'rubber',
+        tube(
+          4.5,
+          [d * 95, f - 120, 433],
+          [d * 111, f - 139, 571],
+          [d * 121, f - 196, 639],
+          [d * 115, f - 194, 738],
+        ),
+      )
     add(
       'fenderStrut',
       'carbon',
