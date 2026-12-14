@@ -1,3 +1,5 @@
+import { newRun } from './run-output.mjs'
+const outputDir = newRun('play')
 import { chromium } from '@playwright/test'
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'msedge', headless: true })
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true })
@@ -13,7 +15,7 @@ page.on('console', (m) => {
 const wait = (t) => page.waitForTimeout(t)
 const shot = async (name, t = 750) => {
   await wait(t)
-  await page.screenshot({ path: 'previews/' + name + '.jpg', quality: 91 })
+  await page.screenshot({ path: outputDir + name + '.jpg', quality: 91 })
 }
 const click = async (id) => page.locator('[data-do="' + id + '"]').click({ timeout: 3500 })
 const press = (key) => page.keyboard.press(key)

@@ -1,0 +1,91 @@
+{
+  "assets": [
+    {
+      "id": "atlas",
+      "bytes": 1386316,
+      "sha256": "52fbec58ccf56f04c926285c45095d937684614ff89fbe65f6ce44ffcf488b3b"
+    }
+  ],
+  "stats": [
+    {
+      "name": "atlas-profile",
+      "triangles": 109888,
+      "meshes": 128,
+      "grip": 1.2412670766236366e-16,
+      "peg": 2.3714374201337736e-16,
+      "width": 2000
+    },
+    {
+      "name": "atlas-front",
+      "triangles": 109888,
+      "meshes": 128,
+      "grip": 1.2412670766236366e-16,
+      "peg": 2.3714374201337736e-16,
+      "width": 2000
+    },
+    {
+      "name": "atlas-tail",
+      "triangles": 109888,
+      "meshes": 128,
+      "grip": 1.2412670766236366e-16,
+      "peg": 2.3714374201337736e-16,
+      "width": 2000
+    },
+    {
+      "name": "atlas-chase",
+      "triangles": 109888,
+      "meshes": 128,
+      "grip": 2.2887833992611187e-16,
+      "peg": 1.6653345369377348e-16,
+      "width": 2000
+    },
+    {
+      "name": "atlas-cockpit",
+      "triangles": 109888,
+      "meshes": 128,
+      "grip": 2.220446049250313e-16,
+      "peg": 1.9229626863835638e-16,
+      "width": 2000
+    },
+    {
+      "name": "atlas-bars",
+      "triangles": 109888,
+      "meshes": 128,
+      "grip": 5.551115123125783e-17,
+      "peg": 1.9229626863835638e-16,
+      "width": 2000
+    },
+    {
+      "name": "atlas-rain",
+      "triangles": 109888,
+      "meshes": 128,
+      "grip": 2.220446049250313e-16,
+      "peg": 1.9229626863835638e-16,
+      "width": 2000
+    },
+    {
+      "name": "atlas-sunset",
+      "triangles": 109888,
+      "meshes": 128,
+      "grip": 1.2412670766236366e-16,
+      "peg": 1.9229626863835638e-16,
+      "width": 2000
+    },
+    {
+      "name": "atlas-rack",
+      "triangles": 109888,
+      "meshes": 128,
+      "grip": 1.2412670766236366e-16,
+      "peg": 1.9229626863835638e-16,
+      "width": 2000
+    },
+    {
+      "name": "atlas-trail",
+      "triangles": 109888,
+      "meshes": 128,
+      "grip": 2.3551386880256624e-16,
+      "peg": 7.850462293418876e-17,
+      "width": 2000
+    }
+  ]
+}

@@ -1,6 +1,6 @@
-import { createNoise2D } from 'simplex-noise'
-import { FJORD, bridge, tunnel, clamp, mix, random, region, smooth, type Settings } from './config'
-import { Road, CHUNK, point, type Sample } from './road'
+import { hasRail, surfaceGrid, waterLevel } from './ground'
+import { FJORD, bridge, tunnel, random, region, type Settings } from './config'
+import { Road, CHUNK, point } from './road'
 export interface Data {
   pos: Float32Array
   uv: Float32Array
@@ -34,7 +34,7 @@ class MeshData {
 }
 const hum = [0.95, 0.09, 1, 0.28, 0.33, 0.98, 0.61, 0, 0.67, 0.39, 0, 0.97]
 const greens = [
-  [0.71, 0.89, 0.55],
+  [0.45, 0.74, 0.45],
   [1.5, 1.13, 0.9],
   [0.57, 1, 0.47],
   [0.9, 1, 0.48],
@@ -42,22 +42,25 @@ const greens = [
   [1.25, 0.68, 0.32],
   [0.87, 1, 0.56],
   [1.18, 0.64, 0.37],
-  [2, 2, 2],
+  [0.88, 0.94, 1],
   [0.7, 0.95, 0.63],
   [1, 1, 1],
   [0.68, 0.79, 0.46],
 ]
-export function generate(c: Settings, index: number) {
+export function prepareTerrain(c: Settings, index: number) {
   const start = performance.now(),
     road = new Road(c),
     base = index * CHUNK,
     rnd = random(c.seed + index * 9287)
-  const noise = createNoise2D(random(c.seed)),
+  const { noise, cols, step, ground } = surfaceGrid(c),
     width = c.width * 0.5
+  const islets = random(c.seed + index * 5099 + 2)
   const land = new MeshData(),
     pavement = new MeshData(),
-    gravel = new MeshData(),
-    grass = new MeshData()
+    gravel = new MeshData()
+  // Keep the original placement stream interleaved with the trees and rocks.
+  // Only the decorative mesh expansion can wait until the ground is ready.
+  const roots: number[] = []
   // Each range begins at a road station and ends before the next range.
   // Empty stretches (bridges, tunnels) still have a boundary.
   const grassStarts: number[] = []
@@ -72,115 +75,6 @@ export function generate(c: Settings, index: number) {
     gallery: [],
     stud: [],
   }
-  function ground(p: Sample, d: number) {
-    const t = Math.abs(d) - width,
-      sign = Math.sign(d)
-    const sat = Math.min(15, Math.abs(d)) * sign
-    const x = p.x + (d - sat) + sat * p.nx,
-      z = -p.s + sat * p.nz
-    const n = noise(x * 0.0016, z * 0.0016),
-      h = noise(x * 0.006 + n * 0.5, z * 0.006),
-      civil = region(p.s, c)
-    const gallery = Math.abs(((((p.s - 1936) % 2240) + 3360) % 2240) - 1120)
-    const transition = c.biome === 10 ? smooth((((((p.s + 500) % 3800) + 3800) % 3800) - 3250) / 550) : 0
-    const next = region(p.s + 550, c)
-    const shore = d > 0 ? mix(+(civil === 4), +(next === 4), transition) : 0
-    const span = Math.abs(((((p.s - 1232) % 2240) + 3360) % 2240) - 1120)
-    const valley = 1 - smooth((span - 57) / 23)
-    const rock = Math.max(0, Math.abs(d) - 10)
-    let delta =
-      (sign < 0 ? 0.136 : -0.18) * rock +
-      noise(x * 0.041, z * 0.042) * 1.4 +
-      noise(x * 0.18, z * 0.18) * 0.24 +
-      (n * 0.21 + h * 0.205 + noise(x * 0.014, z * 0.014) * 0.069) * Math.min(360, rock)
-    if (civil === FJORD) {
-      // A near-vertical road cut on one side and a broken rock shelf on the other.
-      const cliff = 1 - smooth((t - 6) / 23)
-      const ledge = 2.1 + 1.62 * noise(z * 0.026, 7)
-      const face = Math.max(0, t - ledge)
-      const ledges = noise(z * 0.17, t * 0.29) + noise(z * 0.41, t * 0.7) * 0.39
-      const ramp = smooth((t - 0.94) / 2.3)
-      const up =
-        (face * (0.49 + cliff * (1.26 + noise(z * 0.017, 5) * 0.92)) + ramp * ledges * 1.42) *
-        (1 - smooth((t - 35) / 90))
-      const down =
-        (1 - smooth((gallery - 80) / 28)) * smooth((t - 1.25) / 14) * (1 - smooth((t - 18) / 28))
-      const shoreDrop = Math.min(73, Math.max(0, t - 1.24) * (2.5 + noise(z * 0.027, t * 0.034)))
-      const height = sign < 0 ? up + 0.16 * delta : -shoreDrop * (1 - down) + down * 12
-      return {
-        x,
-        y:
-          p.y +
-          p.bank * sat -
-          0.085 +
-          height * Math.min(1.6, 0.55 + c.peaks * 0.45) * ramp -
-          valley * 45,
-        z,
-      }
-    }
-    if (civil === 7) {
-      // Isolated, flat-topped outcrops with a steep cap above eroded slopes.
-      const mass = noise(x * 0.0055, z * 0.0047) + noise(x * 0.019, z * 0.014) * 0.079
-      const mesa =
-        (smooth((mass - 0.18) / 0.45) * 14 + smooth((mass - 0.48) / 0.103) * 43) * smooth((t - 52) / 112)
-      delta = 0.19 * delta + mesa + n * rock * 0.021
-    }
-    delta *= c.peaks * mix(civil === 3 ? 0.5 : 1, next === 3 ? 0.5 : 1, transition)
-    if (shore) delta = mix(delta, Math.min(delta, -0.42 * rock), shore)
-    const cover = (1 - smooth((gallery - 64) / 8)) * smooth((t - 1.5) / 4) * (1 - smooth((t - 10) / 60))
-    const y =
-      p.y +
-      p.bank * sat -
-      0.092 +
-      smooth((t - 0.6) / 8) * (delta + 0.34) +
-      noise(x * 0.28, z * 0.35) * 0.19 * smooth((t - 0.45) / 2) -
-      valley * 45
-    return { x, y: mix(y, Math.max(y, p.y + 12 + 2 * h), cover), z }
-  }
-  const offsets = [
-    0,
-    width - 0.16,
-    width + 0.15,
-    width + 0.6,
-    width + 1,
-    width + 1.6,
-    ...(c.biome === FJORD ? [width + 2, width + 2.3] : []),
-    width + 2.6,
-    ...(c.biome === FJORD ? [width + 3.2, width + 3.6] : []),
-    width + 4,
-    10,
-    13,
-    17,
-    22,
-    ...(c.biome === 7 ? [25] : []),
-    29,
-    38,
-    49,
-    63,
-    82,
-    ...(c.biome === 7 ? [89, 96] : []),
-    104,
-    ...(c.biome === 7 ? [112, 119, 125] : []),
-    132,
-    ...(c.biome === 7 ? [141, 150, 158] : []),
-    166,
-    ...(c.biome === 7 ? [177, 187, 197] : []),
-    206,
-    ...(c.biome === 7 ? [221, 237, 246] : []),
-    260,
-    335,
-    430,
-    550,
-    750,
-    1000,
-    1350,
-  ]
-  const cols = offsets
-    .slice(1)
-    .reverse()
-    .map((x) => -x)
-    .concat(offsets)
-  const step = c.quality === 0 ? 4 : 2
   const ps = Array.from({ length: CHUNK / step + 3 }, (_, i) => road.at(base + (i - 1) * step))
   // Interpolate the exact triangles sent to the GPU, even on sparse outer rows.
   function surface(i: number, t: number, d: number) {
@@ -230,24 +124,32 @@ export function generate(c: Settings, index: number) {
         nz = xx * yy - xy * yx,
         mag = Math.hypot(nx, ny, nz)
       land.norm.push(nx / mag, ny / mag, nz / mag)
+      const island = d >= 335 && d <= 820 && b !== 7 && b !== 4 ? 0.185 : 1
       land.vertex(
         v.x,
         v.y,
         v.z + base,
         v.x / 8,
         (v.z + base) / 8,
-        shade * mnt[0],
-        shade * mnt[1],
-        shade * mnt[2],
+        shade * mnt[0] * island,
+        shade * mnt[1] * island,
+        shade * mnt[2] * island,
       )
-      if (i < ps.length - 2 && j < cols.length - 1) land.quad((i - 1) * cols.length + j, cols.length)
+      if (i < ps.length - 2 && j < cols.length - 1)
+        land.quad((i - 1) * cols.length + j, cols.length)
     }
     for (const d of [-width, width]) {
       const v = point(p, d)
       pavement.vertex(v.x, v.y, v.z + base, d / 4, length / 4)
       for (const h of d > 0 ? [width - 0.02, width + 0.91] : [-width - 0.91, -width + 0.02]) {
         const w = point(p, h)
-        gravel.vertex(w.x, w.y - (Math.abs(h) > width ? 0.083 : 0.014), w.z + base, h / 2, length / 2)
+        gravel.vertex(
+          w.x,
+          w.y - (Math.abs(h) > width ? 0.083 : 0.014),
+          w.z + base,
+          h / 2,
+          length / 2,
+        )
       }
     }
     if (i < ps.length - 2) {
@@ -255,8 +157,27 @@ export function generate(c: Settings, index: number) {
       gravel.quad((i - 1) * 4, 4)
       gravel.quad((i - 1) * 4 + 2, 4)
     }
-    grassStarts.push(grass.idx.length)
+    grassStarts.push(roots.length)
     if (s === base + CHUNK) continue
+    if (b !== 7 && b !== 4) {
+      const count = Math.round(c.density * step * (c.quality === 0 ? 1.3 : 3.6))
+      for (let k = 0; k < count; k++) {
+        const root = surface(i, islets(), 410 + islets() * 321)
+        const relief = root.y - waterLevel(c)
+        if (relief < 1.15 || islets() > 0.84) continue
+        const size = (6 + 10 * islets()) * Math.min(1, 0.57 + relief * 0.044)
+        props.trees.push([
+          root.x,
+          root.y - 0.53,
+          root.z + base,
+          islets() * 6,
+          size,
+          b,
+          islets(),
+          0.42 + 0.58 * islets(),
+        ])
+      }
+    }
     const prop = (name: string, d: number, height = 0, angle = 0, scale = 1, sz = 1) => {
       const v = point(p, d)
       props[name].push([v.x, v.y + height, v.z + base, -p.yaw + angle, scale, sz, p.grade, p.bank])
@@ -269,13 +190,7 @@ export function generate(c: Settings, index: number) {
     if (s % 4 === 0)
       for (const side of [-1, 1]) {
         const span = bridge(s)
-        if (
-          (span ||
-            (b === FJORD && side > 0) ||
-            (side > 0 && Math.sin(s / 75 + 0.45) > 0.25) ||
-            (side < 0 && Math.cos(s / 98) < -0.84)) &&
-          Math.abs(s) > 8
-        ) {
+        if (hasRail(c, s, side)) {
           const a = road.at(s + 2),
             v = point(a, (width + 0.65) * side)
           props.guardrail.push([
@@ -322,7 +237,13 @@ export function generate(c: Settings, index: number) {
       if (b === FJORD && (d > 0 || d < -95)) continue
       const v = surface(i, rnd(), d),
         mask = noise(v.x * 0.017, v.z * 0.017) * 0.38 + noise(v.x * 0.065, v.z * 0.065) * 0.17
-      if ((b === 7 && Math.abs(d) > 26) || v.y < -26 || (Math.abs(s) < 66 && d > 0 && d < 128)) continue
+      if (
+        (b === 7 && Math.abs(d) > 26) ||
+        v.y < -26 ||
+        (Math.abs(s) < 36 && (d > 0 ? d < 98 : d > -41)) ||
+        (Math.abs(s) < 86 && d > 0 && d < 68 && b !== 8)
+      )
+        continue
       if (Math.abs(d) < 33 && rnd() < 0.22 && (b !== FJORD || Math.abs(d) < width + 2.6)) {
         props.stones.push([
           v.x,
@@ -341,7 +262,9 @@ export function generate(c: Settings, index: number) {
     }
     if (b === 8) continue
     for (let t = 0; t < step * (b === 3 ? 93 : b === 7 ? 22 : 55) * c.density; t++) {
-      const d = (width + 0.83 + rnd() ** 1.8 * (b === 7 ? 26 : 9)) * (rnd() < 0.5 ? -1 : 1)
+      // Spread a portion of the existing blade budget out into the meadow.
+      const range = b === 7 ? 26 : b !== FJORD && t % 3 === 0 ? 72 : 9
+      const d = (width + 0.83 + rnd() ** 1.8 * range) * (rnd() < 0.5 ? -1 : 1)
       const v = surface(i, rnd(), d),
         x = v.x,
         y = v.y - 0.04,
@@ -349,10 +272,48 @@ export function generate(c: Settings, index: number) {
       const h = 0.16 + rnd() ** 1.8 * 0.43 + noise(x * 0.5, z * 0.5) * 0.11
       if (h < 0.13 || (b === FJORD && (d > width + 1.9 || d < -width - 2.7))) continue
       if (b === 7 && noise(x * 0.57, z * 0.38) < -0.12) continue
-      const size = grass.pos.length / 3,
-        shade = 0.69 + rnd() * 0.42
+      const shade = 0.69 + rnd() * 0.42
       const flower = rnd() < (b === 3 ? 0.6 : 0.004)
       const theta = rnd() * 6.28
+      roots.push(x, y, z, d, h, shade, +flower, theta, b)
+    }
+  }
+  return {
+    tile: {
+      index,
+      land: land.build(),
+      pavement: pavement.build(),
+      gravel: gravel.build(),
+      props,
+      ms: performance.now() - start,
+    },
+    plan: { index, c, roots: new Float64Array(roots), starts: grassStarts },
+  }
+}
+
+export type TerrainTile = ReturnType<typeof prepareTerrain>['tile']
+export type GrassPlan = ReturnType<typeof prepareTerrain>['plan']
+
+function grassMesh({ index, c, roots, starts }: GrassPlan) {
+  const grass = new MeshData()
+  const grassStarts: number[] = []
+  const { noise } = surfaceGrid(c)
+  const width = c.width * 0.5
+  const tufts = random(c.seed + index * 5503 + 1)
+  for (let row = 0; row < starts.length; row++) {
+    grassStarts.push(grass.idx.length)
+    if (row === starts.length - 1) break
+    for (let i = starts[row]; i < starts[row + 1]; i += 9) {
+      const x = roots[i],
+        y = roots[i + 1],
+        z = roots[i + 2],
+        d = roots[i + 3],
+        h = roots[i + 4],
+        shade = roots[i + 5],
+        flower = roots[i + 6],
+        theta = roots[i + 7],
+        b = roots[i + 8]
+      const size = grass.pos.length / 3
       for (let k = 0; k < 2; k++) {
         const dx = Math.sin(theta + k * 1.57) * h * 0.82,
           dz = Math.cos(theta + k * 1.57) * h * 0.82
@@ -368,8 +329,37 @@ export function generate(c: Settings, index: number) {
           }
         grass.quad(size + 4 * k, 2)
       }
+      // Varied seed heads and leaf silhouettes catch the light at the
+      // verge. A separate stream keeps the obstacle layout independent.
+      if (c.quality > 0 && b !== 7 && Math.abs(d) - width < 10 && tufts() < 0.73) {
+        const phase = tufts() * 6.28
+        for (let j = 0; j < 4; j++) {
+          const a = phase + j * 2.41
+          const dx = Math.sin(a),
+            dz = Math.cos(a)
+          const length = h * (0.41 + 0.77 * tufts())
+          const bx = x + 0.104 * dx,
+            bz = z + 0.104 * dz
+          const breadth = 0.009 + 0.017 * tufts()
+          const tip = 0.23 * (0.65 + tufts())
+          const id = grass.pos.length / 3
+          grass.vertex(bx + dz * breadth, y, bz - dx * breadth, -2, 0, 0.031, 0.045, 0.012)
+          grass.vertex(bx - dz * breadth, y, bz + dx * breadth, -2, 0, 0.031, 0.045, 0.012)
+          grass.vertex(
+            bx + dx * tip,
+            y + length,
+            bz + dz * tip,
+            -2,
+            1,
+            0.42 * shade,
+            0.442 * shade,
+            0.118 * shade,
+          )
+          grass.idx.push(id, id + 1, id + 2)
+        }
+      }
       if (flower) {
-        const j = size + 8,
+        const j = grass.pos.length / 3,
           blue = noise(x * 0.15, z * 0.15) > 0
         for (let k = 0; k < 5; k++)
           grass.vertex(
@@ -386,15 +376,38 @@ export function generate(c: Settings, index: number) {
       }
     }
   }
-  return {
-    index,
-    land: land.build(),
-    pavement: pavement.build(),
-    gravel: gravel.build(),
-    grass: grass.build(),
-    grassStarts,
-    props,
-    ms: performance.now() - start,
-  }
+  return { grass, grassStarts }
+}
+
+export function growGrass(plan: GrassPlan) {
+  const { grass, grassStarts } = grassMesh(plan)
+  return { grass: grass.build(), grassStarts }
+}
+
+// One transferable allocation. Roots and blade tips retain full precision.
+// UVs are integer atlas flags (-2..1). Linear leaf and flower colors reach
+// 3.71 in the desert, so store 0..4 with the matching scale in wind().
+export function packGrass(plan: GrassPlan) {
+  const { grass, grassStarts } = grassMesh(plan)
+  const n = grass.pos.length / 3
+  const data = new ArrayBuffer(20 * n + 4 * grass.idx.length)
+  const pos = new Float32Array(data, 0, n * 3)
+  const col = new Uint16Array(data, n * 12, n * 3)
+  const uv = new Int8Array(data, n * 18, n * 2)
+  const idx = new Uint32Array(data, n * 20, grass.idx.length)
+  pos.set(grass.pos)
+  uv.set(grass.uv)
+  idx.set(grass.idx)
+  for (let i = 0; i < col.length; i++)
+    col[i] = Math.round(Math.min(4, Math.max(0, grass.col[i])) * (65535 / 4))
+  return { grass: { pos, col, uv, idx }, grassStarts }
+}
+export type PackedGrass = ReturnType<typeof packGrass>['grass']
+
+// Offline generation and tests can still request a complete tile in one call.
+export function generate(c: Settings, index: number) {
+  const start = performance.now()
+  const { tile, plan } = prepareTerrain(c, index)
+  return { ...tile, ...growGrass(plan), ms: performance.now() - start }
 }
 export type Tile = ReturnType<typeof generate>

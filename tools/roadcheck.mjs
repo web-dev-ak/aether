@@ -1,3 +1,5 @@
+import { newRun } from './run-output.mjs'
+const outputDir = newRun('roadcheck')
 import { chromium } from '@playwright/test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -11,7 +13,7 @@ p.on('console', (m) => {
 try {
   await p.goto('http://127.0.0.1:5180/?ride=fjord')
   await p.locator('#loading').waitFor({ state: 'detached', timeout: 35000 })
-  const shot = async (name) => p.screenshot({ path: 'previews/' + name + '.jpg', quality: 93 })
+  const shot = async (name) => p.screenshot({ path: outputDir + name + '.jpg', quality: 93 })
   await shot('fjord-menu')
   await p.keyboard.press('Enter')
   await p.keyboard.press('f')
@@ -89,7 +91,7 @@ try {
   })
   await p.waitForTimeout(3450)
   await shot('canyon-trail')
-  fs.writeFileSync('previews/roadcheck.json', JSON.stringify({ test, errors }, null, 2))
+  fs.writeFileSync(outputDir + 'roadcheck.json', JSON.stringify({ test, errors }, null, 2))
   assert.equal(errors.length, 0)
   assert.equal(test.mode, 'worklet')
   assert(test.voice === 6 && test.peak > 0.01 && test.peak < 1)

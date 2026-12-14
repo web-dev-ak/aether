@@ -16,8 +16,19 @@ export interface EngineInput {
   revs: number
   shift: number
   brake: number
+  // Runtime messages use an event counter so a newer continuous sample
+  // cannot erase a shift pulse before the next audio render block.
+  shiftSequence?: number
+  shiftTime?: number
 }
-export const idleInput: EngineInput = { voice: 0, rpm: 1200, load: 0, revs: 0.1, shift: 0, brake: 0 }
+export const idleInput: EngineInput = {
+  voice: 0,
+  rpm: 1200,
+  load: 0,
+  revs: 0.1,
+  shift: 0,
+  brake: 0,
+}
 
 // Damped resonances with a peak-normalised band-pass response.
 class Resonance {
@@ -61,6 +72,7 @@ export class Engine {
   private cut = 0
   private clunk = 0
   private wasShifting = false
+  private lastShift = 0
   private crackle = 0
   private variation = 0
   private uneven = 0
@@ -110,7 +122,12 @@ export class Engine {
       this.next = 0
       if (!this.rpm) this.rpm = control.rpm
     }
-    if (control.shift > 0 && !this.wasShifting) {
+    const trigger =
+      control.shiftSequence === undefined
+        ? control.shift > 0 && !this.wasShifting
+        : control.shiftSequence > this.lastShift
+    if (control.shiftSequence !== undefined) this.lastShift = control.shiftSequence
+    if (trigger) {
       this.clunk = 1
       this.cut = Math.round(this.rate * 0.067)
     }

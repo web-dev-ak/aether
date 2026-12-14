@@ -1,10 +1,22 @@
 import * as T from 'three'
 import './style.css'
-import { defaults, fjordRide, FJORD, worlds, region, clamp, cameras, bikes, actions } from './config'
+import {
+  defaults,
+  fjordRide,
+  FJORD,
+  worlds,
+  region,
+  clamp,
+  damp,
+  cameras,
+  bikes,
+  actions,
+} from './config'
 import { Assets } from './assets'
 import { Road, originAt } from './road'
 import { Ride, blank, step } from './physics'
-import { Presentation, nextScale } from './presentation'
+import { Presentation, frameDue } from './presentation'
+import { DisplayRate, ResolutionController, renderRatio, type ScaleSample } from './adaptive'
 import { Trail } from './trail'
 import { Spray } from './spray'
 import { Film } from './film'
@@ -16,6 +28,7 @@ import { Interface, hudTab, toast, ui, type Mode } from './ui'
 import { latest, preferences, save, share, write } from './storage'
 import { Sound } from './audio'
 import { contactSolver } from './contact'
+import { RideControls } from './controls'
 
 const loader = document.querySelector<HTMLDivElement>('#loading')!
 async function init() {
@@ -42,25 +55,39 @@ async function init() {
     sound = new Sound(c)
   const mirrors = new Mirrors(),
     film = new Film(renderer, c)
-  const draw = (dt: number) =>
+  const draw = (dt: number, warmRide = false) =>
     film.draw(
       scene,
       cam,
       atm,
       dt,
       cam.position.distanceTo(view.target),
-      menu.mode === 'photo' ? view.aperture : parked && !film.reduced ? 0.5 : 0,
-      menu.mode === 'ride' ? ride.state.v : 0,
+      warmRide ? 0 : menu.mode === 'photo' ? view.aperture : parked && !film.reduced ? 0.21 : 0,
+      warmRide ? 24 : menu.mode === 'ride' ? ride.state.v : 0,
       bike.root.quaternion,
+      origin,
     )
   const menu = new Interface(c, view),
     cam = view.camera
+  const display = new DisplayRate()
+  const resolution = new ResolutionController()
+  let adaptation: ScaleSample | undefined
+  // Sample unthrottled callbacks under the loader while the GPU is idle.
+  let calibrating = true
+  function calibrate(now: number) {
+    if (!calibrating) return
+    display.observe(now)
+    if (!display.hz) requestAnimationFrame(calibrate)
+  }
+  requestAnimationFrame(calibrate)
+  sound.prepare()
   const [collision, resume] = await Promise.all([
     contactSolver(),
     latest(),
     assets.load(renderer, (v) => (loader.querySelector('progress')!.value = v * 84)),
   ])
   let saved = resume
+  calibrating = false
   const world = new Landscape(scene, assets, c),
     atm = new Atmosphere(scene, world, c),
     bike = new Machine(scene, assets, c)
@@ -73,13 +100,10 @@ async function init() {
     accumulator = 0,
     lastSave = 0,
     lastHud = 0,
+    primed = false,
     ready = false,
-    scale = 1,
     snap = true
   let due = 0
-  let goodWindows = 0,
-    adaptStart = 0,
-    adaptCount = 0
   let fps = 0,
     count = 0,
     report = 0,
@@ -90,34 +114,50 @@ async function init() {
     dragY = 0
   const stats = document.getElementById('stats')!,
     keys = new Set<number>(),
+    ridingInput = new RideControls(),
     stack: Mode[] = []
-  const paint = () => menu.render(saved)
+  const paint = () => menu.render(saved, world.selected)
+  // Only the dedicated Vite benchmark build can install trace/replay hooks.
+  const probe =
+    import.meta.env.MODE === 'benchmark'
+      ? {
+          begin: (_now: number, _dt: number) => {},
+          tick: (_controls: ReturnType<RideControls['at']>) => {},
+          finish: (_submitted: boolean, _fraction: number) => {},
+        }
+      : undefined
   function resize() {
-    const requested = Math.min(2, devicePixelRatio) * c.scale
-    // Adaptive mode starts within a 1080p pixel budget even on a high-DPI
-    // monitor. Fixed resolution and explicit photo captures retain their size.
-    const dpr =
-      (c.dynamic
-        ? Math.min(requested, Math.sqrt(2097152 / Math.max(1, innerWidth * innerHeight)))
-        : requested) * scale
-    renderer.setDrawingBufferSize(innerWidth, innerHeight, dpr)
+    const dpr = renderRatio(
+      innerWidth,
+      innerHeight,
+      devicePixelRatio,
+      c.scale,
+      c.dynamic,
+      resolution.scale,
+    )
+    if (
+      renderer.getPixelRatio() !== dpr ||
+      canvas.width !== Math.floor(innerWidth * dpr) ||
+      canvas.height !== Math.floor(innerHeight * dpr)
+    )
+      renderer.setDrawingBufferSize(innerWidth, innerHeight, dpr)
     cam.aspect = innerWidth / innerHeight
     cam.updateProjectionMatrix()
     document.documentElement.style.setProperty('--touch', String(c.touch))
   }
   function quality() {
-    scale = 1
-    goodWindows = adaptStart = adaptCount = 0
+    resolution.reset()
     resize()
     updateEffects()
   }
   function updateEffects() {
+    const scale = resolution.scale
     // Separate thresholds keep shadows and post-processing from flickering
     // as the resolution controller probes for headroom.
-    film.reduced = c.dynamic && scale < (film.reduced ? 0.88 : 0.79)
+    film.reduced = c.dynamic && scale < (film.reduced ? 0.85 : 0.8)
     world.detail(film.reduced)
     const size = Math.min(
-      film.reduced ? 1024 : c.dynamic ? 2048 : 4096,
+      scale < 0.6 ? 512 : film.reduced ? 768 : c.dynamic ? 2048 : 4096,
       [512, 1024, 2048, 4096][c.shadow],
     )
     atm.key.castShadow = c.shadow > 0
@@ -128,16 +168,30 @@ async function init() {
     }
   }
   function persist() {
-    if (!parked) saved = save(c, ride.state)
-    else write(c)
+    if (!parked) saved = save(world.selected, ride.state)
+    else write(world.selected)
   }
-  function redraw() {
+  const layout = () => [c.seed, c.biome, c.bends, c.width, c.hills, c.peaks].join('/')
+  let activeLayout = layout()
+  let activeSeed = c.seed
+  function installRoad(relocate = false) {
+    // Recreate the off-road height sampler when the grid resolution changes.
     ride.road = new Road(c)
-    world.reset()
-    trail.reset()
     ride.predict = 0
-    ride.state.d = clamp(ride.state.d, -c.width / 2, c.width / 2)
-    view.instant = true
+    if (c.seed !== activeSeed) atm.reseed()
+    if (relocate || activeLayout !== layout()) {
+      presentation.reset()
+      trail.reset()
+      view.instant = true
+      snap = true
+    }
+    if (parked) ride.state.d = c.width * 0.25
+    activeSeed = c.seed
+    activeLayout = layout()
+  }
+  function redraw(next = world.selected, relocate = false) {
+    world.reset(next, relocate)
+    if (!world.rebuilding) installRoad(relocate)
   }
   function open(mode: Mode, push = true) {
     if (menu.mode === 'ride') document.getElementById('note')!.classList.remove('show')
@@ -145,8 +199,9 @@ async function init() {
     menu.mode = mode
     accumulator = 0
     presentation.reset()
-    adaptStart = adaptCount = goodWindows = 0
+    resolution.pause()
     keys.clear()
+    ridingInput.clear()
     bind = -1
     view.reset()
     menu.hidden = false
@@ -175,7 +230,27 @@ async function init() {
     parked = false
     if (resuming && saved) {
       // A trip restores its route and machine. Display choices belong to this device.
-      const { fpsCorner, fpsStyle, fpsSize, fpsColor, hud, mph, touch, stats: showStats } = c
+      const {
+        fpsCorner,
+        fpsStyle,
+        fpsSize,
+        fpsColor,
+        hud,
+        mph,
+        touch,
+        stats: showStats,
+        speedFov,
+        reducedMotion,
+        minScale,
+        dynamic,
+        limit,
+        scale,
+        shadow,
+        quality: graphics,
+        density,
+        film: filmEnabled,
+        blur,
+      } = c
       Object.assign(c, saved.c, {
         fpsCorner,
         fpsStyle,
@@ -185,12 +260,22 @@ async function init() {
         mph,
         touch,
         stats: showStats,
+        speedFov,
+        reducedMotion,
+        minScale,
+        dynamic,
+        limit,
+        scale,
+        shadow,
+        quality: graphics,
+        density,
+        film: filmEnabled,
+        blur,
       })
       ride.state = { ...blank(), ...saved.m }
       quality()
-      redraw()
+      redraw(c, true)
       bike.select()
-      atm.reseed()
       snap = true
     } else {
       ride.state = { ...blank(), d: c.width * 0.25, v: 4, rpm: 1800 }
@@ -199,13 +284,31 @@ async function init() {
     ride.predict = 0
     ride.shiftDelay = 0
     open('ride', false)
+    if (!resuming) view.leaveMenu()
     persist()
     toast(ride.state.auto ? 'Auto-ride resumed' : 'W to accelerate   ·   F for auto-ride')
   }
+  function returnToRoad() {
+    ride.recover()
+    trail.reset()
+    presentation.reset()
+    view.instant = true
+    // Auto re-entry can run inside a fixed tick. Its remaining time must
+    // still be consumed once by the outer loop.
+    toast('Back on the road')
+  }
   function toggle() {
+    const rejoin = !ride.state.auto && (ride.offRoad || Math.cos(ride.state.heading) < 0.55)
+    if (rejoin) returnToRoad()
     ride.state.auto = !ride.state.auto
     ride.predict = 0
-    toast(ride.state.auto ? 'Auto-ride on' : 'Manual control')
+    toast(
+      rejoin
+        ? 'Back on the road · Auto-ride on'
+        : ride.state.auto
+          ? 'Auto-ride on'
+          : 'Manual control',
+    )
   }
   function capture() {
     const old = renderer.getRenderTarget(),
@@ -273,8 +376,8 @@ async function init() {
     }
     switch (id) {
       case 'fjord': {
-        Object.assign(c, fjordRide)
-        if (parked) ride.state.d = c.width * 0.25
+        Object.assign(c, world.selected, fjordRide)
+        redraw(c)
         const ratioIndex = ride.bike.ratios.findIndex(
           (r) => ride.state.v * r * 30.41 < ride.bike.red * 0.76,
         )
@@ -285,8 +388,6 @@ async function init() {
         )
         ride.shiftDelay = 0
         bike.select()
-        redraw()
-        atm.reseed()
         snap = true
         paint()
         toast('Fjord Road · 270° twin · Rider view')
@@ -307,8 +408,13 @@ async function init() {
       case 'back':
         back()
         break
+      case 'recover':
+        returnToRoad()
+        back()
+        break
       case 'auto':
-        toggle()
+        if (menu.mode === 'ride') ridingInput.set(performance.now(), 'auto', 10, true)
+        else toggle()
         break
       case 'mute':
         c.mute = !c.mute
@@ -325,16 +431,14 @@ async function init() {
         sound.rev = ride.bike.red * 0.66
         break
       case 'roll':
-        c.seed = Math.floor(Math.random() * 999999999) + 1
-        atm.reseed()
-        redraw()
+        redraw({ ...world.selected, seed: Math.floor(Math.random() * 999999999) + 1 })
         paint()
         break
       case 'link':
         void navigator.clipboard
-          .writeText(share(c))
+          .writeText(share(world.selected))
           .then(() => toast('World link copied'))
-          .catch(() => prompt('Copy world link', share(c)))
+          .catch(() => prompt('Copy world link', share(world.selected)))
         break
       case 'prev':
       case 'next':
@@ -342,7 +446,9 @@ async function init() {
         ride.state.gear = 1
         bike.select()
         paint()
-        ui.querySelector<HTMLButtonElement>('[data-do="' + id + '"]')?.focus({ preventScroll: true })
+        ui.querySelector<HTMLButtonElement>('[data-do="' + id + '"]')?.focus({
+          preventScroll: true,
+        })
         break
       case 'defaults':
         c.keys = [...defaults.keys]
@@ -363,7 +469,7 @@ async function init() {
       default:
         open(id as Mode)
     }
-    write(c)
+    write(world.selected)
   }
   ui.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest('button')
@@ -385,13 +491,13 @@ async function init() {
     const id = touchIds.indexOf(b?.dataset.do ?? '')
     if (id >= 0) {
       b!.setPointerCapture(e.pointerId)
-      keys.add(id)
+      ridingInput.set(e.timeStamp, 'touch-' + e.pointerId, id, true)
       sound.boot()
     }
   })
-  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'])
+  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'] as const)
     ui.addEventListener(event, (e) => {
-      keys.delete(touchIds.indexOf((e.target as HTMLElement).closest('button')?.dataset.do ?? ''))
+      ridingInput.set(e.timeStamp, 'touch-' + e.pointerId, -1, false)
     })
   function change(e: Event) {
     const el = e.target as HTMLInputElement,
@@ -405,48 +511,53 @@ async function init() {
             ':' +
             String(Math.floor(+v * 60) % 60).padStart(2, '0')
           : String(v)
-    const rebuild = [
-      'bends',
-      'width',
-      'hills',
-      'peaks',
-      'biome',
-      'quality',
-      'density',
-      'surface',
-      'seed',
-    ].includes(key)
+    const next = world.selected
+    const custom = ['scale', 'density', 'shadow'].includes(key)
+    const rebuild =
+      (custom && next.quality !== 5) ||
+      [
+        'bends',
+        'width',
+        'hills',
+        'peaks',
+        'biome',
+        'quality',
+        'density',
+        'surface',
+        'seed',
+      ].includes(key)
     if (e.type === 'input' && (rebuild || el.tagName === 'SELECT')) return
     if (key === 'seed' && (+v < 1 || +v > 999999999 || !Number.isInteger(+v))) {
-      el.value = String(c.seed)
+      el.value = String(next.seed)
       return
     }
-    if (key in c) Object.assign(c, { [key]: v })
+    if (key in c)
+      Object.assign(rebuild && key !== 'scale' && key !== 'shadow' ? next : c, { [key]: v })
     else if (key in view) Object.assign(view, { [key]: v })
     else Object.assign(menu, { [key]: v })
     if (key.startsWith('fps')) menu.setMeter()
+    if (key === 'dynamic') menu.updateMinimum()
     if (key === 'time' || key === 'weather') snap = parked || menu.mode === 'photo'
-    if (key === 'seed') atm.reseed()
     if (key === 'biome') {
-      if (c.biome === FJORD) c.time = 16.55
-      else if (c.biome === 9) c.time = 22
+      if (next.biome === FJORD) c.time = 16.55
+      else if (next.biome === 9) c.time = 22
       else if (c.time === 22) c.time = 17.7
-      c.weather = [0, 1, 4, 1, 0, 7, 2, 0, 9, 12, 13, 0][c.biome]
+      c.weather = [0, 1, 4, 1, 0, 7, 2, 0, 9, 12, 13, 0][next.biome]
       snap = true
-      paint()
     }
-    if (key === 'stripe') bike.select()
+    if (key === 'stripe' || key === 'panniers') bike.select()
     if (key === 'cruise' || key === 'style') ride.predict = 0
     if (key === 'quality' && +v !== 5) {
       c.shadow = [0, 1, 2, 2, 3][+v]
-      c.density = [0.25, 0.55, 1, 1.2, 1.5][+v]
+      next.density = [0.25, 0.55, 1, 1.2, 1.5][+v]
       c.scale = [0.66, 0.82, 1, 1.13, 1.28][+v]
-      paint()
     }
-    if (['scale', 'density', 'shadow'].includes(key)) c.quality = 5
-    if (['quality', 'scale', 'shadow', 'dynamic', 'touch'].includes(key)) quality()
-    if (rebuild) redraw()
-    write(c)
+    if (custom) next.quality = 5
+    if (rebuild) redraw(next)
+    if (key === 'biome' || key === 'quality') paint()
+    if (['quality', 'scale', 'shadow', 'dynamic', 'minScale', 'limit'].includes(key)) quality()
+    if (key === 'touch') resize()
+    write(world.selected)
   }
   ui.addEventListener('input', change)
   ui.addEventListener('change', change)
@@ -505,11 +616,7 @@ async function init() {
         toast(c.lights ? 'Headlights on' : 'Headlights off')
         break
       case 13:
-        ride.recover()
-        trail.reset()
-        presentation.reset()
-        accumulator = 0
-        toast('Back on the road')
+        returnToRoad()
         break
       case 14:
         open('photo')
@@ -528,6 +635,7 @@ async function init() {
     }
   }
   window.addEventListener('keydown', (e) => {
+    if (!ready) return
     if (e.altKey || e.metaKey) return
     if (bind >= 0) {
       e.preventDefault()
@@ -535,7 +643,7 @@ async function init() {
       if (old !== -1) c.keys[old] = c.keys[bind]
       c.keys[bind] = e.code
       bind = -1
-      write(c)
+      write(world.selected)
       paint()
       toast('Controls updated')
       return
@@ -546,7 +654,8 @@ async function init() {
       (menu.mode !== 'ride' || e.target === menu.meter)
     )
       return
-    if (e.code !== 'Escape' && ['INPUT', 'SELECT'].includes((e.target as HTMLElement)?.tagName)) return
+    if (e.code !== 'Escape' && ['INPUT', 'SELECT'].includes((e.target as HTMLElement)?.tagName))
+      return
     if (menu.mode === 'menu') {
       if (e.code === 'Enter') {
         if (!e.repeat) ui.querySelector<HTMLButtonElement>('nav .primary')?.click()
@@ -570,13 +679,27 @@ async function init() {
     e.preventDefault()
     if (!e.repeat) {
       sound.boot()
-      keys.add(i)
-      command(i)
+      if (menu.mode === 'ride' && (i <= 6 || i === 10)) {
+        ridingInput.set(e.timeStamp, e.code, i, true)
+      } else {
+        keys.add(i)
+        command(i)
+      }
     }
   })
-  window.addEventListener('keyup', (e) => keys.delete(keyIndex(e.code)))
-  window.addEventListener('blur', () => keys.clear())
-  window.addEventListener('resize', resize)
+  window.addEventListener('keyup', (e) => {
+    keys.delete(keyIndex(e.code))
+    if (menu.mode === 'ride') ridingInput.set(e.timeStamp, e.code, -1, false)
+  })
+  window.addEventListener('blur', () => {
+    keys.clear()
+    ridingInput.clear()
+  })
+  window.addEventListener('resize', () => {
+    display.reset()
+    resolution.pause()
+    resize()
+  })
   document.addEventListener('fullscreenchange', () => {
     paint()
     resize()
@@ -584,11 +707,12 @@ async function init() {
   window.addEventListener('pagehide', persist)
   document.addEventListener('visibilitychange', () => {
     keys.clear()
+    ridingInput.clear()
     persist()
     previous = report = count = 0
     accumulator = 0
     presentation.reset()
-    adaptStart = adaptCount = goodWindows = 0
+    resolution.pause()
     if (document.hidden) void sound.ctx?.suspend()
     else void sound.ctx?.resume()
   })
@@ -610,44 +734,68 @@ async function init() {
   canvas.ondblclick = () => view.reset()
   canvas.onwheel = (e) => (view.zoom = clamp(view.zoom * Math.exp(e.deltaY * 0.001), 0.43, 4))
   let lastButtons = 0
-  function input(dt: number) {
+  function input(now: number, dt: number) {
     const pad = navigator.getGamepads?.()[0],
       axis = (i: number) => (Math.abs(pad?.axes[i] ?? 0) > 0.13 ? pad!.axes[i] : 0)
     const buttons = pad
       ? pad.buttons.slice(0, 4).reduce((a, b, i) => a + (b.pressed ? 1 << i : 0), 0)
       : 0
-    for (let i = 0; i < 4; i++) if (buttons & ~lastButtons & (1 << i)) command([9, 10, 5, 6][i])
+    if (buttons & ~lastButtons & 1) command(9)
     lastButtons = buttons
+    ridingInput.gamepad(
+      now,
+      axis(0),
+      pad?.buttons[7]?.value ?? 0,
+      pad?.buttons[6]?.value ?? 0,
+      buttons,
+    )
     view.yaw -= axis(2) * dt * 2
     view.pitch = clamp(view.pitch + axis(3) * dt, -0.35, 1.15)
     view.look += ((+keys.has(7) - +keys.has(8)) * 1.48 - view.look) * (1 - Math.exp(-dt * 9))
-    return {
-      turn: clamp(+keys.has(3) - +keys.has(2) + axis(0), -1, 1),
-      gas: Math.max(+keys.has(0), pad?.buttons[7]?.value ?? 0),
-      brake: Math.max(+keys.has(1), pad?.buttons[6]?.value ?? 0),
-      rear: +keys.has(4),
-    }
   }
   function loop(now: number) {
     requestAnimationFrame(loop)
+    display.observe(now)
     const idle = parked && menu.mode !== 'garage' && ready && mouse === -1
     const period = 1000 / (idle ? Math.min(c.limit, 30) : c.limit)
     // Allow for small variations in display refresh. Missing a 60 Hz slot
     // because of a 1 ms difference would turn it into a 33 ms frame.
-    if (document.hidden || (previous && now < due - Math.min(2, period * 0.1))) return
+    if (document.hidden || !frameDue(now, previous, due, period)) return
     due = previous && now - due < period ? due + period : now + period
     const dt = previous ? clamp((now - previous) / 1000, 0, 0.115) : 0.016
     previous = now
     const m = ride.state,
       riding = menu.mode === 'ride',
       photo = menu.mode === 'photo'
+    if (world.activate(m.s)) installRoad()
     if (riding) {
-      const controls = input(dt)
+      adaptation = undefined
+      probe?.begin(now, dt)
+      // A world rebuild or late worker must not move the bike behind a
+      // frozen image. Keep the last pose and discard only the wait time.
+      if (!world.coversRide(m.s)) {
+        world.stream(m.s, originAt(m.s))
+        resolution.pause()
+        previous = due = 0
+        probe?.finish(false, accumulator / step)
+        return
+      }
+      input(now, dt)
       accumulator += dt
       while (accumulator >= step) {
+        const beforeGear = m.gear
+        const controls = ridingInput.at(now - (accumulator - step) * 1000, command)
+        probe?.tick(controls)
         presentation.beforeStep()
         ride.tick(controls, atm.wet, atm.snow)
-        collision(ride)
+        if (beforeGear !== m.gear && ride.shiftDelay > 0) sound.shift(m.clock)
+        world.checkScenery(ride)
+        if (collision(ride, presentation.previous.d)) {
+          trail.reset()
+          presentation.reset()
+          view.instant = true
+          toast('Back on the road')
+        }
         accumulator -= step
       }
       c.time = (c.time + (c.rate * dt) / 3600) % 24
@@ -659,25 +807,26 @@ async function init() {
     const visual = riding ? presentation.sample(accumulator) : ride
     const station = visual.state.s
     origin = originAt(station)
-    world.stream(station, origin)
-    if (!world.chunks.has(world.last) || !world.chunks.has(world.last - 1)) return
+    // The previous rendered camera and its predecessor bound the recent sweep.
+    world.stream(station, origin, riding ? visual.state : undefined, cam)
+    if (
+      !world.chunks.has(world.last) ||
+      !world.chunks.has(world.last - 1) ||
+      (!ready && !world.nearDetailReady())
+    ) {
+      if (riding) {
+        resolution.pause()
+        probe?.finish(false, accumulator / step)
+      }
+      return
+    }
     // Changing a canvas's backing size clears it. Apply any scale change
     // before drawing a ready frame, never between rendering and presentation.
     if (c.dynamic && riding) {
-      if (!adaptStart) adaptStart = now
-      else adaptCount++
-      if (now - adaptStart >= 850) {
-        const measured = (1000 * adaptCount) / (now - adaptStart)
-        goodWindows = measured > c.limit * 0.976 ? goodWindows + 1 : 0
-        const adjusted = nextScale(scale, measured, c.limit, goodWindows)
-        if (adjusted !== scale) {
-          scale = adjusted
-          goodWindows = 0
-          updateEffects()
-          resize()
-        }
-        adaptCount = 0
-        adaptStart = now
+      adaptation = resolution.sample(now, c.limit, c.minScale, display.hz)
+      if (adaptation && adaptation.scale !== adaptation.previous) {
+        updateEffects()
+        resize()
       }
     }
     bike.update(
@@ -690,7 +839,46 @@ async function init() {
       view.look,
     )
     view.update(visual, bike, dt, menu.mode, parked)
-    const flash = atm.update(photo ? 0 : dt, cam, bike.root.position, station, snap, parked)
+    const flash = atm.update(photo ? 0 : dt, cam, bike.root.position, station, snap, film.reduced)
+    bike.assets.surfaceWater.value = atm.wet
+    const kit = bike.pilot.weather.value
+    kit.x = atm.wet
+    kit.y = atm.snow
+    if (parked) kit.z = 0
+    else if (riding) {
+      const dust = visual.dirt * clamp(Math.abs(visual.state.v) / 12) * (1 - atm.wet) * (1 - atm.snow)
+      kit.z = damp(kit.z, dust, dust > kit.z ? 0.84 : 0.018 + atm.wet * 0.34, dt)
+    }
+    if (visual.bike.id === 'atlas') {
+      const load = bike.assets.atlasResidue.value
+      if (parked) load.set(0, 0)
+      else if (riding) {
+        const speed = clamp(Math.abs(visual.state.v) / 12)
+        const dust = visual.dirt * speed * (1 - atm.snow) * (1 - atm.wet)
+        load.x = damp(load.x, dust, dust > load.x ? 0.8 : 0.018 + atm.wet * 0.34, dt)
+        load.y = damp(load.y, atm.snow * speed, 0.32, dt)
+      }
+    }
+    const canopyUpdated = world.canopy.draw(
+      renderer,
+      scene,
+      bike.root.position,
+      atm.sun,
+      origin,
+      world.canopyVersion,
+      c.shadow > 0 ? atm.u.daylight.value * (1 - atm.clouds * 0.86) : 0,
+      film.reduced,
+    )
+    const lakeUpdated = atm.lake.capture(
+      renderer,
+      scene,
+      cam,
+      now,
+      origin,
+      film.reduced || c.quality === 0,
+      snap,
+      canopyUpdated,
+    )
     spray.update(visual, atm, parked || menu.mode === 'garage')
     trail.update(visual, atm, origin, canvas.height, parked || menu.mode === 'garage')
     snap = false
@@ -706,12 +894,70 @@ async function init() {
       bike,
       scene,
       renderer,
+      film.reduced,
+      canopyUpdated || lakeUpdated,
     )
-    // Exercise both the skinned depth pass and the actual color target before
-    // input starts. Both renders are in the same frame behind the loader.
-    if (!ready && parked) {
+    // Render two distinct skeleton frames under the loader. Three updates the
+    // bone texture at most once per renderer frame. The second pose exercises
+    // the texture update path in addition to the initial allocation.
+    if (!primed && parked) {
+      // Restore the real menu after the browser has painted the HUD during
+      // terrain generation. Keep it inert until the loader starts fading.
+      paint()
+      // Warm up the road-facing shader variants and the actual camera
+      // transition while the loading screen still covers the framebuffer.
+      const rotation = cam.quaternion.clone()
+      const menuEye = cam.position.clone()
+      const projection = cam.projectionMatrix.clone()
+      const inverse = cam.projectionMatrixInverse.clone()
+      const oldFov = cam.fov
+      const oldView = cam.view
+      cam.view = null
+      cam.fov = c.fov + 10
+      cam.updateProjectionMatrix()
+      cam.position.set(0, 1.9, 4.32).applyQuaternion(bike.root.quaternion).add(bike.root.position)
+      cam.quaternion.copy(bike.root.quaternion)
       bike.rider.visible = true
-      draw(0)
+      bike.pilot.update(visual, bike.steer.quaternion, 0, false)
+      // Compile the moving, zero-aperture resolve and wet-weather materials
+      // while the loader is still opaque. Restore the actual forecast below.
+      const rain = atm.drops.visible
+      atm.drops.visible = spray.particles.visible = true
+      // Include nearby static casters even when the small directional shadow
+      // camera misses them at the spawn point. Restore normal culling at once.
+      const casters: T.InstancedMesh[] = []
+      for (const group of world.chunks.values())
+        for (const o of group.children)
+          if (o instanceof T.InstancedMesh && o.visible && o.castShadow && o.frustumCulled) {
+            casters.push(o)
+            o.frustumCulled = false
+          }
+      // Exercise both atlas halves and the live glass shader while the
+      // loader is opaque. Release the glass again for the parked view.
+      // A later camera switch still captures both sides at the new pose.
+      if (c.quality > 0) mirrors.draw(now, true, bike, scene, renderer)
+      draw(0, true)
+      if (c.quality > 0) mirrors.draw(now, false, bike, scene, renderer)
+      for (const o of casters) o.frustumCulled = true
+      atm.drops.visible = rain
+      spray.particles.visible = false
+      cam.projectionMatrix.copy(projection)
+      cam.projectionMatrixInverse.copy(inverse)
+      cam.view = oldView
+      cam.fov = oldFov
+      cam.position.copy(menuEye)
+      cam.quaternion.copy(rotation)
+      bike.rider.visible = false
+      primed = true
+      return
+    }
+    if (!ready && parked) {
+      // The first moving frame still sees the rider from the menu side.
+      // Exercise this close-up, including the skinned rider and shadow,
+      // before hiding the rider for the parked composition.
+      bike.rider.visible = true
+      bike.pilot.update(visual, bike.steer.quaternion, 0, false)
+      draw(0, true)
       bike.rider.visible = false
     }
     draw(dt)
@@ -722,6 +968,7 @@ async function init() {
     if (!ready) {
       previous = 0
       ready = true
+      ui.inert = false
       menu.setMeter()
       loader.querySelector('progress')!.value = 100
       loader.classList.add('hidden')
@@ -747,6 +994,14 @@ async function init() {
               canvas.width +
               ' × ' +
               canvas.height,
+            c.dynamic
+              ? 'Adaptive ' +
+                Math.round(resolution.scale * 100) +
+                '%  ·  min ' +
+                c.minScale +
+                '%  ·  ' +
+                (resolution.lastChange?.reason ?? 'base')
+              : 'Fixed resolution',
             info.render.calls + ' calls  ' + info.render.triangles + ' triangles',
             world.chunks.size +
               ' chunks  ' +
@@ -769,11 +1024,19 @@ async function init() {
         : ''
     }
     frame++
+    if (riding) probe?.finish(true, accumulator / step)
   }
   quality()
   world.stream(0, 0)
-  paint()
-  if (import.meta.env.DEV)
+  // First rasterization of the map, tachometer and speed glyphs can block
+  // the browser compositor. Exercise the actual layout under the opaque
+  // loader without starting a simulation, audio playback or an input mode.
+  ui.inert = true
+  const instruments = new Interface(c, view)
+  instruments.mode = 'ride'
+  instruments.render()
+  instruments.hud(ride, atm, worlds[region(ride.state.s, c)])
+  if (import.meta.env.DEV || import.meta.env.MODE === 'benchmark')
     Object.assign(window, {
       aether: {
         ride,
@@ -784,7 +1047,16 @@ async function init() {
         menu,
         renderer,
         sound,
-        metrics: () => ({ fps, frame, origin, scale, reduced: film.reduced }),
+        ...(probe && { probe, mirrors, film }),
+        resolution,
+        metrics: () => ({
+          fps,
+          frame,
+          origin,
+          scale: resolution.scale,
+          reduced: film.reduced,
+          adaptation,
+        }),
       },
     })
   requestAnimationFrame(loop)

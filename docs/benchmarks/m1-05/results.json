@@ -1,0 +1,648 @@
+{
+  "table": [
+    {
+      "set": "before",
+      "cap": 60,
+      "mode": "fixed",
+      "fps": 54.12511820649041,
+      "p95": 27.799999999999272,
+      "p99": 34.79999999999927,
+      "worst": 48.600000000000364,
+      "peak": 55.600000000000364,
+      "slow": 17,
+      "min": 1,
+      "full": 100,
+      "sharp": 100,
+      "averagePixels": 2073600.0000000144,
+      "changes": 0,
+      "recovery": 0,
+      "samples": 0,
+      "frames": 999
+    },
+    {
+      "set": "before",
+      "cap": 60,
+      "mode": "adaptive",
+      "fps": 59.15430118693221,
+      "p95": 20.900000000001455,
+      "p99": 27.80000000000291,
+      "worst": 41.79999999999927,
+      "peak": 41.79999999999927,
+      "slow": 4,
+      "min": 0.7958206408776194,
+      "full": 0,
+      "sharp": 92.14763190486079,
+      "averagePixels": 1501161.2008015423,
+      "changes": 4,
+      "recovery": 0,
+      "samples": 0,
+      "frames": 1052
+    },
+    {
+      "set": "before",
+      "cap": 120,
+      "mode": "fixed",
+      "fps": 53.133735301591706,
+      "p95": 27.700000000000728,
+      "p99": 27.80000000000291,
+      "worst": 34.70000000000073,
+      "peak": 41.69999999999982,
+      "slow": 2,
+      "min": 1,
+      "full": 100,
+      "sharp": 100,
+      "averagePixels": 2073600.0000000168,
+      "changes": 0,
+      "recovery": 0,
+      "samples": 0,
+      "frames": 973
+    },
+    {
+      "set": "before",
+      "cap": 120,
+      "mode": "adaptive",
+      "fps": 116.06160192717674,
+      "p95": 13.900000000001455,
+      "p99": 14,
+      "worst": 21,
+      "peak": 41.69999999999982,
+      "slow": 0,
+      "min": 0.6285367729785921,
+      "full": 0,
+      "sharp": 0,
+      "averagePixels": 969215.9627956483,
+      "changes": 4,
+      "recovery": 0,
+      "samples": 0,
+      "frames": 2051
+    },
+    {
+      "set": "before",
+      "cap": 90,
+      "mode": "adaptive",
+      "fps": 88.61606627743289,
+      "p95": 14,
+      "p99": 20.799999999999272,
+      "worst": 27.900000000001455,
+      "peak": 41.59999999999991,
+      "slow": 0,
+      "min": 0.6791041118074298,
+      "full": 0,
+      "sharp": 0,
+      "averagePixels": 1042671.9420380212,
+      "changes": 6,
+      "recovery": 0,
+      "samples": 0,
+      "frames": 1565
+    },
+    {
+      "set": "trial",
+      "cap": 120,
+      "mode": "adaptive",
+      "fps": 115.20009856692927,
+      "p95": 13.900000000001455,
+      "p99": 20.799999999999272,
+      "worst": 34.79999999999927,
+      "peak": 41.80000000000018,
+      "slow": 1,
+      "min": 0.75,
+      "full": 0,
+      "sharp": 15.454986485549936,
+      "averagePixels": 1191236.7814817524,
+      "changes": 2,
+      "recovery": 0,
+      "samples": 17,
+      "frames": 2047
+    },
+    {
+      "set": "trial",
+      "cap": 90,
+      "mode": "adaptive",
+      "fps": 87.35607413336618,
+      "p95": 14,
+      "p99": 20.899999999997817,
+      "worst": 27.799999999999272,
+      "peak": 28.600000000000364,
+      "slow": 0,
+      "min": 0.8,
+      "full": 0,
+      "sharp": 100,
+      "averagePixels": 1473471.2443814988,
+      "changes": 4,
+      "recovery": 2,
+      "samples": 17,
+      "frames": 1555
+    },
+    {
+      "set": "trial",
+      "cap": 60,
+      "mode": "adaptive",
+      "fps": 59.83320627440109,
+      "p95": 20.899999999999636,
+      "p99": 21,
+      "worst": 34.89999999999782,
+      "peak": 34.89999999999782,
+      "slow": 2,
+      "min": 1,
+      "full": 100,
+      "sharp": 100,
+      "averagePixels": 2073600.0000000193,
+      "changes": 0,
+      "recovery": 0,
+      "samples": 17,
+      "frames": 1079
+    },
+    {
+      "set": "final",
+      "cap": 60,
+      "mode": "fixed",
+      "fps": 59.99999999999999,
+      "p95": 20.900000000001455,
+      "p99": 21,
+      "worst": 21,
+      "peak": 41.5,
+      "slow": 0,
+      "min": 1,
+      "full": 100,
+      "sharp": 100,
+      "averagePixels": 2073600.0000000207,
+      "changes": 0,
+      "recovery": 0,
+      "samples": 0,
+      "frames": 1080
+    },
+    {
+      "set": "final",
+      "cap": 60,
+      "mode": "adaptive",
+      "fps": 60.00046154201186,
+      "p95": 20.899999999999636,
+      "p99": 20.900000000001455,
+      "worst": 21,
+      "peak": 21,
+      "slow": 0,
+      "min": 1,
+      "full": 100,
+      "sharp": 100,
+      "averagePixels": 2073600.00000002,
+      "changes": 0,
+      "recovery": 0,
+      "samples": 17,
+      "frames": 1082
+    },
+    {
+      "set": "final",
+      "cap": 120,
+      "mode": "fixed",
+      "fps": 80.15446272663637,
+      "p95": 20.80000000000109,
+      "p99": 27.799999999999272,
+      "worst": 34.70000000000073,
+      "peak": 34.70000000000073,
+      "slow": 2,
+      "min": 1,
+      "full": 100,
+      "sharp": 100,
+      "averagePixels": 2073600.0000000254,
+      "changes": 0,
+      "recovery": 0,
+      "samples": 0,
+      "frames": 1477
+    },
+    {
+      "set": "final",
+      "cap": 120,
+      "mode": "adaptive",
+      "fps": 115.46065030268998,
+      "p95": 13.900000000001455,
+      "p99": 14.200000000000728,
+      "worst": 21.100000000002183,
+      "peak": 41.59999999999991,
+      "slow": 0,
+      "min": 0.75,
+      "full": 0,
+      "sharp": 61.431065914877585,
+      "averagePixels": 1278369.6307566923,
+      "changes": 5,
+      "recovery": 2,
+      "samples": 17,
+      "frames": 2038
+    },
+    {
+      "set": "final",
+      "cap": 30,
+      "mode": "fixed",
+      "fps": 29.999999999999996,
+      "p95": 34.80000000000291,
+      "p99": 34.899999999999636,
+      "worst": 35,
+      "peak": 35,
+      "slow": 312,
+      "min": 1,
+      "full": 100,
+      "sharp": 100,
+      "averagePixels": 2073599.9999999981,
+      "changes": 0,
+      "recovery": 0,
+      "samples": 0,
+      "frames": 541
+    },
+    {
+      "set": "final",
+      "cap": 30,
+      "mode": "adaptive",
+      "fps": 29.999999999999996,
+      "p95": 34.80000000000109,
+      "p99": 34.80000000000291,
+      "worst": 34.899999999999636,
+      "peak": 37.30000000000018,
+      "slow": 312,
+      "min": 1,
+      "full": 100,
+      "sharp": 100,
+      "averagePixels": 2073599.9999999986,
+      "changes": 0,
+      "recovery": 0,
+      "samples": 17,
+      "frames": 541
+    },
+    {
+      "set": "final",
+      "cap": 45,
+      "mode": "fixed",
+      "fps": 44.99999999999999,
+      "p95": 27.80000000000109,
+      "p99": 27.900000000001455,
+      "worst": 28.19999999999891,
+      "peak": 28.19999999999891,
+      "slow": 0,
+      "min": 1,
+      "full": 100,
+      "sharp": 100,
+      "averagePixels": 2073600.0000000123,
+      "changes": 0,
+      "recovery": 0,
+      "samples": 0,
+      "frames": 811
+    },
+    {
+      "set": "final",
+      "cap": 45,
+      "mode": "adaptive",
+      "fps": 45,
+      "p95": 27.80000000000109,
+      "p99": 27.900000000001455,
+      "worst": 29.5,
+      "peak": 62.400000000000546,
+      "slow": 0,
+      "min": 1,
+      "full": 100,
+      "sharp": 100,
+      "averagePixels": 2073600.0000000133,
+      "changes": 0,
+      "recovery": 0,
+      "samples": 17,
+      "frames": 809
+    },
+    {
+      "set": "final",
+      "cap": 75,
+      "mode": "fixed",
+      "fps": 74.84615384615385,
+      "p95": 14,
+      "p99": 20.80000000000109,
+      "worst": 27.80000000000109,
+      "peak": 27.80000000000109,
+      "slow": 0,
+      "min": 1,
+      "full": 100,
+      "sharp": 100,
+      "averagePixels": 2073600.0000000258,
+      "changes": 0,
+      "recovery": 0,
+      "samples": 0,
+      "frames": 1348
+    },
+    {
+      "set": "final",
+      "cap": 75,
+      "mode": "adaptive",
+      "fps": 74,
+      "p95": 20.80000000000109,
+      "p99": 27.700000000000728,
+      "worst": 27.80000000000291,
+      "peak": 27.80000000000291,
+      "slow": 0,
+      "min": 1,
+      "full": 100,
+      "sharp": 100,
+      "averagePixels": 2073600.0000000258,
+      "changes": 0,
+      "recovery": 0,
+      "samples": 17,
+      "frames": 1338
+    },
+    {
+      "set": "final",
+      "cap": 90,
+      "mode": "fixed",
+      "fps": 73.65321483212756,
+      "p95": 20.899999999997817,
+      "p99": 27.700000000000728,
+      "worst": 27.899999999999636,
+      "peak": 27.899999999999636,
+      "slow": 0,
+      "min": 1,
+      "full": 100,
+      "sharp": 100,
+      "averagePixels": 2073600.0000000226,
+      "changes": 0,
+      "recovery": 0,
+      "samples": 0,
+      "frames": 1336
+    },
+    {
+      "set": "final",
+      "cap": 90,
+      "mode": "adaptive",
+      "fps": 86.70742788498562,
+      "p95": 14.100000000002183,
+      "p99": 20.899999999999636,
+      "worst": 27.80000000000109,
+      "peak": 48.600000000000364,
+      "slow": 0,
+      "min": 0.8,
+      "full": 0,
+      "sharp": 100.00000000000001,
+      "averagePixels": 1447108.3985153441,
+      "changes": 3,
+      "recovery": 1,
+      "samples": 17,
+      "frames": 1545
+    },
+    {
+      "set": "final",
+      "cap": 105,
+      "mode": "fixed",
+      "fps": 71.5005112670967,
+      "p95": 20.80000000000109,
+      "p99": 27.69999999999891,
+      "worst": 27.900000000001455,
+      "peak": 27.900000000001455,
+      "slow": 0,
+      "min": 1,
+      "full": 100,
+      "sharp": 100,
+      "averagePixels": 2073600.0000000254,
+      "changes": 0,
+      "recovery": 0,
+      "samples": 0,
+      "frames": 1325
+    },
+    {
+      "set": "final",
+      "cap": 105,
+      "mode": "adaptive",
+      "fps": 100.64607541910198,
+      "p95": 14,
+      "p99": 20.800000000000182,
+      "worst": 27.800000000000182,
+      "peak": 34.80000000000018,
+      "slow": 0,
+      "min": 0.75,
+      "full": 0,
+      "sharp": 61.283218210240186,
+      "averagePixels": 1290317.284357891,
+      "changes": 4,
+      "recovery": 2,
+      "samples": 17,
+      "frames": 1777
+    }
+  ],
+  "paths": {
+    "before-60": [
+      {
+        "ms": 0,
+        "scale": 1
+      },
+      {
+        "ms": 868,
+        "scale": 0.8799646073593085
+      },
+      {
+        "ms": 1729,
+        "scale": 0.7958206408776194
+      },
+      {
+        "ms": 6021,
+        "scale": 0.8358206408776194
+      },
+      {
+        "ms": 12042,
+        "scale": 0.8758206408776195
+      }
+    ],
+    "before-120": [
+      {
+        "ms": 0,
+        "scale": 1
+      },
+      {
+        "ms": 535,
+        "scale": 0.76
+      },
+      {
+        "ms": 1389,
+        "scale": 0.6285367729785921
+      },
+      {
+        "ms": 5660,
+        "scale": 0.6685367729785922
+      },
+      {
+        "ms": 12493,
+        "scale": 0.7085367729785922
+      }
+    ],
+    "before-90": [
+      {
+        "ms": 0,
+        "scale": 1
+      },
+      {
+        "ms": 854,
+        "scale": 0.76
+      },
+      {
+        "ms": 1715,
+        "scale": 0.7078490257314373
+      },
+      {
+        "ms": 5993,
+        "scale": 0.7478490257314373
+      },
+      {
+        "ms": 7701,
+        "scale": 0.6791041118074298
+      },
+      {
+        "ms": 12833,
+        "scale": 0.7191041118074298
+      },
+      {
+        "ms": 17111,
+        "scale": 0.7591041118074299
+      }
+    ],
+    "trial-120": [
+      {
+        "ms": 0,
+        "scale": 1
+      },
+      {
+        "ms": 1000,
+        "scale": 0.8,
+        "reason": "heavy load"
+      },
+      {
+        "ms": 7021,
+        "scale": 0.75,
+        "reason": "sustained load"
+      }
+    ],
+    "trial-90": [
+      {
+        "ms": 0,
+        "scale": 1
+      },
+      {
+        "ms": 2007,
+        "scale": 0.9,
+        "reason": "sustained load"
+      },
+      {
+        "ms": 7042,
+        "scale": 0.8,
+        "reason": "sustained load"
+      },
+      {
+        "ms": 12063,
+        "scale": 0.85,
+        "reason": "recovery"
+      },
+      {
+        "ms": 17070,
+        "scale": 0.9,
+        "reason": "recovery"
+      }
+    ],
+    "trial-60": [
+      {
+        "ms": 0,
+        "scale": 1
+      }
+    ],
+    "final-60": [
+      {
+        "ms": 0,
+        "scale": 1
+      }
+    ],
+    "final-120": [
+      {
+        "ms": 0,
+        "scale": 1
+      },
+      {
+        "ms": 1007,
+        "scale": 0.8,
+        "reason": "heavy load"
+      },
+      {
+        "ms": 6014,
+        "scale": 0.75,
+        "reason": "sustained load"
+      },
+      {
+        "ms": 11028,
+        "scale": 0.8,
+        "reason": "recovery"
+      },
+      {
+        "ms": 16028,
+        "scale": 0.85,
+        "reason": "recovery"
+      },
+      {
+        "ms": 17035,
+        "scale": 0.8,
+        "reason": "heavy load"
+      }
+    ],
+    "final-30": [
+      {
+        "ms": 0,
+        "scale": 1
+      }
+    ],
+    "final-45": [
+      {
+        "ms": 0,
+        "scale": 1
+      }
+    ],
+    "final-75": [
+      {
+        "ms": 0,
+        "scale": 1
+      }
+    ],
+    "final-90": [
+      {
+        "ms": 0,
+        "scale": 1
+      },
+      {
+        "ms": 2007,
+        "scale": 0.9,
+        "reason": "sustained load"
+      },
+      {
+        "ms": 7049,
+        "scale": 0.8,
+        "reason": "sustained load"
+      },
+      {
+        "ms": 13083,
+        "scale": 0.85,
+        "reason": "recovery"
+      }
+    ],
+    "final-105": [
+      {
+        "ms": 0,
+        "scale": 1
+      },
+      {
+        "ms": 1007,
+        "scale": 0.8,
+        "reason": "heavy load"
+      },
+      {
+        "ms": 6035,
+        "scale": 0.75,
+        "reason": "sustained load"
+      },
+      {
+        "ms": 11063,
+        "scale": 0.8,
+        "reason": "recovery"
+      },
+      {
+        "ms": 16069,
+        "scale": 0.85,
+        "reason": "recovery"
+      }
+    ]
+  }
+}

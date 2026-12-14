@@ -166,13 +166,14 @@ export const weathers = [
   'After rain',
   'Dynamic',
 ]
-export const colors = ['#f43b20', '#dfed5b', '#ebeeed', '#4e91ee', '#23544c', '#252632', '#f1a233']
+export const colors = ['#bd161c', '#dfed5b', '#ebeeed', '#4e91ee', '#23544c', '#252632', '#f1a233']
 export const defaults = {
   seed: 8347291,
   biome: 0,
   bike: 0,
   paint: 0,
   stripe: true,
+  panniers: true,
   width: 8.2,
   bends: 1,
   hills: 1,
@@ -191,6 +192,8 @@ export const defaults = {
   traction: true,
   camera: 0,
   fov: 62,
+  speedFov: 10,
+  reducedMotion: false,
   distance: 1,
   height: 1,
   hud: 0,
@@ -208,6 +211,7 @@ export const defaults = {
   quality: 2,
   scale: 1,
   dynamic: true,
+  minScale: 75,
   film: true,
   blur: 0.37,
   shadow: 2,

@@ -1,3 +1,5 @@
+import { newRun } from './run-output.mjs'
+const outputDir = newRun('soak')
 import { chromium } from '@playwright/test'
 import { strict as assert } from 'node:assert'
 import fs from 'node:fs'
@@ -83,11 +85,13 @@ try {
   assert.equal(errors.length, 0)
   assert(samples.at(-1).peak > 0 && samples.at(-1).peak < 1)
 } finally {
-  const path = fjord
-    ? 'previews/soak-fjord.json'
-    : process.argv.includes('--stability')
-      ? 'previews/soak-alpine.json'
-      : 'previews/soak.json'
+  const path = process.argv.includes('--load')
+    ? outputDir + 'soak-load-v2.5.json'
+    : fjord
+      ? outputDir + 'soak-fjord-v2.5.json'
+      : process.argv.includes('--stability')
+        ? outputDir + 'soak-alpine-v2.5.json'
+        : outputDir + 'soak.json'
   fs.writeFileSync(path, JSON.stringify({ seconds, samples, errors }, null, 2))
   await browser.close()
 }

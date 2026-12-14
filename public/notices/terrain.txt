@@ -1,0 +1,8 @@
+AETHER | Terrain
+
+Europe terrain data produced using Copernicus data and information funded by the European Union - EU-DEM layers.
+Distributed by Mapzen via the AWS Open Data program.
+https://registry.opendata.aws/terrain-tiles/
+https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+
+AETHER mosaics, re-encodes and shades a 6 by 6 block of zoom 12 Terrarium elevation tiles in the Mont Blanc region. Distances, relief, vegetation, roads, drainage and lighting are modified for the ride. This is a fictional landscape.

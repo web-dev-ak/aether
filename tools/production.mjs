@@ -1,3 +1,5 @@
+import { newRun } from './run-output.mjs'
+const outputDir = newRun('production')
 import { preview } from 'vite'
 import { chromium } from '@playwright/test'
 import { strict as assert } from 'node:assert'
@@ -40,9 +42,21 @@ try {
     const click = async (id) => btn(id).click({ timeout: 4200 })
     const key = (k) => page.keyboard.press(k)
     const screenshot = async (name) =>
-      page.screenshot({ path: 'previews/' + name + '.jpg', quality: 90 })
+      page.screenshot({ path: outputDir + name + '.jpg', quality: 90, animations: 'disabled' })
     assert(await page.evaluate(() => !window.aether))
     if (touch) {
+      await btn('settings').tap()
+      await btn('tab1').tap()
+      const minimum = page.locator('[data-key="minScale"]')
+      await minimum.scrollIntoViewIfNeeded()
+      assert.equal(await minimum.inputValue(), '75')
+      assert(
+        await page
+          .locator('.panel')
+          .evaluate((panel) => panel.scrollWidth <= panel.clientWidth + 1),
+      )
+      await screenshot('touch-display')
+      await btn('back').tap()
       await btn('start').tap()
       assert(await btn('gas').isVisible())
       await page.locator('.touch [data-do="auto"]').tap()
@@ -64,6 +78,33 @@ try {
       assert(await btn('menu').isVisible())
       tested.push('touch auto-ride, landscape and portrait resize, Fjord Road, minimal HUD pause')
     } else {
+      await click('settings')
+      const motion = page.locator('input[data-key="reducedMotion"]')
+      const zoom = page.locator('input[data-key="speedFov"]')
+      assert.equal(await zoom.inputValue(), '10')
+      assert.equal(await motion.isChecked(), false)
+      await motion.check()
+      await zoom.press('Home')
+      const floor = page.locator('input[data-key="minScale"]')
+      const dynamic = page.locator('input[data-key="dynamic"]')
+      const limit = page.locator('input[data-key="limit"]')
+      await click('tab1')
+      assert.equal(await floor.inputValue(), '75')
+      await dynamic.uncheck()
+      assert(await floor.isDisabled())
+      await dynamic.check()
+      assert(await floor.isEnabled())
+      await screenshot('display')
+      await floor.press('ArrowRight')
+      await page.reload()
+      await page.locator('#loading').waitFor({ state: 'detached', timeout: 60000 })
+      await click('settings')
+      assert(await motion.isChecked())
+      assert.equal(await zoom.inputValue(), '0')
+      await click('tab1')
+      assert.equal(await floor.inputValue(), '80')
+      await click('back')
+      tested.push('Reduced camera motion and zero speed FOV boost persisted across reload')
       await click('keys')
       await click('bind0')
       await key('KeyI')
@@ -104,6 +145,28 @@ try {
       await key('Escape')
       await click('menu')
       assert(await btn('resume').isVisible())
+      await click('settings')
+      await click('tab1')
+      await floor.press('ArrowRight')
+      await limit.press('ArrowLeft')
+      await click('back')
+      await click('resume')
+      await page.waitForTimeout(700)
+      await click('quick')
+      await click('settings')
+      await click('tab1')
+      assert.equal(await floor.inputValue(), '85')
+      assert.equal(await limit.inputValue(), '45')
+      await limit.press('ArrowRight')
+      await floor.press('ArrowLeft')
+      await floor.press('ArrowLeft')
+      await click('back')
+      await click('back')
+      await key('Escape')
+      await click('menu')
+      tested.push(
+        'Adaptive scale floor, fixed-mode lock, reload and device display settings after resuming an older ride',
+      )
       await click('world')
       await click('fjord')
       assert.equal(await page.locator('select[data-key="biome"]').inputValue(), '11')
@@ -121,13 +184,16 @@ try {
       tested.push('Fjord Road preset, 270° profile in garage and new ride')
       tested.push('rebind, throttle, auto, HUD, quick camera, 2x PNG 2560x1440, save & exit')
     }
-    assert(await page.evaluate(() => window.motor), 'Audio worklet failed to run in the production site')
+    assert(
+      await page.evaluate(() => window.motor),
+      'Audio worklet failed to run in the production site',
+    )
     await page.close()
   }
 } finally {
   await browser.close()
   await srv.close()
-  fs.writeFileSync('previews/production-check.json', JSON.stringify({ tested, errors }, null, 2))
+  fs.writeFileSync(outputDir + 'production-check.json', JSON.stringify({ tested, errors }, null, 2))
 }
 console.log(tested, errors)
 assert.equal(errors.length, 0)

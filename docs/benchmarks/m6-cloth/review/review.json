@@ -1,0 +1,171 @@
+{
+  "assets": [
+    {
+      "id": "rider",
+      "bytes": 1881208,
+      "sha256": "6bdb221fdf301005e6340aeb2da4c486964b8c763e1d823e53902680af5c8f95"
+    }
+  ],
+  "stats": [
+    {
+      "name": "atlas-back",
+      "triangles": 79144,
+      "meshes": 35,
+      "grip": 5.551115123125783e-17,
+      "peg": 2.498001805406602e-16,
+      "width": 2000
+    },
+    {
+      "name": "atlas-reach",
+      "triangles": 79144,
+      "meshes": 35,
+      "grip": 6.206335383118183e-17,
+      "peg": 2.498001805406602e-16,
+      "width": 2000
+    },
+    {
+      "name": "atlas-helmet",
+      "triangles": 79144,
+      "meshes": 35,
+      "grip": 2.220446049250313e-16,
+      "peg": 2.498001805406602e-16,
+      "width": 2000
+    },
+    {
+      "name": "atlas-turn",
+      "triangles": 79144,
+      "meshes": 35,
+      "grip": 2.3714374201337736e-16,
+      "peg": 1.2719202621569003e-16,
+      "width": 2000
+    },
+    {
+      "name": "atlas-brake",
+      "triangles": 79144,
+      "meshes": 35,
+      "grip": 2.3551386880256624e-16,
+      "peg": 2.4196749845665633e-16,
+      "width": 2000
+    },
+    {
+      "name": "atlas-cockpit",
+      "triangles": 79144,
+      "meshes": 35,
+      "grip": 2.3055512673781017e-16,
+      "peg": 2.498001805406602e-16,
+      "width": 2000
+    },
+    {
+      "name": "atlas-full-left",
+      "triangles": 79144,
+      "meshes": 35,
+      "grip": 6.206335383118183e-17,
+      "peg": 1.594436429147036e-16,
+      "width": 2000
+    },
+    {
+      "name": "atlas-full-right",
+      "triangles": 79144,
+      "meshes": 35,
+      "grip": 2.482534153247273e-16,
+      "peg": 1.594436429147036e-16,
+      "width": 2000
+    },
+    {
+      "name": "atlas-rain-gear",
+      "triangles": 79144,
+      "meshes": 35,
+      "grip": 1.0007415106216802e-16,
+      "peg": 2.498001805406602e-16,
+      "width": 2000
+    },
+    {
+      "name": "atlas-rain-visor",
+      "triangles": 79144,
+      "meshes": 35,
+      "grip": 5.551115123125783e-17,
+      "peg": 2.498001805406602e-16,
+      "width": 2000
+    },
+    {
+      "name": "vortex-back",
+      "triangles": 79144,
+      "meshes": 35,
+      "grip": 1.2412670766236366e-16,
+      "peg": 2.3055512673781017e-16,
+      "width": 2000
+    },
+    {
+      "name": "vortex-reach",
+      "triangles": 79144,
+      "meshes": 35,
+      "grip": 1.2412670766236366e-16,
+      "peg": 2.3055512673781017e-16,
+      "width": 2000
+    },
+    {
+      "name": "vortex-helmet",
+      "triangles": 79144,
+      "meshes": 35,
+      "grip": 1.2412670766236366e-16,
+      "peg": 2.3055512673781017e-16,
+      "width": 2000
+    },
+    {
+      "name": "vortex-turn",
+      "triangles": 79144,
+      "meshes": 35,
+      "grip": 1.4946834900704541e-16,
+      "peg": 1.7772239894833365e-16,
+      "width": 2000
+    },
+    {
+      "name": "vortex-brake",
+      "triangles": 79144,
+      "meshes": 35,
+      "grip": 0,
+      "peg": 2.0770370905276122e-16,
+      "width": 2000
+    },
+    {
+      "name": "vortex-cockpit",
+      "triangles": 79144,
+      "meshes": 35,
+      "grip": 1.2412670766236366e-16,
+      "peg": 2.3055512673781017e-16,
+      "width": 2000
+    },
+    {
+      "name": "vortex-full-left",
+      "triangles": 79144,
+      "meshes": 35,
+      "grip": 2.1677797545656835e-16,
+      "peg": 1.6883057536160649e-16,
+      "width": 2000
+    },
+    {
+      "name": "vortex-full-right",
+      "triangles": 79144,
+      "meshes": 35,
+      "grip": 1.3597399555105182e-16,
+      "peg": 1.6883057536160649e-16,
+      "width": 2000
+    },
+    {
+      "name": "vortex-rain-gear",
+      "triangles": 79144,
+      "meshes": 35,
+      "grip": 1.2412670766236366e-16,
+      "peg": 2.3055512673781017e-16,
+      "width": 2000
+    },
+    {
+      "name": "vortex-rain-visor",
+      "triangles": 79144,
+      "meshes": 35,
+      "grip": 1.2412670766236366e-16,
+      "peg": 2.3055512673781017e-16,
+      "width": 2000
+    }
+  ]
+}

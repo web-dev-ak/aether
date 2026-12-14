@@ -32,6 +32,55 @@ test('GLBs keep axle centres, moving hierarchies, materials, and metre scale', a
     expect(damper.getWorldTranslation()[1]).toBeCloseTo(0.6828, 3)
     const materials = root.listMaterials().map((m) => m.getName())
     for (const mat of ['paint', 'rubber', 'led', 'metal', 'brake']) expect(materials).toContain(mat)
+    if (bike.id === 'nomad' || bike.id === 'vortex' || bike.id === 'atlas') {
+      const node = (name: string) => root.listNodes().find((n) => n.getName() === name)!
+      const throttle = node('throttle')
+      expect(throttle.getParentNode()).toBe(node('steer'))
+      expect(throttle.getWorldTranslation()).toEqual(
+        [0.269, bike.bar - 0.013, -0.356].map((x) => expect.closeTo(x, 4)),
+      )
+      for (const d of [-1, 1]) {
+        const pedal = node(d > 0 ? 'rearPedal' : 'shiftPedal')
+        expect(pedal.getWorldTranslation()).toEqual([d * 0.205, 0.356, 0.208])
+      }
+      const holder = node(bike.id === 'vortex' ? 'bodyShell' : 'steerShell')
+      expect(
+        holder
+          .getMesh()
+          ?.listPrimitives()
+          .some((p) => p.getMaterial()?.getName() === 'mirror'),
+      ).toBe(true)
+      expect(materials.includes('shield')).toBe(bike.id !== 'nomad')
+      if (bike.id === 'atlas') {
+        for (const sign of [-1, 1]) {
+          const luggage = node(sign < 0 ? 'leftCase' : 'rightCase')
+          expect(luggage.getWorldTranslation()).toEqual([sign * 0.25, 0.83, 0.732])
+          const bounds = getBounds(luggage)
+          expect(bounds.min[1]).toBeGreaterThan(0.55)
+          expect(Math.abs(bounds.max[0] - bounds.min[0])).toBeLessThan(0.26)
+          expect(Math.min(Math.abs(bounds.min[0]), Math.abs(bounds.max[0]))).toBeGreaterThan(0.22)
+        }
+        for (const wheel of ['front', 'rear']) {
+          const bounds = getBounds(node(wheel))
+          expect(Math.abs(bounds.min[1])).toBeLessThan(0.001)
+          expect(Math.abs(bounds.max[1] - 0.628)).toBeLessThan(0.001)
+        }
+      }
+      const primitives = root.listMeshes().flatMap((m) => m.listPrimitives())
+      for (const p of primitives) {
+        const slot = p.getMaterial()!.getName()
+        if (['shield', 'mirror', 'brake', 'led', 'amber'].includes(slot)) continue
+        const baked = p.getAttribute('COLOR_0')!
+        expect(baked.getCount()).toBe(p.getAttribute('POSITION')!.getCount())
+        expect(baked.getNormalized()).toBe(true)
+      }
+      expect(
+        primitives.reduce((total, p) => total + p.getIndices()!.getCount() / 3, 0),
+      ).toBeLessThan(110000)
+      expect(readFileSync('public/assets/' + bike.id + '.glb').byteLength).toBeLessThan(
+        2 * 1024 * 1024,
+      )
+    }
   }
 })
 
@@ -53,6 +102,22 @@ test('every declared asset matches its digest, and all standalone parts load at 
     const d = await io.read(path)
     const mount = d.getRoot().listScenes()[0].listChildren()[0]
     expect(mount.getExtras().mountMetres).toEqual(pivots[mount.getName()])
+    const joints =
+      mount.getName() === 'handlebars'
+        ? ['clutch', 'frontLever', 'throttle']
+        : mount.getName() === 'frame'
+          ? ['shiftPedal', 'rearPedal']
+          : []
+    if (joints.length) {
+      const bike = (await io.read('public/assets/vortex.glb')).getRoot()
+      for (const name of joints) {
+        const joint = mount.listChildren().find((n) => n.getName() === name)!
+        const at = joint.getTranslation().map((v, i) => v + pivots[mount.getName()][i])
+        const reference = bike.listNodes().find((n) => n.getName() === name)!
+        expect(at).toEqual(reference.getWorldTranslation().map((v) => expect.closeTo(v, 5)))
+        expect(joint.listChildren().some((n) => n.getMesh())).toBe(true)
+      }
+    }
     const bounds = getBounds(mount)
     expect([...bounds.min, ...bounds.max].every(Number.isFinite)).toBe(true)
     expect(readFileSync(entry.source, 'utf8')).toContain('units("mm")')
@@ -68,8 +133,18 @@ test('portable rider has usable skin weights, bind matrices and idle channels', 
     .registerDependencies({ 'meshopt.decoder': MeshoptDecoder })
   const root = (await io.read('public/assets/rider.glb')).getRoot()
   const skin = root.listSkins()[0]
-  expect(skin.listJoints()).toHaveLength(23)
-  expect(skin.getInverseBindMatrices()?.getCount()).toBe(23)
+  expect(skin.listJoints()).toHaveLength(31)
+  expect(skin.getInverseBindMatrices()?.getCount()).toBe(31)
+  for (const side of ['L', 'R'])
+    for (const finger of ['Index', 'Middle']) {
+      const knuckle = skin.listJoints().find((node) => node.getName() === finger + side)
+      expect(knuckle?.listChildren()[0].getName()).toBe(finger + side + 'Tip')
+    }
+  const suit = root.listMeshes().find((mesh) => mesh.getName() === 'suit')!
+  expect(suit.listPrimitives().length).toBeGreaterThan(6)
+  for (const p of suit.listPrimitives()) {
+    expect(p.getAttribute('TEXCOORD_0')?.getCount()).toEqual(p.getAttribute('POSITION')?.getCount())
+  }
   expect(root.listAnimations()[0].listChannels()).toHaveLength(5)
   const influenced = new Set<number>()
   let maxError = 0
@@ -77,6 +152,19 @@ test('portable rider has usable skin weights, bind matrices and idle channels', 
     if (!node.getMesh()) continue
     expect(node.getSkin()).toBe(skin)
     for (const p of node.getMesh()!.listPrimitives()) {
+      if (p.getMaterial()?.getName().startsWith('Sleeve')) {
+        // Include every repeated knuckle guard. Accidentally transforming a
+        // shared accessor twice can place a single guard outside the hand.
+        const pos = p.getAttribute('POSITION')!
+        const [x, y, z] = pos.getMin([]),
+          [X, Y, Z] = pos.getMax([])
+        expect(x).toBeGreaterThan(-0.31)
+        expect(X).toBeLessThan(0.31)
+        expect(y).toBeGreaterThan(0.83)
+        expect(Y).toBeLessThan(0.99)
+        expect(z).toBeGreaterThan(-0.44)
+        expect(Z).toBeLessThan(0)
+      }
       const w = p.getAttribute('WEIGHTS_0')!,
         ids = p.getAttribute('JOINTS_0')!
       for (let i = 0; i < w.getCount(); i++) {

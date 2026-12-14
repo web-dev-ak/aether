@@ -1,0 +1,112 @@
+{
+  "assets": [
+    {
+      "id": "vortex",
+      "bytes": 563756,
+      "sha256": "e83382bc68c5c12ef776efec07595564dca562e5ca19d7d0615ed79ca79f068d"
+    },
+    {
+      "id": "nomad",
+      "bytes": 546128,
+      "sha256": "320e7621f5146c62be1f7002fe9b3b04ebf5b90ee0f7d48ed8abc4614e107b28"
+    }
+  ],
+  "stats": [
+    {
+      "name": "vortex-profile",
+      "triangles": 65860,
+      "meshes": 89,
+      "grip": 7.850462293418876e-17,
+      "peg": 6.206335383118183e-17,
+      "width": 2000
+    },
+    {
+      "name": "vortex-front",
+      "triangles": 65860,
+      "meshes": 89,
+      "grip": 7.850462293418876e-17,
+      "peg": 6.206335383118183e-17,
+      "width": 2000
+    },
+    {
+      "name": "vortex-tail",
+      "triangles": 65860,
+      "meshes": 89,
+      "grip": 7.850462293418876e-17,
+      "peg": 6.206335383118183e-17,
+      "width": 2000
+    },
+    {
+      "name": "vortex-chase",
+      "triangles": 65860,
+      "meshes": 89,
+      "grip": 1.5700924586837752e-16,
+      "peg": 1.2412670766236366e-16,
+      "width": 2000
+    },
+    {
+      "name": "vortex-cockpit",
+      "triangles": 65860,
+      "meshes": 89,
+      "grip": 0,
+      "peg": 1.1443916996305594e-16,
+      "width": 2000
+    },
+    {
+      "name": "vortex-bars",
+      "triangles": 65860,
+      "meshes": 89,
+      "grip": 1.1102230246251565e-16,
+      "peg": 1.1443916996305594e-16,
+      "width": 2000
+    },
+    {
+      "name": "nomad-profile",
+      "triangles": 65380,
+      "meshes": 87,
+      "grip": 1.1102230246251565e-16,
+      "peg": 1.1443916996305594e-16,
+      "width": 2000
+    },
+    {
+      "name": "nomad-front",
+      "triangles": 65380,
+      "meshes": 87,
+      "grip": 1.1102230246251565e-16,
+      "peg": 1.1443916996305594e-16,
+      "width": 2000
+    },
+    {
+      "name": "nomad-tail",
+      "triangles": 65380,
+      "meshes": 87,
+      "grip": 1.1102230246251565e-16,
+      "peg": 1.1443916996305594e-16,
+      "width": 2000
+    },
+    {
+      "name": "nomad-chase",
+      "triangles": 65380,
+      "meshes": 87,
+      "grip": 2.220446049250313e-16,
+      "peg": 1.3597399555105182e-16,
+      "width": 2000
+    },
+    {
+      "name": "nomad-cockpit",
+      "triangles": 65380,
+      "meshes": 87,
+      "grip": 2.5438405243138006e-16,
+      "peg": 1.2719202621569003e-16,
+      "width": 2000
+    },
+    {
+      "name": "nomad-bars",
+      "triangles": 65380,
+      "meshes": 87,
+      "grip": 2.5438405243138006e-16,
+      "peg": 1.2719202621569003e-16,
+      "width": 2000
+    }
+  ]
+}

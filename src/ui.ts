@@ -143,6 +143,10 @@ export class Interface {
     if (this.fps.textContent !== value) this.fps.textContent = value
     this.frameTime.textContent = (1000 / rate).toFixed(1) + ' ms'
   }
+  updateMinimum() {
+    const minimum = ui.querySelector<HTMLInputElement>('input[data-key="minScale"]')
+    if (minimum) minimum.disabled = !this.c.dynamic
+  }
   mode: Mode = 'menu'
   tab = 0
   hideRider = false
@@ -154,8 +158,8 @@ export class Interface {
     public c: Settings,
     public view: View,
   ) {}
-  render(saved?: Snapshot) {
-    const { c, mode } = this
+  render(saved?: Snapshot, c = this.c) {
+    const { mode } = this
     ui.className = mode + (this.hidden ? ' hidden' : '')
     const tools = `<div class="tools">${circle('keys', 'Keyboard', 'Controls')}${circle('mute', c.mute ? 'VolumeX' : 'Volume2', c.mute ? 'Unmute' : 'Mute')}${circle('full', document.fullscreenElement ? 'Minimize' : 'Maximize', 'Toggle fullscreen')}</div>`
     const close = (name: string, caption = '') =>
@@ -175,7 +179,15 @@ export class Interface {
       )
     const check = (label: string, k: string, v = val(k)) =>
       row(label, k, '<input type="checkbox" ' + (v ? 'checked' : '') + '>')
-    const range = (label: string, k: string, min = 0, max = 1, step = 0.05, v = val(k), suffix = '') =>
+    const range = (
+      label: string,
+      k: string,
+      min = 0,
+      max = 1,
+      step = 0.05,
+      v = val(k),
+      suffix = '',
+    ) =>
       row(
         label,
         k,
@@ -203,7 +215,9 @@ export class Interface {
         saved ? 'Plus' : undefined,
         saved ? '' : 'primary',
       )
-      const resume = saved ? btn('resume', 'Continue' + icon('ArrowRight'), undefined, 'primary') : ''
+      const resume = saved
+        ? btn('resume', 'Continue' + icon('ArrowRight'), undefined, 'primary')
+        : ''
       ui.innerHTML = `<div class="shade"></div>
         <div class="place">${icon('MountainSnow')}<b id="place"></b><span id="weather"></span></div>
         ${tools}
@@ -231,7 +245,7 @@ export class Interface {
       ui.innerHTML = `<div class="rideHUD h${c.hud}">
    <div class="tools"><span id="weather"></span>${circle('quick', 'SlidersHorizontal', 'Quick settings')}${circle('pause', 'Pause', 'Pause')}</div>
    <button data-do="auto" id="auto"></button>
-   <aside><svg viewBox="0 0 175 104"><path id="route" stroke="white" stroke-width="4" fill="none" stroke-linecap="round"/><path d="m87 75-8 17 8-4 8 4z" fill="#d2fc75"/></svg>
+   <aside><svg viewBox="0 0 175 104"><path id="route" stroke="white" stroke-width="4" fill="none" stroke-linecap="round"/><path id="rider-pin" d="m87 75-8 17 8-4 8 4z" fill="#d2fc75"/></svg>
    <b id="place"></b><span id="distance"></span></aside>
    <div id="dial"><svg viewBox="0 0 220 182"><path d="M19 154A101 101 0 1 1 201 154" stroke="#ffffff44"/><path d="M19 154A101 101 0 1 1 201 154" id="rpm" pathLength="100"/><path d="M203 73A101 101 0 0 1 201 154" stroke="#f46448"/></svg><strong id="speed"></strong><small>${c.mph ? 'MPH' : 'KM/H'}</small><b id="gear"></b></div></div>
    <div class="touch">${btn('left', '', 'ChevronLeft')}${btn('right', '', 'ChevronRight')}${btn('auto', '', 'Navigation')}${btn('brake', 'Brake')}${btn('gas', 'Ride')}</div>`
@@ -241,6 +255,7 @@ export class Interface {
       html =
         close('Paused') +
         btn('back', 'Resume ride', 'Play', 'primary') +
+        btn('recover', 'Return to road', 'RotateCcw') +
         btn('world', 'Worlds', 'Globe2') +
         btn('garage', 'Garage', 'Warehouse') +
         btn('photo', 'Photo Mode', 'Camera') +
@@ -255,6 +270,7 @@ export class Interface {
    <div class="spec">${b.engine}<br>${b.hp} hp &nbsp; / &nbsp; ${b.mass} kg &nbsp; / &nbsp; ${b.torque} Nm</div><small>Factory paint</small>
    <div class="swatches">${colors.map((color, i) => `<button aria-label="${['Vermilion', 'Acid', 'Pearl', 'Azure', 'Pine', 'Graphite', 'Amber'][i]}" class="${c.paint === i ? 'chosen' : ''}" data-do="paint${i}" style="background:${color}"></button>`).join('')}</div>` +
         check('Contrast stripe', 'stripe') +
+        (b.id === 'atlas' ? check('Side panniers', 'panniers') : '') +
         select('Sound profile', 'voice', ['Bike engine', '900 twin · 270°']) +
         btn('rev', 'Preview engine', 'AudioLines', 'secondary') +
         btn('back', 'Select motorcycle', 'Check', 'primary')
@@ -309,12 +325,15 @@ export class Interface {
           auto +
           cam +
           range('Field of view', 'fov', 44, 86, 1) +
+          range('Speed FOV boost · °', 'speedFov', 0, 10, 1) +
+          check('Reduced camera motion', 'reducedMotion') +
           range('Camera distance', 'distance', 0.7, 1.7) +
           range('Camera height', 'height', 0.7, 1.6) +
           controls,
         quality +
           range('Resolution', 'scale', 0.5, 1.5, 0.05) +
           check('Adaptive resolution', 'dynamic') +
+          range('Minimum scale · %', 'minScale', 50, 100, 5) +
           check('Filmic lighting · High and up', 'film') +
           range('Motion blur', 'blur') +
           select('Shadows', 'shadow', ['Off', 'Soft', 'Detailed', 'Very high']) +
@@ -326,7 +345,10 @@ export class Interface {
           select('Sound profile', 'voice', ['Bike engine', '900 twin · 270°']) +
           ['engine', 'exhaust', 'wind', 'ambient', 'rain', 'music', 'ui']
             .map((k, i) =>
-              range(['Engine', 'Exhaust', 'Wind', 'Environment', 'Weather', 'Music', 'Interface'][i], k),
+              range(
+                ['Engine', 'Exhaust', 'Wind', 'Environment', 'Weather', 'Music', 'Interface'][i],
+                k,
+              ),
             )
             .join(''),
         '<small>FPS meter</small>' +
@@ -364,6 +386,7 @@ export class Interface {
         btn('hide', 'Hide interface · H', 'EyeOff', 'secondary') +
         btn('capture', 'Save PNG', 'Camera', 'primary')
     ui.innerHTML = `<div class="panel">${html}</div>`
+    this.updateMinimum()
   }
   hud(ride: Ride, atm: Atmosphere, place: string) {
     const m = ride.state,
@@ -372,13 +395,14 @@ export class Interface {
       const el = document.getElementById(id)
       if (el && el.textContent !== v) el.textContent = v
     }
-    put('place', place)
+    put('place', this.mode === 'ride' && ride.offRoad ? 'Off-road' : place)
     const weather = document.getElementById('weather')
     if (weather) {
       const key = condition(c, atm) + clock(c.time) + atm.temp
       if (weather.dataset.key !== key) {
         weather.dataset.key = key
-        weather.innerHTML = icon(condition(c, atm)) + clock(c.time) + ' <span>' + atm.temp + '°C</span>'
+        weather.innerHTML =
+          icon(condition(c, atm)) + clock(c.time) + ' <span>' + atm.temp + '°C</span>'
       }
     }
     if (this.mode !== 'ride') return
@@ -389,15 +413,23 @@ export class Interface {
       'auto',
       m.auto
         ? 'Auto-ride   ·   ' + unit(c.cruise, c.mph) + (c.mph ? ' mph' : ' km/h')
-        : 'F   ·   Auto-ride',
+        : ride.offRoad
+          ? 'F   ·   Rejoin road'
+          : 'F   ·   Auto-ride',
     )
     document.getElementById('auto')!.classList.toggle('enabled', m.auto)
     document.getElementById('rpm')!.style.strokeDasharray = (100 * m.rpm) / ride.bike.red + ' 100'
     const p = ride.road.at(m.s)
-    let path = 'M87 85'
+    const zoom = Math.min(0.52, 60 / Math.max(1, Math.abs(m.d)))
+    const x0 = 87 - zoom * m.d
+    document
+      .getElementById('rider-pin')!
+      .setAttribute('transform', 'rotate(' + (m.heading * 180) / Math.PI + ' 87 85)')
+    let path = 'M' + x0 + ' 85'
     for (let i = 1; i <= 32; i++) {
-      const x = ride.road.at(m.s + i * 6)
-      path += ' L' + (87 + ((x.x - p.x) * p.nx - i * 6 * p.nz) * 0.52).toFixed(1) + ' ' + (85 - i * 2.5)
+      const x = ride.road.lateral(m.s + i * 6)
+      path +=
+        ' L' + (x0 + ((x - p.x) * p.nx - i * 6 * p.nz) * zoom).toFixed(1) + ' ' + (85 - i * 2.5)
     }
     document.getElementById('route')!.setAttribute('d', path)
   }

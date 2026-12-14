@@ -3,8 +3,35 @@ import * as T from 'three'
 import { defaults } from '../src/config'
 import { Ride, step } from '../src/physics'
 import { Road, originAt } from '../src/road'
-import { Presentation, nextScale } from '../src/presentation'
+import { Presentation, frameDue } from '../src/presentation'
 import { View, type Machine } from '../src/machine'
+
+it('does not pay for a missed 60 fps slot with a single 144 Hz catch-up frame', () => {
+  const period = 1000 / 60
+  expect(frameDue(1034.7, 1027.8, 1033.33, period)).toBe(false)
+  expect(frameDue(1041.7, 1027.8, 1033.33, period)).toBe(true)
+  expect(frameDue(1041.7, 0, 2000, period)).toBe(true)
+  expect(frameDue(1015.9, 1000, 1016.67, period)).toBe(true)
+})
+
+it('maintains the requested cap on steady displays with divisible and fractional refresh ratios', () => {
+  for (const hz of [60, 75, 90, 105, 120, 144, 165, 240]) {
+    for (const cap of [30, 45, 60, 75, 90, 105, 120]) {
+      const period = 1000 / cap
+      let previous = 0,
+        due = 0,
+        count = 0
+      for (let i = 0; i < hz * 10; i++) {
+        const now = 1000 + i * (1000 / hz)
+        if (!frameDue(now, previous, due, period)) continue
+        due = previous && now - due < period ? due + period : now + period
+        previous = now
+        count++
+      }
+      expect(Math.abs(count - Math.min(cap, hz) * 10), hz + ' Hz at ' + cap).toBeLessThanOrEqual(1)
+    }
+  }
+})
 
 it('draws between physics states and preserves the authoritative wheel and position at a rebase', () => {
   const ride = new Ride(new Road({ ...defaults }))
@@ -21,6 +48,19 @@ it('draws between physics states and preserves the authoritative wheel and posit
   expect(m.angle).toBe(0.1)
   frames.reset()
   expect(frames.sample(0)).toBe(ride)
+})
+
+it('interpolates through the short heading arc without rotating the view through zero', () => {
+  const ride = new Ride(new Road({ ...defaults }))
+  const view = new Presentation(ride)
+  ride.state.heading = Math.PI - 0.04
+  view.beforeStep()
+  ride.state.heading = -Math.PI + 0.04
+  ride.state.slipF = 0.22
+  const sample = view.sample(step / 2).state
+  expect(sample.heading).toBeCloseTo(Math.PI, 8)
+  expect(sample.slipF).toBeCloseTo(0.11, 8)
+  expect(ride.state.heading).toBeLessThan(0)
 })
 
 it('keeps the motorcycle centered during uneven frame delivery and chunk crossings', () => {
@@ -51,12 +91,6 @@ it('keeps the motorcycle centered during uneven frame delivery and chunk crossin
   } finally {
     Object.assign(globalThis, { innerWidth: old[0], innerHeight: old[1] })
   }
-})
-it('responds to a sustained frame deficit and avoids rapid resolution changes', () => {
-  expect(nextScale(1, 34, 60, 0)).toBeLessThan(0.8)
-  expect(nextScale(0.7, 59.8, 60, 2)).toBe(0.7)
-  expect(nextScale(0.7, 60, 60, 5)).toBeGreaterThan(0.7)
-  expect(nextScale(0.6, 21, 60, 0)).toBe(0.6)
 })
 it('filters sudden rider look input and keeps camera motion stable across render rates', () => {
   const ride = new Ride(new Road({ ...defaults, camera: 2, bends: 0, hills: 0 }))

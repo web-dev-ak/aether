@@ -1,0 +1,277 @@
+{
+  "suites": 13,
+  "total": 51,
+  "passed": 51,
+  "failed": 0,
+  "files": [
+    {
+      "file": "tests/controls.test.ts",
+      "results": [
+        [
+          "consumes press and release at separate simulation ticks inside the same late callback",
+          "passed"
+        ],
+        [
+          "handles simultaneous devices, cancellation, pad edges and blur",
+          "passed"
+        ],
+        [
+          "holds the same throttle history, shift tick and path across display schedules",
+          "passed"
+        ]
+      ]
+    },
+    {
+      "file": "tests/dynamics.test.ts",
+      "results": [
+        [
+          "braking from 100 km/h transfers weight, ABS resists locking and rain lengthens stops",
+          "passed"
+        ],
+        [
+          "independent axle velocities, controlled slip, no accumulating roll at rest",
+          "passed"
+        ],
+        [
+          "initial countersteer precedes roll and positive steering on all bikes",
+          "passed"
+        ],
+        [
+          "same braking manoeuvre at 60 Hz and 120 Hz",
+          "passed"
+        ],
+        [
+          "all motorcycles on dry and wet pavement, snow and wet gravel at 120 Hz",
+          "passed"
+        ]
+      ]
+    },
+    {
+      "file": "tests/engine.test.ts",
+      "results": [
+        [
+          "retains a shift after a newer sample clears the timer and triggers once per accepted event",
+          "passed"
+        ],
+        [
+          "produces the same samples across audio block boundaries independently of video frames",
+          "passed"
+        ],
+        [
+          "renders every firing pattern at idle, shift cut and redline with finite bounded levels",
+          "passed"
+        ],
+        [
+          "responds to engine load at the same RPM",
+          "passed"
+        ]
+      ]
+    },
+    {
+      "file": "tests/landscape.test.ts",
+      "results": [
+        [
+          "a survey point stays in world space across positive and negative origin changes",
+          "passed"
+        ],
+        [
+          "the first inlet separates the navigable meadow from the wooded islands",
+          "passed"
+        ],
+        [
+          "off-road springs respond independently and return to static sag",
+          "passed"
+        ],
+        [
+          "chase camera isolates vertical kicks on the meadow while keeping the axle path",
+          "passed"
+        ],
+        [
+          "close firs stay on the same tree bases when a section changes origin",
+          "passed"
+        ]
+      ]
+    },
+    {
+      "file": "tests/models.test.ts",
+      "results": [
+        [
+          "GLBs keep axle centres, moving hierarchies, materials, and metre scale",
+          "passed"
+        ],
+        [
+          "every declared asset matches its digest, and all standalone parts load at their mount",
+          "passed"
+        ],
+        [
+          "portable rider has usable skin weights, bind matrices and idle channels",
+          "passed"
+        ]
+      ]
+    },
+    {
+      "file": "tests/offroad.test.ts",
+      "results": [
+        [
+          "both shoulders are open with default assist, manual countersteering rejoins the road",
+          "passed"
+        ],
+        [
+          "sparse terrain samples match rendered triangles across quality, seed, origin and hemisphere",
+          "passed"
+        ],
+        [
+          "lateral travel stays continuous at the outer grid and on tight bends",
+          "passed"
+        ],
+        [
+          "rails and tunnel walls stop crossings on either face, without trapping riders outside",
+          "passed"
+        ],
+        [
+          "a tree trunk deflects the bike outside the road after a world rebase",
+          "passed"
+        ],
+        [
+          "water and manual recovery keep the station and odometer and clear wheel speeds",
+          "passed"
+        ]
+      ]
+    },
+    {
+      "file": "tests/origin-camera.test.ts",
+      "results": [
+        [
+          "projects the same road and vehicle landmarks across 20 boundaries in all five views",
+          "passed"
+        ],
+        [
+          "keeps speed zoom independent of motion reduction and preserves the physical pose",
+          "passed"
+        ],
+        [
+          "can enter chase view directly without an orbit from the menu",
+          "passed"
+        ]
+      ]
+    },
+    {
+      "file": "tests/presentation.test.ts",
+      "results": [
+        [
+          "does not pay for a missed 60 fps slot with a single 144 Hz catch-up frame",
+          "passed"
+        ],
+        [
+          "maintains the requested cap on steady displays with divisible and fractional refresh ratios",
+          "passed"
+        ],
+        [
+          "draws between physics states and preserves the authoritative wheel and position at a rebase",
+          "passed"
+        ],
+        [
+          "interpolates through the short heading arc without rotating the view through zero",
+          "passed"
+        ],
+        [
+          "keeps the motorcycle centered during uneven frame delivery and chunk crossings",
+          "passed"
+        ],
+        [
+          "responds to a sustained frame deficit and avoids rapid resolution changes",
+          "passed"
+        ],
+        [
+          "filters sudden rider look input and keeps camera motion stable across render rates",
+          "passed"
+        ]
+      ]
+    },
+    {
+      "file": "tests/reflection.test.ts",
+      "results": [
+        [
+          "only the primary draw samples water visibility and an unanswered query never blocks it",
+          "passed"
+        ],
+        [
+          "water refreshes remain bounded on busy frames and cuts invalidate old samples",
+          "passed"
+        ]
+      ]
+    },
+    {
+      "file": "tests/replay.test.ts",
+      "results": [
+        [
+          "recorded turnout, brake and shift replay at identical ticks under six frame schedules",
+          "passed"
+        ]
+      ]
+    },
+    {
+      "file": "tests/ride.test.ts",
+      "results": [
+        [
+          "1,000 km sustained across four worlds with weather and origin changes",
+          "passed"
+        ],
+        [
+          "manual inputs override and brake, no lean snap",
+          "passed"
+        ],
+        [
+          "braking plan anticipates curves, wet corner speeds reduce",
+          "passed"
+        ],
+        [
+          "rebasing preserves relative position at million-metre mark",
+          "passed"
+        ]
+      ]
+    },
+    {
+      "file": "tests/streaming.test.ts",
+      "results": [
+        [
+          "ground and collision ring precede grass and remain ready across forward and reverse crossings",
+          "passed"
+        ],
+        [
+          "stale replies cannot attach grass or contacts to a new route",
+          "passed"
+        ],
+        [
+          "a replacement stays detached until ground, contacts, grass and the new origin can switch together",
+          "passed"
+        ],
+        [
+          "a second route edit keeps the visible ride but discards the unfinished replacement",
+          "passed"
+        ],
+        [
+          "the resident ring covers 100 and 250 ms without replies at 55 m/s in either direction",
+          "passed"
+        ]
+      ]
+    },
+    {
+      "file": "tests/terrain.test.ts",
+      "results": [
+        [
+          "shared border positions and terrain normals survive rebasing",
+          "passed"
+        ],
+        [
+          "repeatable terrain and vegetation at negative and large stations",
+          "passed"
+        ],
+        [
+          "fjord water stays below the ride and the tunnel hillside ends before open water",
+          "passed"
+        ]
+      ]
+    }
+  ]
+}

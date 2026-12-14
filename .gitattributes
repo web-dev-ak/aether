@@ -1,2 +1,13 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+# Keep source and measurement file hashes stable across checkouts.
+* text=auto eol=lf
+
+# Runtime assets, reference images and compressed benchmark traces
+*.glb binary
+*.hdr binary
+*.webp binary
+*.jpg binary
+*.png binary
+*.mp4 binary
+*.webm binary
+*.wav binary
+*.gz binary

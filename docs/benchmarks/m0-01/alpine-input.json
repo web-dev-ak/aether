@@ -1,0 +1,74 @@
+[
+  {
+    "tick": 0,
+    "turn": 0,
+    "gas": 0,
+    "brake": 0,
+    "rear": 0,
+    "auto": false,
+    "weather": 0
+  },
+  {
+    "tick": 9,
+    "turn": -1,
+    "gas": 1,
+    "brake": 0,
+    "rear": 0,
+    "auto": false,
+    "weather": 0
+  },
+  {
+    "tick": 231,
+    "turn": 1,
+    "gas": 0,
+    "brake": 0,
+    "rear": 0,
+    "auto": false,
+    "weather": 0
+  },
+  {
+    "tick": 535,
+    "turn": 0,
+    "gas": 1,
+    "brake": 0,
+    "rear": 0,
+    "auto": false,
+    "weather": 0
+  },
+  {
+    "tick": 807,
+    "turn": 0,
+    "gas": 0,
+    "brake": 0,
+    "rear": 0,
+    "auto": true,
+    "weather": 0
+  },
+  {
+    "tick": 1535,
+    "turn": 0,
+    "gas": 0,
+    "brake": 1,
+    "rear": 0,
+    "auto": true,
+    "weather": 0
+  },
+  {
+    "tick": 1536,
+    "turn": 0,
+    "gas": 0,
+    "brake": 1,
+    "rear": 0,
+    "auto": false,
+    "weather": 0
+  },
+  {
+    "tick": 1641,
+    "turn": 0,
+    "gas": 0,
+    "brake": 0,
+    "rear": 0,
+    "auto": true,
+    "weather": 0
+  }
+]

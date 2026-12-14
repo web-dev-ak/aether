@@ -1,3 +1,5 @@
+import { newRun } from './run-output.mjs'
+const outputDir = newRun('motion')
 // Record the real game canvas and the in-game audio bus using the browser.
 // Runs in a temporary Playwright profile and leaves player saves alone.
 import { chromium } from '@playwright/test'
@@ -79,7 +81,7 @@ try {
   await page.keyboard.down('s')
   const file = await download
   await page.keyboard.up('s')
-  await file.saveAs('previews/AETHER-ride.webm')
+  await file.saveAs(outputDir + 'AETHER-ride.webm')
   const data = await page.evaluate(() => ({
     ...window.telemetry,
     finalSpeed: window.aether.ride.state.v,

@@ -1,0 +1,41 @@
+[
+  {
+    "width": 1440,
+    "height": 900,
+    "href": "#task-M6-1",
+    "broken": [],
+    "total": 71,
+    "done": 13,
+    "active": 2,
+    "blocked": 0,
+    "studies": 8,
+    "missing": 0,
+    "pageWidth": 1440
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "href": "#task-M6-1",
+    "broken": [],
+    "total": 71,
+    "done": 13,
+    "active": 2,
+    "blocked": 0,
+    "studies": 8,
+    "missing": 0,
+    "pageWidth": 390
+  },
+  {
+    "width": 820,
+    "height": 940,
+    "href": "#task-M6-1",
+    "broken": [],
+    "total": 71,
+    "done": 13,
+    "active": 2,
+    "blocked": 0,
+    "studies": 8,
+    "missing": 0,
+    "pageWidth": 820
+  }
+]

@@ -62,15 +62,16 @@ export class Spray {
     const { state: m, c } = ride,
       u = this.uniforms
     const [front, rear] = geometry[c.bike]
+    const dirt = ride.dirt
     const wet = atm.wet * (1 - atm.snow)
-    u.strength.value = clamp((m.v - 4) / 19) * Math.max(wet, c.surface * 0.73, atm.snow * 0.47)
+    u.strength.value = clamp((m.v - 4) / 19) * Math.max(wet, dirt * 0.73, atm.snow * 0.47)
     this.particles.visible = !park && u.strength.value > 0.028 && !tunnel(m.s)
     if (!this.particles.visible) return
     u.phase.value = m.clock
     u.speed.value = m.v
     u.slip.value = clamp(Math.abs(m.slipR) * 2)
     u.axles.value.set(front, rear)
-    u.dust.value = c.surface * (1 - wet) * (1 - atm.snow)
+    u.dust.value = dirt * (1 - wet) * (1 - atm.snow)
     u.light.value = 0.08 + atm.u.daylight.value * 0.77
   }
 }

@@ -1,7 +1,16 @@
+import { newRun } from './run-output.mjs'
+const outputDir = newRun('stability')
 // Repeatable moving-camera check in a fresh Edge profile at the recorded viewport.
 import { chromium } from '@playwright/test'
 import { strict as assert } from 'node:assert'
 import fs from 'node:fs'
+import { preview } from 'vite'
+const server = process.argv.includes('--preview')
+  ? await preview({
+      build: { outDir: '.source/bench-build' },
+      preview: { host: '127.0.0.1', port: 0 },
+    })
+  : null
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'msedge' })
 const page = await browser.newPage({ viewport: { width: 1920, height: 911 } })
 const errors = []
@@ -36,7 +45,7 @@ try {
       ),
     { dynamic, high },
   )
-  await page.goto('http://127.0.0.1:5180/')
+  await page.goto(server?.resolvedUrls.local[0] ?? 'http://127.0.0.1:5180/')
   await page.locator('#loading').waitFor({ state: 'detached', timeout: 40000 })
   await page.locator('[data-do=start]').click()
   await page.keyboard.press('f')
@@ -93,9 +102,12 @@ try {
       lastZ,
     }
   })
-  await page.screenshot({ path: 'previews/side-v2.2-' + label + '.jpg', quality: 88 })
+  await page.screenshot({ path: outputDir + 'side-v2.5-' + label + '.jpg', quality: 88 })
   console.log(label, result, errors)
-  fs.writeFileSync('previews/stability-v2.2-' + label + '.json', JSON.stringify({ result, errors }, null, 2))
+  fs.writeFileSync(
+    outputDir + 'stability-v2.5-' + label + '.json',
+    JSON.stringify({ result, errors }, null, 2),
+  )
   assert.equal(errors.length, 0)
   if (!before) {
     assert(result.samples > 10 && result.s > 170)
@@ -104,4 +116,5 @@ try {
   }
 } finally {
   await browser.close()
+  await server?.close()
 }

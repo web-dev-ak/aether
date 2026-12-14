@@ -14,6 +14,8 @@ const materials = fs.existsSync('.source/materials.json')
   : JSON.parse(fs.readFileSync('public/asset-manifest.json')).filter(
       (a) =>
         a.source.startsWith('https://polyhaven.com/') &&
+        !a.source.includes('fir_tree_01') &&
+        !a.source.includes('cliff_side') &&
         !a.source.includes('island_tree') &&
         !a.source.includes('grass_medium') &&
         !a.source.includes('quarry_wall_02') &&
@@ -21,6 +23,20 @@ const materials = fs.existsSync('.source/materials.json')
         !a.source.includes('alps_field'),
     )
 const items = [
+  ...['gneiss', 'gneiss-nor'].map((id) =>
+    open(
+      id + '.webp',
+      'James Ray Cock, Jenelle van Heerden, Dario Barresi',
+      'https://polyhaven.com/a/cliff_side',
+    ),
+  ),
+  open(
+    'massif.webp',
+    'Mapzen / European Union, Copernicus EU-DEM',
+    'https://registry.opendata.aws/terrain-tiles/',
+    'Copernicus EU-DEM, adapted height and occlusion',
+    'notices/terrain.txt',
+  ),
   ...materials.sort((a, b) => a.file.localeCompare(b.file)),
   open(
     'rider.glb',
@@ -33,6 +49,7 @@ const items = [
   ...['Diffuse', 'nor_gl'].map((suffix) =>
     open('quarry-' + suffix + '.webp', 'Dimitrios Savva', 'https://polyhaven.com/a/quarry_wall_02'),
   ),
+  open('fir.webp', 'Rob Tuytel, Rico Cilliers', 'https://polyhaven.com/a/fir_tree_01'),
   open('spruce.webp', 'rubberduck', 'https://opengameart.org/content/high-res-tree-textures'),
   add('grass_medium_01', 'grass_medium_01'),
   add('island_tree_01', 'island_tree_01'),

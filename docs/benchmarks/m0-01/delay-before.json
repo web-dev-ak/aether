@@ -1,0 +1,28 @@
+{
+  "results": [
+    {
+      "delay": 100,
+      "heldMs": 101.70000000298023,
+      "skipped": 8,
+      "hiddenDistance": 1.6312854071952216,
+      "hiddenTicks": 16,
+      "resumeDistance": 1.943794852346109,
+      "speed": 12.026192424756616,
+      "collisions": 0,
+      "auto": true
+    },
+    {
+      "delay": 250,
+      "heldMs": 257.8999999985099,
+      "skipped": 16,
+      "hiddenDistance": 4.191114091595054,
+      "hiddenTicks": 32,
+      "resumeDistance": 4.461872721295112,
+      "speed": 15.23820964354075,
+      "collisions": 0,
+      "auto": true
+    }
+  ],
+  "errors": [],
+  "build": "184b05289bda50742043fb7639f6e7c62706ef4e9e364579cbf21d17347ec4dd"
+}

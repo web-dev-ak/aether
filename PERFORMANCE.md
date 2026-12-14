@@ -1,5 +1,56 @@
 # Performance and validation
 
+## M1.6 and M6.2 · Camera framing and detailed bikes · 14 December 2026
+
+The [six motion runs](docs/benchmarks/m1-06/README.md) compare the submission camera to an absolute control through the 256 m shift. The revised close view kept the estimated rear tire contact in frame for all 1,635 samples. The [Vortex and Nomad report](docs/benchmarks/m6-02/README.md#frame-pacing) includes the model cost and the startup comparison. Both 1080p rides held about 60 FPS after warm-up. The 20.9 ms p95 misses the 18 ms target. The loading screen now primes the mirror shader. Alpine still reached 41.7 ms at startup.
+
+The [Atlas 1250 comparison](docs/benchmarks/m6-atlas/README.md#frame-pacing) covers chase and cockpit at 1080p. Both averaged 60 FPS after warm-up with the same 20.9 ms p95 interval as before. Main GPU p95 increased by 1.19 ms in chase and 0.85 ms in the cockpit.
+
+Run `npm run check:bikes` to regenerate the paired angles and motion traces, then `node tools/benchmark.mjs alpine-fixed fjord-fixed` to time the two routes. Run `npm run verify:phase` to check the archived evidence.
+
+## M1.5 · Adaptive resolution · 14 December 2026
+
+The [frame-cap comparison](docs/benchmarks/m1-05/scale.svg) covers paired fixed and adaptive 1080p rides at all seven frame limits. In the 60 FPS adaptive run, scale stayed at 100% and the steady p95 interval was 20.9 ms. At the 120 FPS cap the game averaged 115.46 FPS after warm-up and reached the new 75% floor. Reduced effects can simplify foliage, shadows and post-processing. See [the full report](docs/benchmarks/m1-05/README.md) for all limits, timing spikes and the open 60 Hz check.
+
+Run `npm run check:adaptive` to replay the recorded inputs. Use Settings → Display → Minimum scale to set the lower bound relative to the adaptive base. Earlier reports describe the previous 48% emergency floor.
+
+## M1.4 · Camera and shadow continuity · 14 December 2026
+
+The [motion plot](docs/benchmarks/m1-04/motion.svg) compares a continuous world with the submitted scene over 20 consecutive changes of origin. The front axle, rear axle, tank and horizon aligned within 0.001 px on the straight and winding 1080p runs. The forest shadow map now keeps a fixed sampling grid. The first terrain edit took 43.1 and 47.0 ms at the longest draw interval after the panel change, down from 114.3 and 96.8 ms.
+
+Run `npm run check:crossings` for two fresh rides and the side-view test. The [report and raw traces](docs/benchmarks/m1-04/README.md) separate projection error, frame timing and the live terrain edit. The final Alpine ride included a 62.5 ms launch interval and a cluster of late frames near the end. M1 pacing remains open.
+
+## M1 terrain continuity and camera controls · 14 December 2026
+
+The [terrain handoff and timing report](docs/benchmarks/m1-02/README.md) covers two rounds of delay injection, nine ride traces and the production checks. A live settings edit now keeps the previous road available until the replacement is ready. A cold relocation still holds the simulation. Fixed 1080p frame pacing remains below the target on Alpine.
+
+## M0 baseline and first M1 fixes · 14 December 2026
+
+See the [timing study, raw reports and reproduction steps](docs/benchmarks/m0-01/README.md). In four 24-second benchmark repeats, the limiter removed the sub-10 ms intervals found in the controls. Fixed Alpine p95 stayed at 27.8 ms. The first safety fallback prevented hidden movement while the image was held. The [phase tracker](PROGRESS.md) lists outstanding work.
+
+## v2.5 landscape checks · 14 December 2026
+
+The [Alpine Pass run](previews/soak-alpine-v2.5.json) used a fresh headless Edge profile, a 1920 × 1080 viewport, High quality, adaptive rendering, auto-ride and the audio worklet. Rain started at 20 seconds and began clearing at 35 seconds. The requestAnimationFrame probe counted rendered intervals, including startup, and collected 5-second windows.
+
+| Measurement | Result |
+|---|---|
+| Render rate | 2,686 intervals over 45.106 seconds, 59.55 FPS |
+| Render sizes at sampling times | 1152 × 648 at five seconds, rising to 1843 × 1036 at 45 seconds |
+| 95th-percentile frame time per window | 20.9 to 27.8 ms |
+| Longest interval | 92.5 ms in the first five seconds, 41.7 ms in subsequent windows |
+| Distance and streaming | 1.02 km, three changes of local origin, at most nine resident sections |
+| Browser errors and collisions | 0 |
+
+In the [separate side-view test](previews/stability-v2.5-high.json) a fixed side camera followed the vehicle over a 256-unit origin change on flat, straight pavement. Across 391 samples the projected horizontal position varied by less than 0.001 pixel. The test uses a 1920 × 911 viewport and reduced detail. The rendered size increased from 1152 × 546 to 1228 × 583. Movement through tight bends, rider view and off-road movement have different camera behaviour.
+
+A separate trial during high GPU contention fell to 10–14 FPS. System counters showed a 3D engine near 91% usage even with the test browser closed. In the [repeat with the final adaptive settings](previews/soak-load-v2.5.json), a 20-second run averaged 59.21 FPS. The graphics load from other applications was uncontrolled. These observations do not isolate the benefit of any one optimization. The 19.6-second vehicle recording was made at 1280 × 768 before the final adaptive changes.
+
+[Production checks](previews/production-check.json) exercise keyboard input, controls, auto-ride, resize, the audio worklet, a 2560 × 1440 photo and touch emulation. [Off-road checks](previews/offroad.json) cover saving and resuming in a meadow, manual re-entry, and recovery on both desktop and touch. The landscape preview suite asserts that the previous panoramas make no network requests and checks the WebGL error state on each view. This includes a cold start on Low with shadows off.
+
+Run `npm run test:highlands`, `node tools/stability.mjs --high` and `node tools/soak.mjs 45 --stability` with the development server on port 5180. Run `npm run build` before `npm run test:production`. Results are specific to this machine and browser. Physical phones and multi-hour sessions have not been measured.
+
+## Earlier measurements
+
 Measured on 13 December 2026. The test browser was headless Microsoft Edge using ANGLE, Direct3D 11 and AMD Radeon(TM) Graphics. Timings describe this machine and these samples. They do not guarantee the same frame rate on another GPU.
 
 ## v2.2 ride checks
@@ -116,4 +167,4 @@ The other tests check seeded repetition, manual override, stopping, braking plan
 
 ## Delivery budget
 
-The 32 files at the top of `public/assets/` total 19,124,560 bytes. The helmet, armour and cuffs are included in the rider GLB and their standalone files are skipped at runtime. The 15 separate mechanical parts add 420,252 bytes to deployment. The six bike GLBs are about 525–569 KiB each with 62,954–65,874 triangles. One instanced chain link and a 50,439-triangle skinned rider are shared between bikes. The production JavaScript bundle weighs approximately 5.09 MB before gzip and 1.88 MB gzipped. Splitting engine dependencies and preloading only the selected bike and primary sky could improve startup time.
+In v2.5 the 36 files at the top of `public/assets/` total 24,399,832 bytes, including the two unused legacy panoramas. The helmet, armour and cuffs are included in the rider GLB and their standalone files are skipped at runtime. The 15 separate mechanical parts add 420,252 bytes to deployment. The six bike GLBs are about 525–569 KiB each with 62,954–65,874 triangles. One instanced chain link and a 50,439-triangle skinned rider are shared between bikes. The production JavaScript bundle weighs approximately 5.12 MB before gzip and 1.89 MB gzipped. Splitting engine dependencies and preloading only the selected bike and primary sky could improve startup time.

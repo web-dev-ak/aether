@@ -1,0 +1,9 @@
+{
+  "tested": [
+    "Reduced camera motion and zero speed FOV boost persisted across reload",
+    "Fjord Road preset, 270° profile in garage and new ride",
+    "rebind, throttle, auto, HUD, quick camera, 2x PNG 2560x1440, save & exit",
+    "touch auto-ride, landscape and portrait resize, Fjord Road, minimal HUD pause"
+  ],
+  "errors": []
+}

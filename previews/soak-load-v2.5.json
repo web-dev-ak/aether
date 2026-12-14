@@ -1,0 +1,106 @@
+{
+  "seconds": 20,
+  "samples": [
+    {
+      "s": 39.08652139255933,
+      "km": 0.04910829492057294,
+      "auto": true,
+      "collisions": 0,
+      "peak": 0.5768002271652222,
+      "chunks": 9,
+      "queue": 0,
+      "worker": 78.10000000149012,
+      "origin": 0,
+      "frames": 287,
+      "mode": "worklet",
+      "drawCalls": 281,
+      "triangles": 566311,
+      "reduced": true,
+      "fps": 57.377049180344954,
+      "p95": 21,
+      "longest": 90.30000000000018,
+      "size": [
+        1152,
+        648
+      ],
+      "geometries": 147,
+      "textures": 31
+    },
+    {
+      "s": 130.2608273107977,
+      "km": 0.15906859798760772,
+      "auto": true,
+      "collisions": 0,
+      "peak": 0.5768002271652222,
+      "chunks": 9,
+      "queue": 0,
+      "worker": 78.10000000149012,
+      "origin": 0,
+      "frames": 297,
+      "mode": "worklet",
+      "drawCalls": 280,
+      "triangles": 556863,
+      "reduced": true,
+      "fps": 59.4820852776832,
+      "p95": 20.900000000001455,
+      "longest": 34.69999999999891,
+      "size": [
+        1152,
+        648
+      ],
+      "geometries": 147,
+      "textures": 31
+    },
+    {
+      "s": 241.26455080608844,
+      "km": 0.27423268427432534,
+      "auto": true,
+      "collisions": 0,
+      "peak": 0.5805380344390869,
+      "chunks": 9,
+      "queue": 0,
+      "worker": 78.10000000149012,
+      "origin": 0,
+      "frames": 302,
+      "mode": "worklet",
+      "drawCalls": 280,
+      "triangles": 562792,
+      "reduced": true,
+      "fps": 59.98252164932074,
+      "p95": 20.900000000001455,
+      "longest": 21,
+      "size": [
+        1305,
+        734
+      ],
+      "geometries": 147,
+      "textures": 31
+    },
+    {
+      "s": 405.15939562899587,
+      "km": 0.43829135952224163,
+      "auto": true,
+      "collisions": 0,
+      "peak": 0.6023500561714172,
+      "chunks": 9,
+      "queue": 0,
+      "worker": 83.20000000298023,
+      "origin": 256,
+      "frames": 300,
+      "mode": "worklet",
+      "drawCalls": 272,
+      "triangles": 566891,
+      "reduced": true,
+      "fps": 60.00120002400046,
+      "p95": 20.900000000001455,
+      "longest": 21,
+      "size": [
+        1382,
+        777
+      ],
+      "geometries": 146,
+      "textures": 31
+    }
+  ],
+  "errors": []
+}

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { clamp, random, tunnel } from './config'
 import { geometry, type Ride } from './physics'
-import { point } from './road'
+import { groundPoint, elevation, offset } from './ground'
 import type { Atmosphere } from './atmosphere'
 
 const capacity = 104,
@@ -75,6 +75,7 @@ export class Trail {
   private count = 0
   private head = 0
   private last = 0
+  private lastD = 0
   private oldTime = 0
   constructor(scene: T.Scene) {
     const indices: number[] = [],
@@ -105,25 +106,28 @@ export class Trail {
   update(ride: Ride, atm: Atmosphere, origin: number, height: number, park: boolean) {
     const m = ride.state
     this.ribbon.visible = this.cloud.visible = false
-    if (park || !ride.c.surface || tunnel(m.s)) {
+    if (park || ride.dirt < 0.2 || tunnel(m.s)) {
       this.reset()
       return
     }
-    if (Math.abs(m.s - this.last) > 8 || m.clock < this.oldTime) this.reset()
+    if (Math.hypot(m.s - this.last, m.d - this.lastD) > 8 || m.clock < this.oldTime) this.reset()
     this.oldTime = m.clock
-    if (!this.count || m.s - this.last > 0.32) {
-      const p = ride.road.at(m.s - geometry[ride.c.bike][1] / ride.road.at(m.s).k)
-      const q = point(p, m.d - Math.sin(m.heading) * geometry[ride.c.bike][1])
+    if (!this.count || Math.hypot(m.s - this.last, m.d - this.lastD) > 0.32) {
+      const rear = geometry[ride.c.bike][1]
+      const p = ride.road.at(m.s)
+      const patch = offset(p, m.d, -Math.cos(m.heading) * rear, -Math.sin(m.heading) * rear)
+      const q = groundPoint(ride.road.at(patch.s), patch.d)
       const at = this.contacts[this.head]
       at.x = q.x
-      at.y = q.y + 0.009
+      at.y = elevation(ride.road, patch.s, patch.d) + 0.009
       at.z = q.z
-      at.bank = p.bank
+      at.bank = ride.pose(p).bank
       at.yaw = p.yaw + m.heading
       at.time = m.clock
       this.head = (this.head + 1) % capacity
       this.count = Math.min(capacity, this.count + 1)
       this.last = m.s
+      this.lastD = m.d
     }
     if (this.count < 2) return
     this.ribbon.visible = true

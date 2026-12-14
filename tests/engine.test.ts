@@ -3,6 +3,22 @@ import { Engine, motors, idleInput } from '../src/engine'
 import { bikes } from '../src/config'
 const power = (s: Float32Array) => Math.sqrt(s.reduce((sum, x) => sum + x * x, 0) / s.length)
 const tone = { ...idleInput, rpm: 3280, voice: 6, load: 0.68, revs: 0.46 }
+it('retains a shift after a newer sample clears the timer and triggers once per accepted event', () => {
+  const render = (sequenced: boolean) => {
+    const engine = new Engine(48000)
+    const out = new Float32Array(128 * 120)
+    const block = new Float32Array(128)
+    for (let i = 0; i < 120; i++) {
+      const seq = +(i >= 20) + +(i >= 95)
+      const control = sequenced
+        ? { ...tone, shift: 0, shiftSequence: seq }
+        : { ...tone, shift: +(i === 20 || i === 95) }
+      engine.process(control, out.subarray(i * 128, (i + 1) * 128), block)
+    }
+    return out
+  }
+  expect(render(true)).toEqual(render(false))
+})
 it('produces the same samples across audio block boundaries independently of video frames', () => {
   const output = (size: number) => {
     const motor = new Engine(48000)

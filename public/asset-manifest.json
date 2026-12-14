@@ -1,5 +1,32 @@
 [
   {
+    "file": "assets/gneiss.webp",
+    "author": "James Ray Cock, Jenelle van Heerden, Dario Barresi",
+    "source": "https://polyhaven.com/a/cliff_side",
+    "license": "CC0-1.0",
+    "attribution": false,
+    "bytes": 310910,
+    "sha256": "d1bbf822469c32a132bc0cfe4fbd89651669dc212e07eb92a7d1f84b11c1f209"
+  },
+  {
+    "file": "assets/gneiss-nor.webp",
+    "author": "James Ray Cock, Jenelle van Heerden, Dario Barresi",
+    "source": "https://polyhaven.com/a/cliff_side",
+    "license": "CC0-1.0",
+    "attribution": false,
+    "bytes": 347378,
+    "sha256": "dd30276485ed0231f48fe86c4f13dcb47c67e41d25eb36c28e377a91fd732b1c"
+  },
+  {
+    "file": "assets/massif.webp",
+    "author": "Mapzen / European Union, Copernicus EU-DEM",
+    "source": "https://registry.opendata.aws/terrain-tiles/",
+    "license": "Copernicus EU-DEM, adapted height and occlusion",
+    "attribution": "notices/terrain.txt",
+    "bytes": 4394510,
+    "sha256": "8b95aac0e264c17372a571dc5f11deea1c5923d5ec5cbe6a9a2ca9d09b36fd31"
+  },
+  {
     "file": "assets/asphalt.webp",
     "source": "https://polyhaven.com/a/asphalt_02",
     "author": "Rob Tuytel",
@@ -77,8 +104,8 @@
     "source": "https://www.innerscene.com/tools/library/3d-parts/motorcyclist-in-sport-crouch-helmet-and-jacket-8e483cf6",
     "license": "CC0-1.0",
     "attribution": false,
-    "bytes": 1427040,
-    "sha256": "ec38e1124a2e611a3028a1935d4bfcfbdfa5ffc48375a7afbc953b068d2cc592"
+    "bytes": 1881208,
+    "sha256": "6bdb221fdf301005e6340aeb2da4c486964b8c763e1d823e53902680af5c8f95"
   },
   {
     "file": "assets/lago_disola.webp",
@@ -117,6 +144,15 @@
     "sha256": "ac873866cf25f1902c3bdbcd3d59c14184d3b1e6bc162493e105ccb13cb4bfcf"
   },
   {
+    "file": "assets/fir.webp",
+    "author": "Rob Tuytel, Rico Cilliers",
+    "source": "https://polyhaven.com/a/fir_tree_01",
+    "license": "CC0-1.0",
+    "attribution": false,
+    "bytes": 222474,
+    "sha256": "1a4da397745c229febb2f91a7113241e9efe205bbbd8a3ae91c519ccfd66807d"
+  },
+  {
     "file": "assets/spruce.webp",
     "author": "rubberduck",
     "source": "https://opengameart.org/content/high-res-tree-textures",
@@ -149,8 +185,8 @@
     "source": "models/armour.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 16752,
-    "sha256": "3ed529209ddba05794bf6ce3325e6a175df697a5b1aeac5dcdf00bdc7ebc2ba3"
+    "bytes": 16564,
+    "sha256": "e4b548c7fa62013beeb2f721093aae705f69a5a51f0b3ddb4e470594e20ed47f"
   },
   {
     "file": "assets/atlas.glb",
@@ -158,8 +194,8 @@
     "source": "models/atlas.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 582908,
-    "sha256": "2e70ad9074eb113851aa6cbeec8c0e934692595cb1ef276bbc9793816ece4b65"
+    "bytes": 1386316,
+    "sha256": "52fbec58ccf56f04c926285c45095d937684614ff89fbe65f6ce44ffcf488b3b"
   },
   {
     "file": "assets/bridge.glb",
@@ -230,8 +266,8 @@
     "source": "models/helmet.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 30008,
-    "sha256": "5a0307653f4e75e88afe0247b4f84ae8192d1ceb4c59d21cb62dcf5065b94919"
+    "bytes": 49428,
+    "sha256": "edf84d7fa3684fa8ae389c6bc7f3e3e5fdcf05539dd2b2b10882cf3cc7c1b613"
   },
   {
     "file": "assets/lamp.glb",
@@ -257,8 +293,8 @@
     "source": "models/nomad.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 546128,
-    "sha256": "320e7621f5146c62be1f7002fe9b3b04ebf5b90ee0f7d48ed8abc4614e107b28"
+    "bytes": 1113660,
+    "sha256": "69eb6f975f3953faf5d25f1c3e1425536bccb13927a2a2d35c093d2b95569479"
   },
   {
     "file": "assets/phantom.glb",
@@ -284,8 +320,8 @@
     "source": "models/vortex.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 563756,
-    "sha256": "e83382bc68c5c12ef776efec07595564dca562e5ca19d7d0615ed79ca79f068d"
+    "bytes": 1141352,
+    "sha256": "cffc94ba18b237cdf7c80580523ede9312799c5296ebe35744b86f045185c4a2"
   },
   {
     "file": "assets/parts/alloy-wheel.glb",
@@ -293,8 +329,8 @@
     "source": "models/parts/alloy-wheel.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 29580,
-    "sha256": "84865f1dfd19981013a012172e44b5464ad77716e470eb8341fe921775a52b4f"
+    "bytes": 41076,
+    "sha256": "f884d9f8b5c501e6de270d8bfdbee7b35acd25bb4a362278c7d3b5b2e25211c9"
   },
   {
     "file": "assets/parts/engine-block.glb",
@@ -302,8 +338,8 @@
     "source": "models/parts/engine-block.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 36616,
-    "sha256": "768c08a1ed8f5b4ae8b1fc8ed0147ea53aee7c0ed7e5fc39dc8d407713eb5a4d"
+    "bytes": 66988,
+    "sha256": "c6395f0aa9f36a8d6d5135e5d32dbc77db9aa19bdfdb667bfb12a06b841a4c7e"
   },
   {
     "file": "assets/parts/exhaust.glb",
@@ -311,8 +347,8 @@
     "source": "models/parts/exhaust.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 20512,
-    "sha256": "05a56e2b05cb56dddd23e4c2b2715ea8591b144bc6fa05ab9c8cfcc5f3e58fb0"
+    "bytes": 76912,
+    "sha256": "f2e37d328e806b00a82e210a944519465792e99faf22971a293cc4320eed15d4"
   },
   {
     "file": "assets/parts/fairing.glb",
@@ -320,8 +356,8 @@
     "source": "models/parts/fairing.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 41364,
-    "sha256": "1f8f5578be435bd6c212595deb4367ee4f6eca1139ae4a97a4e2cd5f8fa3bc96"
+    "bytes": 114000,
+    "sha256": "b9298167832220fa2f4eb23bda21632d26f4b7b0eb74dae82047636f68d1b7fa"
   },
   {
     "file": "assets/parts/fork-sliders.glb",
@@ -329,8 +365,8 @@
     "source": "models/parts/fork-sliders.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 10468,
-    "sha256": "582a90ddc81556cdd1caf23a6383fa492753e5c4140b20a7accdf1e65089be94"
+    "bytes": 10476,
+    "sha256": "ed1016c622f792db17dfea8b2d6b4755315d5c52946aa44d8d91d542c383111f"
   },
   {
     "file": "assets/parts/frame.glb",
@@ -338,8 +374,8 @@
     "source": "models/parts/frame.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 16480,
-    "sha256": "05d761ae4c3b77d170a76915c6d3591898d338e53ad6f0ba4284ba2aee4bb659"
+    "bytes": 43220,
+    "sha256": "870fa5eaedc1f5df699fc99cc5595bbf67a9dad7a2a8d9f31d7f61f729b58ae3"
   },
   {
     "file": "assets/parts/front-calipers.glb",
@@ -347,8 +383,8 @@
     "source": "models/parts/front-calipers.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 27056,
-    "sha256": "b1b885d0cc372eebac829fab7a95db7f727ce65f7826dce39f52d92995977d5c"
+    "bytes": 29740,
+    "sha256": "8b539a71897531aeb383446ddc3552e2ea9f4868a950f64fe234f81b91f66d25"
   },
   {
     "file": "assets/parts/front-disc.glb",
@@ -356,8 +392,8 @@
     "source": "models/parts/front-disc.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 31264,
-    "sha256": "83485b7fc4f4e7446db727368963fb07cb0fba3374bd82ff1109b385088a4531"
+    "bytes": 45356,
+    "sha256": "c8e43512bddc7cde01a0a70f654f108b853e4a691489aafcd08ef387a1e59668"
   },
   {
     "file": "assets/parts/front-fork.glb",
@@ -365,8 +401,8 @@
     "source": "models/parts/front-fork.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 14144,
-    "sha256": "e9373ca938a254b5d425e57f4788c68ed6937657a3e9f06de19f11f0837b7864"
+    "bytes": 36492,
+    "sha256": "df2f8ff586db015fdf27de7ecc517efe19f798fcbbc7d85554dcd5e821d0daa2"
   },
   {
     "file": "assets/parts/fuel-tank.glb",
@@ -374,8 +410,8 @@
     "source": "models/parts/fuel-tank.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 11348,
-    "sha256": "855b477dde268ca379b98135f6b8f57e4b787cba426a5ecc864afa80c93838fb"
+    "bytes": 33156,
+    "sha256": "f2d6f99fc95a8e256fda3fe99b26ec6ead04c6d7342d18ffe005a01a7d230eaa"
   },
   {
     "file": "assets/parts/handlebars.glb",
@@ -383,8 +419,8 @@
     "source": "models/parts/handlebars.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 14204,
-    "sha256": "d929d74b8158db07e64bd335770a2a58b18670ef453b8b6c2fa1beca3ccca5ec"
+    "bytes": 114224,
+    "sha256": "b79370a4249c073d54e11ccc9b65b479f48eba77845dea57eec0d65a399823a4"
   },
   {
     "file": "assets/parts/mirror-pair.glb",
@@ -392,8 +428,8 @@
     "source": "models/parts/mirror-pair.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 11128,
-    "sha256": "0f8687c3d6a5dc9ec846003779da30f666534b64962d10036a235a2e735d88d3"
+    "bytes": 17712,
+    "sha256": "6df6ba372251e3133f434b79ac9db2558bc75aacacff347f7d904238f8c15737"
   },
   {
     "file": "assets/parts/monoshock.glb",
@@ -401,8 +437,8 @@
     "source": "models/parts/monoshock.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 36196,
-    "sha256": "f624e1814ae1d9151ffaa3342c4c184863965d2625a18228e2dc917b70ff2d2f"
+    "bytes": 36200,
+    "sha256": "ff2608ba627e365e2bbcb9296f7e7a6b80e6bed1fbdb0e7df18ff7184dcc4284"
   },
   {
     "file": "assets/parts/swingarm.glb",
@@ -410,8 +446,8 @@
     "source": "models/parts/swingarm.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 10092,
-    "sha256": "79b0b178db24ffdc969fdefc21c94cf5580bffce2a6cf7fc79688e23a52c9352"
+    "bytes": 17368,
+    "sha256": "91303b0ee9195743ad6f6c01b3542e2516fb64eff3d8f131eb96864e71e09cad"
   },
   {
     "file": "assets/parts/tyre.glb",
@@ -419,8 +455,8 @@
     "source": "models/parts/tyre.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 109800,
-    "sha256": "afbeebe66a3212aad6c5c051aed58bcf8a6b3801962a10e18f01800036a34e11"
+    "bytes": 79236,
+    "sha256": "8fb91ee510eebf6845cc74a7582aa58aabeaa939c19d24158e4d38eb8606d9bd"
   },
   {
     "file": "mark.svg",

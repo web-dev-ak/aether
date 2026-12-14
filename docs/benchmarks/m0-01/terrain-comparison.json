@@ -1,0 +1,126 @@
+{
+  "node": "v26.12.1",
+  "worker": "worker-ClDL7SBR.js",
+  "runs": [
+    {
+      "name": "Alpine",
+      "i": 0,
+      "digest": "aa975b83d9d7760df76b9b0e14c366ec7b639455b4335eb30f062ade17ee6437",
+      "oldMs": 107.152,
+      "surfaceMs": 67.2498,
+      "detailMs": 31.052899999999966,
+      "rootsBytes": 949896,
+      "grassBytes": 7220532
+    },
+    {
+      "name": "Alpine",
+      "i": -1,
+      "digest": "745b16756cc711add22b3e63f75c4baa93205388c7fd363a1d2fde2b9852c811",
+      "oldMs": 97.28649999999999,
+      "surfaceMs": 71.13570000000004,
+      "detailMs": 30.53899999999993,
+      "rootsBytes": 858528,
+      "grassBytes": 6527644
+    },
+    {
+      "name": "Alpine",
+      "i": -2,
+      "digest": "53a908a9370cb9cc03ac9bc72193c6d2491310e56dc4eab133501947b2ec4e03",
+      "oldMs": 68.6372,
+      "surfaceMs": 34.53150000000005,
+      "detailMs": 15.353200000000015,
+      "rootsBytes": 506232,
+      "grassBytes": 3838552
+    },
+    {
+      "name": "Alpine",
+      "i": 1,
+      "digest": "74ecb06af2cf89e8544009f0286ed53efa5158ef903273a1c5732636c04e7e3a",
+      "oldMs": 59.66339999999991,
+      "surfaceMs": 46.2432,
+      "detailMs": 26.932999999999993,
+      "rootsBytes": 953496,
+      "grassBytes": 7206944
+    },
+    {
+      "name": "Alpine",
+      "i": 3,
+      "digest": "81649fbd46bcc19a391e7803cd9bebf2b175f7c611d437bc42dd663ff5764230",
+      "oldMs": 85.41120000000001,
+      "surfaceMs": 37.194099999999935,
+      "detailMs": 22.924900000000093,
+      "rootsBytes": 948240,
+      "grassBytes": 7195516
+    },
+    {
+      "name": "Alpine",
+      "i": 5,
+      "digest": "03aa41bd77e9faf876e3208f8dd0f951c62b024217d25b4d02b93f9f86027073",
+      "oldMs": 76.98140000000012,
+      "surfaceMs": 61.71379999999999,
+      "detailMs": 23.20490000000018,
+      "rootsBytes": 832320,
+      "grassBytes": 6310952
+    },
+    {
+      "name": "Fjord",
+      "i": 0,
+      "digest": "fabb5b1b545c4e7b1682c8c0f231fa3dfba76f5668b083ada95e9fc6f2ab5061",
+      "oldMs": 74.42399999999998,
+      "surfaceMs": 61.24039999999991,
+      "detailMs": 12.971699999999828,
+      "rootsBytes": 338544,
+      "grassBytes": 2905624
+    },
+    {
+      "name": "Fjord",
+      "i": 7,
+      "digest": "94eab720bfbd682314f1aa1fc5551382d97d6151da13b23c63e243a399f24ef5",
+      "oldMs": 76.3925999999999,
+      "surfaceMs": 44.224699999999984,
+      "detailMs": 4.016200000000026,
+      "rootsBytes": 155376,
+      "grassBytes": 1332620
+    },
+    {
+      "name": "Fjord",
+      "i": 8,
+      "digest": "2858c2ec7ee91571d6b8ce1b9256caf99225cf8a7fb4488ce90050778ffbe3c7",
+      "oldMs": 75.19340000000011,
+      "surfaceMs": 47.95320000000015,
+      "detailMs": 11.274900000000116,
+      "rootsBytes": 342216,
+      "grassBytes": 2951484
+    },
+    {
+      "name": "Meadow",
+      "i": 2,
+      "digest": "957380c134b916bfd81bc6fa0c57e521bb35c66b23bcd11b0db36a31e9b334a9",
+      "oldMs": 125.25779999999986,
+      "surfaceMs": 54.10730000000012,
+      "detailMs": 51.74829999999997,
+      "rootsBytes": 1601496,
+      "grassBytes": 14791808
+    },
+    {
+      "name": "Desert",
+      "i": -6,
+      "digest": "f5d24cd4478f894781c959fc8f5e94498099edc6ab110b5b5f331919a0fb4b78",
+      "oldMs": 59.10849999999982,
+      "surfaceMs": 53.67669999999998,
+      "detailMs": 4.301999999999907,
+      "rootsBytes": 216936,
+      "grassBytes": 918108
+    },
+    {
+      "name": "Snow",
+      "i": 10000,
+      "digest": "3944a6e56fb14ff0fd96e06eaec4a8ec8a06497bec746d609bd9da61f4e13cf1",
+      "oldMs": 26.45810000000006,
+      "surfaceMs": 20.95640000000003,
+      "detailMs": 0.06740000000013424,
+      "rootsBytes": 0,
+      "grassBytes": 0
+    }
+  ]
+}

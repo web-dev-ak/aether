@@ -1,3 +1,5 @@
+import { newRun } from './run-output.mjs'
+const outputDir = newRun('accept')
 import { chromium } from '@playwright/test'
 import { strict as assert } from 'node:assert'
 import fs from 'node:fs'
@@ -22,7 +24,7 @@ const click = async (id) =>
     .click({ timeout: 5000 })
 const shoot = async (name, t = 500) => {
   await wait(t)
-  await page.screenshot({ path: 'previews/' + name + '.jpg', quality: 92 })
+  await page.screenshot({ path: outputDir + name + '.jpg', quality: 92 })
 }
 const ready = () => page.locator('#loading').waitFor({ state: 'detached', timeout: 25000 })
 const select = (name, v) => page.locator('select[data-key="' + name + '"]').selectOption(String(v))
@@ -116,8 +118,8 @@ try {
   const download = page.waitForEvent('download', { timeout: 8000 })
   await click('capture')
   const file = await download
-  await file.saveAs('previews/export.png')
-  record('photoBytes', fs.statSync('previews/export.png').size)
+  await file.saveAs(outputDir + 'export.png')
+  record('photoBytes', fs.statSync(outputDir + 'export.png').size)
   await press('Escape')
   await press('m')
   for (const i of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 0]) {
@@ -183,7 +185,7 @@ try {
     'errors',
     errors.map((e) => e.slice(0, 450)),
   )
-  fs.writeFileSync('previews/measurements.json', JSON.stringify(results, null, 2))
+  fs.writeFileSync(outputDir + 'measurements.json', JSON.stringify(results, null, 2))
   await browser.close()
 }
 assert.equal(errors.length, 0)

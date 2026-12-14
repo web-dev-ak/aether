@@ -6,12 +6,13 @@ import { clamp, tunnel } from './config'
 import type { Atmosphere } from './atmosphere'
 export class Sound {
   ctx?: AudioContext
+  private standby?: AudioContext
   output!: DynamicsCompressorNode
   master!: GainNode
   buffer!: AudioBuffer
   worklet?: AudioWorkletNode
   mode: 'loading' | 'worklet' | 'fallback' = 'loading'
-  input = { ...idleInput }
+  input = { ...idleInput, shiftSequence: 0, shiftTime: 0 }
   exhaust!: GainNode
   mechanical!: GainNode
   helmet!: BiquadFilterNode
@@ -21,12 +22,25 @@ export class Sound {
   bird = 0
   echo!: GainNode
   constructor(public c: Settings) {}
+  // Opening the output device can block the input handler for a full frame
+  // or more. Keep it silent and disconnected until the first gesture.
+  prepare() {
+    if (this.ctx || this.standby || typeof AudioContext === 'undefined') return
+    try {
+      this.standby = new AudioContext({ latencyHint: 'interactive' })
+      void this.standby.suspend()
+    } catch {
+      // Browsers which require a gesture for construction retry in boot().
+    }
+  }
   boot() {
     if (this.ctx) {
       void this.ctx.resume()
       return
     }
-    const ctx = (this.ctx = new AudioContext({ latencyHint: 'interactive' }))
+    const ctx = (this.ctx = this.standby ?? new AudioContext({ latencyHint: 'interactive' }))
+    this.standby = undefined
+    void ctx.resume()
     const limiter = (this.output = ctx.createDynamicsCompressor())
     limiter.threshold.value = -10
     limiter.ratio.value = 14
@@ -137,6 +151,11 @@ export class Sound {
     this.boot()
     this.tone(580, 340, 0.088, 0.055 * this.c.ui)
   }
+  shift(clock: number) {
+    this.input.shiftSequence++
+    this.input.shiftTime = clock
+    this.worklet?.port.postMessage(this.input)
+  }
   update(ride: Ride, weather: Atmosphere, paused: boolean, flash: boolean) {
     if (!this.ctx) return
     const t = this.ctx.currentTime,
@@ -167,7 +186,7 @@ export class Sound {
       c.ambient *
         clamp(m.v / 4) *
         (0.032 +
-          (0.12 + 0.16 * weather.wet + 0.11 * c.surface) * clamp(m.v / 33) +
+          (0.12 + 0.16 * weather.wet + 0.11 * ride.dirt) * clamp(m.v / 33) +
           0.32 * clamp((Math.max(Math.abs(m.slipF), Math.abs(m.slipR)) - 0.11) * 2)),
       weather.rain * c.rain * 0.35,
       c.ambient * (0.066 + 0.022 * Math.sin(t * 0.63)),
@@ -175,7 +194,11 @@ export class Sound {
     ]
     this.noise.forEach(({ g, filter }, i) => {
       set(g.gain, gains[i])
-      if (i === 1) set(filter.frequency, 970 + weather.wet * 1650 + Math.min(1, Math.abs(m.slipR)) * 620)
+      if (i === 1)
+        set(
+          filter.frequency,
+          970 - 415 * ride.dirt + weather.wet * 1650 + Math.min(1, Math.abs(m.slipR)) * 620,
+        )
       if (!i) set(filter.frequency, 180 + m.v * (helmet ? 9 : 17))
     })
     if (t > this.bird && weather.rain < 0.3 && c.time > 5 && c.time < 20 && m.v < 19) {

@@ -1,0 +1,155 @@
+{
+  "assets": [
+    {
+      "id": "rider",
+      "bytes": 1336144,
+      "sha256": "19ec332443c9993752a3e2095b3f1e6b241bc23f7dc996d770c1e866abe7c82f"
+    }
+  ],
+  "stats": [
+    {
+      "name": "atlas-back",
+      "triangles": 73232,
+      "meshes": 32,
+      "grip": 2.3551386880256624e-16,
+      "peg": 1.7772239894833365e-16,
+      "width": 2000
+    },
+    {
+      "name": "atlas-reach",
+      "triangles": 73232,
+      "meshes": 32,
+      "grip": 2.3055512673781017e-16,
+      "peg": 1.7772239894833365e-16,
+      "width": 2000
+    },
+    {
+      "name": "atlas-helmet",
+      "triangles": 73232,
+      "meshes": 32,
+      "grip": 2.7755575615628914e-17,
+      "peg": 1.7772239894833365e-16,
+      "width": 2000
+    },
+    {
+      "name": "atlas-turn",
+      "triangles": 73232,
+      "meshes": 32,
+      "grip": 8.326672684688674e-17,
+      "peg": 1.8619006149354548e-16,
+      "width": 2000
+    },
+    {
+      "name": "atlas-brake",
+      "triangles": 73232,
+      "meshes": 32,
+      "grip": 7.850462293418876e-17,
+      "peg": 2.220446049250313e-16,
+      "width": 2000
+    },
+    {
+      "name": "atlas-cockpit",
+      "triangles": 73232,
+      "meshes": 32,
+      "grip": 7.850462293418876e-17,
+      "peg": 1.7772239894833365e-16,
+      "width": 2000
+    },
+    {
+      "name": "vortex-back",
+      "triangles": 73232,
+      "meshes": 32,
+      "grip": 1.1443916996305594e-16,
+      "peg": 1.1102230246251565e-16,
+      "width": 2000
+    },
+    {
+      "name": "vortex-reach",
+      "triangles": 73232,
+      "meshes": 32,
+      "grip": 1.5700924586837752e-16,
+      "peg": 1.1102230246251565e-16,
+      "width": 2000
+    },
+    {
+      "name": "vortex-helmet",
+      "triangles": 73232,
+      "meshes": 32,
+      "grip": 6.206335383118183e-17,
+      "peg": 1.1102230246251565e-16,
+      "width": 2000
+    },
+    {
+      "name": "vortex-turn",
+      "triangles": 73232,
+      "meshes": 32,
+      "grip": 1.7772239894833365e-16,
+      "peg": 1.2412670766236366e-16,
+      "width": 2000
+    },
+    {
+      "name": "vortex-brake",
+      "triangles": 73232,
+      "meshes": 32,
+      "grip": 0,
+      "peg": 5.551115123125783e-17,
+      "width": 2000
+    },
+    {
+      "name": "vortex-cockpit",
+      "triangles": 73232,
+      "meshes": 32,
+      "grip": 5.551115123125783e-17,
+      "peg": 1.1102230246251565e-16,
+      "width": 2000
+    },
+    {
+      "name": "nomad-back",
+      "triangles": 73232,
+      "meshes": 32,
+      "grip": 5.551115123125783e-17,
+      "peg": 9.614813431917819e-17,
+      "width": 2000
+    },
+    {
+      "name": "nomad-reach",
+      "triangles": 73232,
+      "meshes": 32,
+      "grip": 5.551115123125783e-17,
+      "peg": 9.614813431917819e-17,
+      "width": 2000
+    },
+    {
+      "name": "nomad-helmet",
+      "triangles": 73232,
+      "meshes": 32,
+      "grip": 5.551115123125783e-17,
+      "peg": 9.614813431917819e-17,
+      "width": 2000
+    },
+    {
+      "name": "nomad-turn",
+      "triangles": 73232,
+      "meshes": 32,
+      "grip": 2.2887833992611187e-16,
+      "peg": 8.326672684688674e-17,
+      "width": 2000
+    },
+    {
+      "name": "nomad-brake",
+      "triangles": 73232,
+      "meshes": 32,
+      "grip": 5.551115123125783e-17,
+      "peg": 1.2412670766236366e-16,
+      "width": 2000
+    },
+    {
+      "name": "nomad-cockpit",
+      "triangles": 73232,
+      "meshes": 32,
+      "grip": 5.551115123125783e-17,
+      "peg": 9.614813431917819e-17,
+      "width": 2000
+    }
+  ]
+}

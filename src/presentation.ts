@@ -6,7 +6,6 @@ const fields = [
   'd',
   'v',
   'lean',
-  'heading',
   'bar',
   'fork',
   'shock',
@@ -19,9 +18,26 @@ const fields = [
   'acc',
   'clock',
   'rpm',
+  'slipF',
   'slipR',
+  'wheelF',
+  'wheelR',
+  'loadF',
+  'loadR',
+  'rollRate',
+  'yawRate',
+  'side',
 ] as const
 const tau = Math.PI * 2
+
+// A missed draw can put the next deadline in the past. At 144 Hz the next
+// callback is only 6.94 ms away. Avoid an immediate catch-up draw at a 60 fps
+// cap without rejecting the two-slot cadence of a 120 Hz panel. Keep the
+// existing tolerance for a callback arriving just before its deadline.
+export function frameDue(now: number, previous: number, due: number, period: number) {
+  return !previous || (now - previous >= period * 0.48 && now >= due - Math.min(2, period * 0.1))
+}
+
 // Keep a single sub-step of presentation latency. Never write the interpolated
 // state back to the controller, the collision solver or a saved ride.
 export class Presentation {
@@ -49,18 +65,11 @@ export class Presentation {
     this.visual.shiftDelay = ride.shiftDelay
     Object.assign(out, current)
     for (const f of fields) out[f] = mix(p[f], current[f], t)
+    const yaw = current.heading - p.heading
+    out.heading = p.heading + Math.atan2(Math.sin(yaw), Math.cos(yaw)) * t
     // Wheel speeds are nonnegative. Preserve forward motion through 2π.
     for (const key of ['angle', 'frontAngle'] as const)
       out[key] = p[key] + ((current[key] - p[key] + tau) % tau) * t
     return this.visual
   }
-}
-
-// A long frame should trigger a quick, bounded drop. Raise resolution only
-// after consecutive windows near the requested rate, avoiding resize thrash.
-export function nextScale(scale: number, fps: number, limit: number, good: number) {
-  const ratio = fps / limit
-  if (ratio < 0.91) return Math.max(0.6, scale * clamp(Math.sqrt(ratio) * 0.98, 0.76, 0.94))
-  if (ratio > 0.976 && good >= 5) return Math.min(1, scale + 0.04)
-  return scale
 }

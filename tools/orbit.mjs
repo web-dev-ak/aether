@@ -1,3 +1,5 @@
+import { newRun } from './run-output.mjs'
+const outputDir = newRun('orbit')
 // Exercise the recorded low side orbit, both direction changes and a chunk seam.
 import { chromium } from '@playwright/test'
 import assert from 'node:assert/strict'
@@ -92,7 +94,7 @@ try {
       at,
       { polling: 40 },
     )
-    pictures.push(await page.screenshot({ path: 'previews/orbit-v2.2-' + name + '.jpg', quality: 88 }))
+    pictures.push(await page.screenshot({ path: outputDir + 'orbit-v2.2-' + name + '.jpg', quality: 88 }))
   }
   await page.waitForFunction(() => window.done)
   for (const pic of pictures) {
@@ -118,7 +120,7 @@ try {
     errors,
   }
   console.log(summary)
-  fs.writeFileSync('previews/orbit-v2.2.json', JSON.stringify(summary, null, 2))
+  fs.writeFileSync(outputDir + 'orbit-v2.2.json', JSON.stringify(summary, null, 2))
   assert.equal(errors.length, 0)
   assert.equal(summary.clearedFrames, 0)
   assert(summary.peakHorizontalOffsetPx < 15)

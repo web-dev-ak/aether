@@ -1,5 +1,7 @@
 // Sculta-Pipe source generator. Millimetres. +Y forward, +Z up, X axle.
 import { writeFileSync } from 'node:fs'
+import { buildMotorcycleDetails } from './motorcycle.mjs'
+import { atlasWheels } from './atlas.mjs'
 const palette = {
   paint: ['ed3918', 0.4, 0.19],
   accent: ['eee8d7', 0.45, 0.22],
@@ -10,6 +12,7 @@ const palette = {
   frame: ['343941', 0.8, 0.31],
   alloy: ['26272a', 0.78, 0.26],
   metal: ['adb2b6', 0.87, 0.29],
+  aluminium: ['c4c2ba', 0.63, 0.38],
   titanium: ['93867b', 0.84, 0.22],
   bronze: ['876447', 0.72, 0.32],
   gold: ['e49a38', 0.72, 0.25],
@@ -22,6 +25,12 @@ const palette = {
   wood: ['794a30', 0, 0.76],
   enamel: ['faf7e5', 0.1, 0.49],
   iron: ['505556', 0.65, 0.44],
+  shield: ['566270', 0.05, 0.085],
+  anodized: ['29699f', 0.78, 0.25],
+  ceramic: ['252429', 0.17, 0.38],
+  lensRed: ['760913', 0.34, 0.18],
+  switchRed: ['b82219', 0.1, 0.34],
+  fluid: ['ad8351', 0.12, 0.37],
 }
 const n = (x) => +x.toFixed(3)
 const pt = (p) => '(' + p.map(n).join(',') + ')',
@@ -36,7 +45,8 @@ const torus = (r, t, s = 32) => 'torus(' + [r, t] + ',segs=' + s + ')'
 const extr = (p, t) => 'extrude2d(' + pts(p) + ',' + -t / 2 + ',' + t / 2 + ')'
 const side = (p, t, x) => extr(p, t) + rot(90, 0, 90) + move(x, 0, 0)
 const loop = (m, fn) => Array.from({ length: m }, (_, i) => fn((i * 2 * Math.PI) / m, i))
-const oval = (w, h, x = 0, z = 0, m = 20) => loop(m, (a) => [x + w * Math.cos(a), -z - h * Math.sin(a)])
+const oval = (w, h, x = 0, z = 0, m = 20) =>
+  loop(m, (a) => [x + w * Math.cos(a), -z - h * Math.sin(a)])
 const loft = (rows) =>
   'loft([' + rows.map(([y, p]) => '(' + y + ',' + pts(p) + ')').join(',') + '])' + rot(-90, 0, 0)
 const pod = (rows) => loft(rows.map(([y, z, w, h, x]) => [y, oval(w, h, x, z)]))
@@ -64,6 +74,7 @@ function add(part, mat, geo, smooth = 48) {
       m +
       ',roughness=' +
       r +
+      (mat === 'shield' ? ',alpha=0.32' : '') +
       ') | smooth(' +
       smooth +
       ')',
@@ -74,25 +85,38 @@ function save(name) {
 }
 const axle = rot(0, 90, 0)
 const sides = [-1, 1]
-function wheel(front, y, spokes) {
+function wheel(front, y, spokes, detailed, adventure) {
   section = front ? 'front' : 'rear'
-  let w = front ? 63 : 95,
+  let w = adventure ? (front ? 60 : 88) : front ? 63 : 95,
     ctr = move(0, y, 314)
   const hub = (name, color, geo, x = 0) => add(name, color, geo + axle + move(x, y, 314))
-  hub('tyre', 'rubber', torus(262, 52, 64) + ' | scale(1,1,' + n(w / 52) + ')')
+  if (adventure) atlasWheels({ add, hub, ctr, w, torus, rot, move, extr, cyl, pipe, n, pts })
+  else hub('tyre', 'rubber', torus(262, 52, 64) + ' | scale(1,1,' + n(w / 52) + ')')
   hub('rim', 'alloy', pipe(224, 205, 1.64 * w, 64))
   hub('hub', 'frame', cyl(48, 2 * w, 28))
   for (const d of sides) {
     hub('lip', 'alloy', pipe(229, 212, 6, 64), d * 0.84 * w)
-    hub('pinstripe', 'paint', pipe(221, 218, 2, 64), d * (0.84 * w + 3))
-    hub('bead', 'rubber', pipe(246, 239, 3, 64), d * 0.93 * w)
+    hub('pinstripe', adventure ? 'bronze' : 'paint', pipe(221, 218, 2, 64), d * (0.84 * w + 3))
+    if (!adventure) hub('bead', 'rubber', pipe(246, 239, 3, 64), d * 0.93 * w)
     hub('bearing', 'metal', pipe(33, 17, 9, 24), d * w)
     const path = [0.06, 0.24, 0.45, 0.62, 0.82, 0.98].map((a, i) => [
       a * w * d,
       i * 8 + Math.max(0, i - 2) * 7,
       262 + 52 * Math.sqrt(1 - a * a) - i * i * 0.15,
     ])
-    add('sipes', 'tread', tube(2.6, ...path) + ' | radial(34,r=0,axis=x)' + ctr)
+    if (detailed && !adventure) {
+      // Follow both principal curvatures. Keep the grooves within the rolling radius.
+      const channel = [0.15, 0.26, 0.44, 0.62, 0.77, 0.89, 0.96].map((a, i) => {
+        const angle = (i * i * 1.45 + i * 3 + (d < 0 ? 31 : 0)) / 300
+        const radius = 260.8 + 52 * Math.sqrt(1 - a * a)
+        return [d * a * w, Math.sin(angle) * radius, Math.cos(angle) * radius]
+      })
+      add('sipes', 'tread', 'tube(' + pts(channel) + ',r=2.4,segs=6) | radial(23,r=0,axis=x)' + ctr)
+      hub('lip', 'titanium', pipe(228, 226, 3, 64), d * (w * 0.84 + 3))
+      hub('bearing', 'alloy', pipe(38, 31, 7, 24), d * (w + 2))
+      hub('bearing', 'metal', cyl(4, 6, 6) + move(41, 0, 0) + ' | radial(6,r=0)', d * (w + 3))
+    } else if (!adventure)
+      add('sipes', 'tread', tube(2.6, ...path) + ' | radial(34,r=0,axis=x)' + ctr)
     const blade = [
       [26, -14],
       [64, -12],
@@ -103,15 +127,16 @@ function wheel(front, y, spokes) {
       [52, 16],
       [26, 16],
     ]
-    add(
-      'forgedSpokes',
-      'alloy',
-      extr(blade, 19) + move(0, 0, d * 10) + ' | radial(' + spokes + ',r=0)' + axle + ctr,
-    )
+    if (!adventure)
+      add(
+        'forgedSpokes',
+        'alloy',
+        extr(blade, 19) + move(0, 0, d * 10) + ' | radial(' + spokes + ',r=0)' + axle + ctr,
+      )
     if (front || d === 1) {
       let r = front ? 159 : 126,
         offset = d * (w + 7)
-      const holes = loop(20, (a, i) => [
+      const holes = loop(detailed ? 40 : 20, (a, i) => [
         (r - 10 - (i % 2) * 11) * Math.sin(a),
         (r - 10 - (i % 2) * 11) * Math.cos(a),
         0,
@@ -123,8 +148,18 @@ function wheel(front, y, spokes) {
         offset,
       )
       hub('rotor', 'frame', pipe(r - 28, r - 42, 6), offset)
-      hub('rotorWeb', 'frame', box(r - 68, 18, 5) + move(r / 2 - 3, 0, 0) + ' | radial(7,r=0)', offset)
-      hub('bobbins', 'gold', cyl(6, 9, 10) + move(r - 31, 0, 0) + ' | radial(7,r=0)', offset)
+      hub(
+        'rotorWeb',
+        'frame',
+        box(r - 68, 18, 5) + move(r / 2 - 3, 0, 0) + ' | radial(7,r=0)',
+        offset,
+      )
+      hub(
+        'bobbins',
+        'gold',
+        (detailed ? pipe(7, 3, 9, 12) : cyl(6, 9, 10)) + move(r - 31, 0, 0) + ' | radial(7,r=0)',
+        offset,
+      )
     } else {
       hub('sprocket', 'titanium', 'gear(38,m=5,h=9,bore=54)', -105)
       hub('sprocketMount', 'frame', cyl(58, 16), -97)
@@ -143,8 +178,37 @@ function bike(id, i) {
     bars = [940, 964, 1130, 1030, 1000, 993][i]
   let seat = cruiser ? 690 : adv ? 844 : 792,
     a = i === 1 ? 'gold' : 'frame'
-  wheel(true, f, [5, 7, 9, 12, 6, 8][i])
-  wheel(false, r, [5, 7, 9, 12, 6, 8][i])
+  const detail = classic || i === 0 || adv
+  const custom =
+    detail &&
+    buildMotorcycleDetails({
+      adventure: adv,
+      classic,
+      f,
+      r,
+      bars,
+      seat,
+      add,
+      box,
+      move,
+      rot,
+      pipe,
+      cyl,
+      tube,
+      axle,
+      side,
+      extr,
+      pt,
+      pts,
+      pod,
+      loop,
+      n,
+      group: (key) => {
+        section = key
+      },
+    })
+  wheel(true, f, [5, 7, 9, 9, 6, 8][i], detail, adv)
+  wheel(false, r, [5, 7, 9, 9, 6, 8][i], detail, adv)
   section = 'swing'
   for (const d of sides) {
     add(
@@ -230,8 +294,16 @@ function bike(id, i) {
     add(
       'subframe',
       'frame',
-      tube(18, [x, -135, 476], [x * 0.58, r + 80, seat + 39], [x * 0.88, -124, seat - 75]),
+      detail
+        ? tube(16, [x, -135, 476], [x * 0.65, r + 98, seat + (classic ? -40 : 36)])
+        : tube(18, [x, -135, 476], [x * 0.58, r + 80, seat + 39], [x * 0.88, -124, seat - 75]),
     )
+    if (detail)
+      add(
+        'subframe',
+        'frame',
+        tube(16, [x * 0.65, r + 98, seat + (classic ? -40 : 36)], [x * 0.88, -124, seat - 75]),
+      )
     add(
       'rearset',
       'metal',
@@ -267,25 +339,26 @@ function bike(id, i) {
     )
     add('startMotor', 'metal', cyl(49, 52, 24) + axle + move(179 * d, 154, 481))
   }
-  let banks = adv || cruiser || i === 1 ? 2 : 1
+  let banks = adv ? 0 : cruiser || i === 1 ? 2 : 1
   for (let j = 0; j < banks; j++) {
     let t =
-      rot(banks === 2 ? (j === 0 ? 26 : -30) : -19, adv ? (j === 0 ? 50 : -50) : 0, 0) +
-      move(adv ? (j ? 149 : -149) : 0, banks === 1 ? 146 : j ? 209 : 4, 575)
-    add('cylinders', 'alloy', box(adv ? 196 : 341, banks === 1 ? 209 : 147, 247, 17) + t)
+      rot(banks === 2 ? (j === 0 ? 26 : -30) : -19, 0, 0) +
+      move(0, banks === 1 ? 146 : j ? 209 : 4, 575)
+    add('cylinders', 'alloy', box(341, banks === 1 ? 209 : 147, 247, 17) + t)
     add(
       'coolingFins',
       'titanium',
-      box(adv ? 216 : 353, banks === 1 ? 225 : 158, 6, 2) +
-        move(0, 0, -70) +
-        ' | array(10,(0,0,16))' +
-        t,
+      box(353, banks === 1 ? 225 : 158, 6, 2) + move(0, 0, -70) + ' | array(10,(0,0,16))' + t,
     )
-    add('cam', 'bronze', box(adv ? 206 : 364, banks === 1 ? 236 : 160, 47, 10) + move(0, 0, 124) + t)
+    add('cam', 'bronze', box(364, banks === 1 ? 236 : 160, 47, 10) + move(0, 0, 124) + t)
   }
   let headerCount = [4, 4, 2, 2, 3, 2][i]
   for (let j = 0; j < headerCount; j++) {
     let x = (j - (headerCount - 1) * 0.5) * 66
+    if (custom) {
+      custom.header(x)
+      continue
+    }
     add(
       'header',
       'titanium',
@@ -302,440 +375,447 @@ function bike(id, i) {
       ),
     )
   }
-  for (let d of adv || classic || cruiser ? sides : [1]) {
-    add(
-      'collector',
-      'bronze',
-      tube(44, [77, -192, 189], [d * 158, -272, 200], [d * 206, -340, cruiser ? 207 : 245]),
-    )
-    let end = cruiser ? r - 86 : r + 32,
-      high = adv ? 698 : cruiser ? 219 : sport ? 397 : 339
-    let angle = (Math.atan2(high - 213, -end - 301) * 180) / Math.PI
-    let t = rot(90 - angle, 0, 0) + move(216 * d, -331, 222)
-    const length = Math.hypot(end + 331, high - 222)
-    add(
-      'silencer',
-      classic || cruiser ? 'metal' : 'titanium',
-      'cone(49,73,' + n(length) + ',segs=20)' + move(0, 0, length / 2) + t,
-    )
-    add('heatshield', 'carbon', cyl(73, length * 0.48, 20) + move(0, 0, length * 0.66) + t)
-    for (let p of [0.41, 0.88, 0.97]) add('clamp', 'metal', cyl(75, 13, 20) + move(0, 0, length * p) + t)
-    add('endcap', 'alloy', pipe(72, 37, 45, 24) + move(0, 0, length) + t)
-    add('outlet', 'tread', cyl(38, 21, 20) + move(0, 0, length + 6) + t)
-  }
-  // Saddle, undertray, tail and tank use elliptical lofts with changing cross sections.
-  let rise = classic || cruiser ? 12 : adv ? 32 : i === 1 ? 164 : 134
-  add(
-    'tail',
-    'paint',
-    pod([
-      [r - 99, seat + rise, 42, 13],
-      [r + 3, seat + rise - 16, 137, 43],
-      [r + 157, seat + rise - 63, 166, 74],
-      [-326, seat - 59, 149, 68],
-      [-86, seat - 92, 133, 61],
-    ]),
-  )
-  add(
-    'undertray',
-    'carbon',
-    pod([
-      [r - 91, seat + rise - 14, 45, 7],
-      [r + 56, seat + rise - 65, 119, 28],
-      [-363, seat - 98, 137, 44],
-      [-54, seat - 131, 137, 62],
-    ]),
-  )
-  add(
-    'riderSeat',
-    'saddle',
-    pod([
-      [-532, seat + rise * 0.6, 131, 24],
-      [-416, seat + 32, 155, 45],
-      [-310, seat, 143, 37],
-      [-174, seat, 113, 31],
-      [-66, seat + 42, 96, 38],
-    ]),
-  )
-  add(
-    'pillion',
-    'saddle',
-    pod([
-      [r - 45, seat + rise + 17, 94, 9],
-      [r + 88, seat + rise + 31, 137, 21],
-      [-505, seat + rise * 0.63 + 12, 132, 18],
-    ]),
-  )
-  add(
-    'stop',
-    'brake',
-    pod([
-      [r - 108, seat + rise, 64, 9],
-      [r - 82, seat + rise - 4, 106, 17],
-      [r - 9, seat + rise - 12, 121, 10],
-    ]),
-  )
-  let h = cruiser ? -80 : adv ? 34 : 0
-  add(
-    'tank',
-    'paint',
-    pod([
-      [-143, 815 + h, 74, 35],
-      [-82, 838 + h, 131, 77],
-      [42, 868 + h, 182, 113],
-      [182, 888 + h, 201, 122],
-      [251, 887 + h, 195, 119],
-      [344, 879 + h, 155, 91],
-      [401, 850 + h, 85, 49],
-    ]),
-    70,
-  )
-  add(
-    'spine',
-    'carbon',
-    pod([
-      [-117, 857 + h, 19, 8],
-      [34, 974 + h, 53, 13],
-      [174, 1005 + h, 60, 12],
-      [253, 1001 + h, 58, 12],
-      [353, 955 + h, 38, 10],
-    ]),
-  )
-  add('cap', 'metal', cyl(53, 11, 32) + move(0, 191, 1017 + h))
-  add('key', 'frame', cyl(41, 10, 24) + move(0, 191, 1024 + h))
-  if (sport || adv || naked) {
-    add('radiator', 'tread', box(414, 82, 297, 15) + rot(-17, 0, 0) + move(0, 343, 589))
-    add(
-      'grille',
-      'frame',
-      box(389, 12, 6) + move(0, 0, -118) + ' | array(19,(0,0,13))' + rot(-17, 0, 0) + move(0, 386, 569),
-    )
-    add(
-      'belly',
-      'carbon',
-      pod([
-        [-249, 186, 94, 28],
-        [34, 185, 204, 63],
-        [269, 216, 213, 80],
-        [392, 290, 146, 26],
-      ]),
-    )
-    for (const d of sides) {
-      if (sport) {
-        add(
-          'duct',
-          'carbon',
-          side(
-            [
-              [44, 195],
-              [301, 195],
-              [421, 380],
-              [475, 595],
-              [322, 581],
-              [277, 360],
-            ],
-            73,
-            d * 169,
-          ),
-        )
-        add(
-          'shroud',
-          'paint',
-          pod([
-            [197, 402, 17, 73, d * 199],
-            [292, 452, 40, 134, d * 201],
-            [409, 543, 39, 115, d * 208],
-            [475, 607, 23, 61, d * 203],
-          ]),
-        )
-        add(
-          'intakeTrim',
-          'alloy',
-          side(
-            [
-              [141, 435],
-              [279, 594],
-              [464, 628],
-              [381, 531],
-              [250, 472],
-            ],
-            24,
-            d * 214,
-          ),
-        )
-        add('louvre', 'metal', tube(5, [d * 235, 311, 513], [d * 245, 413, 594]))
-        add('seam', 'carbon', tube(7, [d * 241, 413, 661], [d * 240, 337, 570], [d * 208, 155, 436]))
-        add(
-          'bellyWing',
-          'paint',
-          side(
-            [
-              [-121, 162],
-              [253, 173],
-              [387, 274],
-              [462, 540],
-              [390, 527],
-              [247, 340],
-              [133, 264],
-            ],
-            19,
-            d * 196,
-          ),
-        )
-        add(
-          'fin',
-          'carbon',
-          side(
-            [
-              [114, 282],
-              [360, 477],
-              [466, 699],
-              [284, 727],
-              [130, 605],
-              [249, 499],
-            ],
-            19,
-            d * 212,
-          ),
-        )
-        add(
-          'vent',
-          'paint',
-          side(
-            [
-              [115, 456],
-              [469, 664],
-              [452, 605],
-              [219, 427],
-            ],
-            17,
-            d * 234,
-          ),
-        )
-        add(
-          'stripe',
-          'accent',
-          side(
-            [
-              [-38, 186],
-              [265, 239],
-              [338, 282],
-              [238, 211],
-            ],
-            4,
-            d * 208,
-          ),
-        )
-      }
-      let width = sport ? 234 : 212
+  if (custom) custom.body()
+  else
+    for (let d of cruiser ? sides : [1]) {
       add(
-        'sidePanel',
-        'paint',
-        pod([
-          [-17, 724, 12, 12, d * 164],
-          [139, 764, 43, 79, d * 178],
-          [325, 740, 56, 126, d * 188],
-          [449, 772, 46, 125, d * 193],
-          [sport ? 650 : 517, 837, 37, 61, d * 164],
-        ]),
+        'collector',
+        'bronze',
+        tube(44, [77, -192, 189], [d * 158, -272, 200], [d * 206, -340, cruiser ? 207 : 245]),
       )
-      if (sport) {
-        add(
-          'slash',
-          'accent',
-          side(
-            [
-              [72, 736],
-              [338, 841],
-              [421, 845],
-              [250, 762],
-            ],
-            8,
-            d * 242,
-          ),
-        )
-        add(
-          'trim',
-          'accent',
-          side(
-            [
-              [212, 723],
-              [415, 829],
-              [441, 828],
-              [326, 754],
-            ],
-            8,
-            d * 245,
-          ),
-        )
-        for (const [j, z] of [
-          [276, 708],
-          [395, 767],
-          [279, 265],
-          [372, 408],
-        ])
-          add(
-            'rivet',
-            'metal',
-            cyl(6, 9, 8) + axle + move(d * (z < 300 ? 207 : z < 510 ? 237 : 244), j, z),
-          )
-      } else
-        add(
-          'badge',
-          'accent',
-          side(
-            [
-              [265, 711],
-              [341, 772],
-              [403, 791],
-              [334, 734],
-            ],
-            8,
-            d * 243,
-          ),
-        )
-      if (sport)
-        add(
-          'aero',
-          'carbon',
-          side(
-            [
-              [106, 680],
-              [390, 776],
-              [508, 782],
-              [351, 689],
-              [282, 657],
-            ],
-            17,
-            d * 234,
-          ),
-        )
+      let end = cruiser ? r - 86 : r + 32,
+        high = cruiser ? 219 : sport ? 397 : 339
+      let angle = (Math.atan2(high - 213, -end - 301) * 180) / Math.PI
+      let t = rot(90 - angle, 0, 0) + move(216 * d, -331, 222)
+      const length = Math.hypot(end + 331, high - 222)
+      add(
+        'silencer',
+        classic || cruiser ? 'metal' : 'titanium',
+        'cone(49,73,' + n(length) + ',segs=20)' + move(0, 0, length / 2) + t,
+      )
+      add('heatshield', 'carbon', cyl(73, length * 0.48, 20) + move(0, 0, length * 0.66) + t)
+      for (let p of [0.41, 0.88, 0.97])
+        add('clamp', 'metal', cyl(75, 13, 20) + move(0, 0, length * p) + t)
+      add('endcap', 'alloy', pipe(72, 37, 45, 24) + move(0, 0, length) + t)
+      add('outlet', 'tread', cyl(38, 21, 20) + move(0, 0, length + 6) + t)
     }
-  }
-  if (sport || adv) {
-    let nose = adv ? 828 : i === 1 ? 895 : 867
+  if (!custom) {
+    // Saddle, undertray, tail and tank use elliptical lofts with changing cross sections.
+    let rise = cruiser ? 12 : i === 1 ? 164 : 134
     add(
-      'nose',
+      'tail',
       'paint',
       pod([
-        [443, 895, 112, 40],
-        [606, 916, 209, 92],
-        [730, 894, 211, 79],
-        [819, nose + 19, 164, 55],
-        [892, nose, 64, 18],
+        [r - 99, seat + rise, 42, 13],
+        [r + 3, seat + rise - 16, 137, 43],
+        [r + 157, seat + rise - 63, 166, 74],
+        [-326, seat - 59, 149, 68],
+        [-86, seat - 92, 133, 61],
       ]),
     )
     add(
-      'intake',
+      'undertray',
       'carbon',
       pod([
-        [636, 825, 137, 65],
-        [771, 821, 185, 61],
-        [870, nose - 24, 114, 32],
-        [889, nose - 13, 69, 17],
+        [r - 91, seat + rise - 14, 45, 7],
+        [r + 56, seat + rise - 65, 119, 28],
+        [-363, seat - 98, 137, 44],
+        [-54, seat - 131, 137, 62],
       ]),
     )
     add(
-      'windscreen',
-      'glass',
+      'riderSeat',
+      'saddle',
       pod([
-        [462, adv ? 1290 : 1139, 105, 7],
-        [538, adv ? 1227 : 1106, 147, 17],
-        [670, 1036, 145, 28],
-        [797, nose + 45, 104, 17],
+        [-532, seat + rise * 0.6, 131, 24],
+        [-416, seat + 32, 155, 45],
+        [-310, seat, 143, 37],
+        [-174, seat, 113, 31],
+        [-66, seat + 42, 96, 38],
       ]),
-      65,
     )
-    for (const d of sides) {
+    add(
+      'pillion',
+      'saddle',
+      pod([
+        [r - 45, seat + rise + 17, 94, 9],
+        [r + 88, seat + rise + 31, 137, 21],
+        [-505, seat + rise * 0.63 + 12, 132, 18],
+      ]),
+    )
+    add(
+      'stop',
+      'brake',
+      pod([
+        [r - 108, seat + rise, 64, 9],
+        [r - 82, seat + rise - 4, 106, 17],
+        [r - 9, seat + rise - 12, 121, 10],
+      ]),
+    )
+    let h = cruiser ? -80 : 0
+    add(
+      'tank',
+      'paint',
+      pod([
+        [-143, 815 + h, 74, 35],
+        [-82, 838 + h, 131, 77],
+        [42, 868 + h, 182, 113],
+        [182, 888 + h, 201, 122],
+        [251, 887 + h, 195, 119],
+        [344, 879 + h, 155, 91],
+        [401, 850 + h, 85, 49],
+      ]),
+      70,
+    )
+    add(
+      'spine',
+      'carbon',
+      pod([
+        [-117, 857 + h, 19, 8],
+        [34, 974 + h, 53, 13],
+        [174, 1005 + h, 60, 12],
+        [253, 1001 + h, 58, 12],
+        [353, 955 + h, 38, 10],
+      ]),
+    )
+    add('cap', 'metal', cyl(53, 11, 32) + move(0, 191, 1017 + h))
+    add('key', 'frame', cyl(41, 10, 24) + move(0, 191, 1024 + h))
+    if (sport || naked) {
+      add('radiator', 'tread', box(414, 82, 297, 15) + rot(-17, 0, 0) + move(0, 343, 589))
       add(
-        'cheek',
-        'paint',
+        'grille',
+        'frame',
+        box(389, 12, 6) +
+          move(0, 0, -118) +
+          ' | array(19,(0,0,13))' +
+          rot(-17, 0, 0) +
+          move(0, 386, 569),
+      )
+      add(
+        'belly',
+        'carbon',
         pod([
-          [440, 745, 31, 54, d * 198],
-          [526, 801, 39, 88, d * 196],
-          [668, 852, 27, 59, d * 185],
-          [754, 877, 16, 44, d * 159],
+          [-249, 186, 94, 28],
+          [34, 185, 204, 63],
+          [269, 216, 213, 80],
+          [392, 290, 146, 26],
         ]),
       )
-      add(
-        'intakeRim',
-        'frame',
-        tube(19, [d * 49, 873, nose - 26], [d * 128, 836, nose - 7], [d * 190, 766, 898]),
-      )
-      add(
-        'socket',
-        'glass',
-        tube(31, [d * 47, 886, nose], [d * 123, 844, nose + 21], [d * 187, 756, 933]),
-      )
-      add(
-        'daylight',
-        'led',
-        tube(10, [d * 42, 918, nose + 3], [d * 124, 876, nose + 24], [d * 187, 791, 937]),
-      )
-      add(
-        'blade',
-        'carbon',
-        side(
-          [
-            [607, 801],
-            [727, 854],
-            [787, 848],
-            [751, 826],
-            [678, 799],
-          ],
-          47,
-          d * 198,
-        ),
-      )
-      if (i === 1) {
-        add(
-          'racingDuct',
-          'carbon',
-          side(
-            [
-              [132, 460],
-              [243, 530],
-              [392, 555],
-              [265, 433],
-              [168, 412],
-            ],
-            23,
-            d * 239,
-          ),
-        )
-        for (let n = 0; n < 3; n++)
+      for (const d of sides) {
+        if (sport) {
           add(
-            'aeroFin',
+            'duct',
+            'carbon',
+            side(
+              [
+                [44, 195],
+                [301, 195],
+                [421, 380],
+                [475, 595],
+                [322, 581],
+                [277, 360],
+              ],
+              73,
+              d * 169,
+            ),
+          )
+          add(
+            'shroud',
+            'paint',
+            pod([
+              [197, 402, 17, 73, d * 199],
+              [292, 452, 40, 134, d * 201],
+              [409, 543, 39, 115, d * 208],
+              [475, 607, 23, 61, d * 203],
+            ]),
+          )
+          add(
+            'intakeTrim',
+            'alloy',
+            side(
+              [
+                [141, 435],
+                [279, 594],
+                [464, 628],
+                [381, 531],
+                [250, 472],
+              ],
+              24,
+              d * 214,
+            ),
+          )
+          add('louvre', 'metal', tube(5, [d * 235, 311, 513], [d * 245, 413, 594]))
+          add(
+            'seam',
+            'carbon',
+            tube(7, [d * 241, 413, 661], [d * 240, 337, 570], [d * 208, 155, 436]),
+          )
+          add(
+            'bellyWing',
             'paint',
             side(
               [
-                [136, 422 + n * 31],
-                [325, 469 + n * 31],
-                [365, 495 + n * 31],
-                [224, 464 + n * 31],
+                [-121, 162],
+                [253, 173],
+                [387, 274],
+                [462, 540],
+                [390, 527],
+                [247, 340],
+                [133, 264],
               ],
               19,
-              d * 258,
+              d * 196,
             ),
           )
+          add(
+            'fin',
+            'carbon',
+            side(
+              [
+                [114, 282],
+                [360, 477],
+                [466, 699],
+                [284, 727],
+                [130, 605],
+                [249, 499],
+              ],
+              19,
+              d * 212,
+            ),
+          )
+          add(
+            'vent',
+            'paint',
+            side(
+              [
+                [115, 456],
+                [469, 664],
+                [452, 605],
+                [219, 427],
+              ],
+              17,
+              d * 234,
+            ),
+          )
+          add(
+            'stripe',
+            'accent',
+            side(
+              [
+                [-38, 186],
+                [265, 239],
+                [338, 282],
+                [238, 211],
+              ],
+              4,
+              d * 208,
+            ),
+          )
+        }
+        let width = sport ? 234 : 212
         add(
-          'ledSlit',
-          'led',
-          tube(9, [d * 38, 915, nose - 12], [d * 99, 897, nose - 28], [d * 156, 842, nose + 6]),
+          'sidePanel',
+          'paint',
+          pod([
+            [-17, 724, 12, 12, d * 164],
+            [139, 764, 43, 79, d * 178],
+            [325, 740, 56, 126, d * 188],
+            [449, 772, 46, 125, d * 193],
+            [sport ? 650 : 517, 837, 37, 61, d * 164],
+          ]),
         )
-      } else add('projector', 'led', cyl(15, 24, 20) + rot(90, 0, 0) + move(111 * d, 879, nose - 10))
+        if (sport) {
+          add(
+            'slash',
+            'accent',
+            side(
+              [
+                [72, 736],
+                [338, 841],
+                [421, 845],
+                [250, 762],
+              ],
+              8,
+              d * 242,
+            ),
+          )
+          add(
+            'trim',
+            'accent',
+            side(
+              [
+                [212, 723],
+                [415, 829],
+                [441, 828],
+                [326, 754],
+              ],
+              8,
+              d * 245,
+            ),
+          )
+          for (const [j, z] of [
+            [276, 708],
+            [395, 767],
+            [279, 265],
+            [372, 408],
+          ])
+            add(
+              'rivet',
+              'metal',
+              cyl(6, 9, 8) + axle + move(d * (z < 300 ? 207 : z < 510 ? 237 : 244), j, z),
+            )
+        } else
+          add(
+            'badge',
+            'accent',
+            side(
+              [
+                [265, 711],
+                [341, 772],
+                [403, 791],
+                [334, 734],
+              ],
+              8,
+              d * 243,
+            ),
+          )
+        if (sport)
+          add(
+            'aero',
+            'carbon',
+            side(
+              [
+                [106, 680],
+                [390, 776],
+                [508, 782],
+                [351, 689],
+                [282, 657],
+              ],
+              17,
+              d * 234,
+            ),
+          )
+      }
     }
-  }
-  if (adv) {
-    for (const d of sides) {
-      add('pannier', 'alloy', box(245, 503, 349, 35) + move(d * 312, r + 52, 714))
-      add('lid', 'titanium', box(254, 511, 89, 20) + move(d * 312, r + 52, 871))
-      add('lock', 'metal', box(32, 81, 67, 10) + move(d * 439, r + 52, 837))
-      add('rack', 'frame', tube(14, [d * 120, -388, 773], [d * 197, -479, 799], [d * 236, -742, 802]))
+    if (sport) {
+      let nose = i === 1 ? 895 : 867
+      add(
+        'nose',
+        'paint',
+        pod([
+          [443, 895, 112, 40],
+          [606, 916, 209, 92],
+          [730, 894, 211, 79],
+          [819, nose + 19, 164, 55],
+          [892, nose, 64, 18],
+        ]),
+      )
+      add(
+        'intake',
+        'carbon',
+        pod([
+          [636, 825, 137, 65],
+          [771, 821, 185, 61],
+          [870, nose - 24, 114, 32],
+          [889, nose - 13, 69, 17],
+        ]),
+      )
+      add(
+        'windscreen',
+        'glass',
+        pod([
+          [462, 1139, 105, 7],
+          [538, 1106, 147, 17],
+          [670, 1036, 145, 28],
+          [797, nose + 45, 104, 17],
+        ]),
+        65,
+      )
+      for (const d of sides) {
+        add(
+          'cheek',
+          'paint',
+          pod([
+            [440, 745, 31, 54, d * 198],
+            [526, 801, 39, 88, d * 196],
+            [668, 852, 27, 59, d * 185],
+            [754, 877, 16, 44, d * 159],
+          ]),
+        )
+        add(
+          'intakeRim',
+          'frame',
+          tube(19, [d * 49, 873, nose - 26], [d * 128, 836, nose - 7], [d * 190, 766, 898]),
+        )
+        add(
+          'socket',
+          'glass',
+          tube(31, [d * 47, 886, nose], [d * 123, 844, nose + 21], [d * 187, 756, 933]),
+        )
+        add(
+          'daylight',
+          'led',
+          tube(10, [d * 42, 918, nose + 3], [d * 124, 876, nose + 24], [d * 187, 791, 937]),
+        )
+        add(
+          'blade',
+          'carbon',
+          side(
+            [
+              [607, 801],
+              [727, 854],
+              [787, 848],
+              [751, 826],
+              [678, 799],
+            ],
+            47,
+            d * 198,
+          ),
+        )
+        if (i === 1) {
+          add(
+            'racingDuct',
+            'carbon',
+            side(
+              [
+                [132, 460],
+                [243, 530],
+                [392, 555],
+                [265, 433],
+                [168, 412],
+              ],
+              23,
+              d * 239,
+            ),
+          )
+          for (let n = 0; n < 3; n++)
+            add(
+              'aeroFin',
+              'paint',
+              side(
+                [
+                  [136, 422 + n * 31],
+                  [325, 469 + n * 31],
+                  [365, 495 + n * 31],
+                  [224, 464 + n * 31],
+                ],
+                19,
+                d * 258,
+              ),
+            )
+          add(
+            'ledSlit',
+            'led',
+            tube(9, [d * 38, 915, nose - 12], [d * 99, 897, nose - 28], [d * 156, 842, nose + 6]),
+          )
+        } else
+          add('projector', 'led', cyl(15, 24, 20) + rot(90, 0, 0) + move(111 * d, 879, nose - 10))
+      }
     }
   }
   section = 'steer'
-  if (!sport && !adv) {
+  if (custom) custom.cockpit()
+  else if (!sport && !adv) {
     let m = rot(-82, 0, 0) + move(0, 597, 866)
     add('lampShell', 'alloy', cyl(128, 139, 36) + m)
     add('lampRing', 'metal', pipe(122, 106, 21) + move(0, 0, 71) + m)
@@ -760,7 +840,11 @@ function bike(id, i) {
         ]),
       )
       for (const d of sides)
-        add('signature', 'led', tube(12, [64 * d, 699, 830], [111 * d, 680, 922], [153 * d, 633, 948]))
+        add(
+          'signature',
+          'led',
+          tube(12, [64 * d, 699, 830], [111 * d, 680, 922], [153 * d, 633, 948]),
+        )
     } else add('halo', 'led', pipe(99, 90, 7) + move(0, 0, 87) + m)
     add('lowBeam', 'led', box(180, 16, 6) + move(0, 0, 89) + m)
   }
@@ -768,49 +852,59 @@ function bike(id, i) {
     let x = 107 * d
     const at = (z) => [x, f - ((z - 314) * (f - 431)) / 593, z]
     add('stanchion', classic || cruiser ? 'metal' : 'gold', tube(34, at(571), at(953)))
-    add('yoke', 'metal', tube(21, at(900), [0, 425, 900]))
+    if (!custom) add('yoke', 'metal', tube(21, at(900), [0, 425, 900]))
     add('yoke', 'frame', tube(23, at(731), [0, 506, 731]))
     for (const z of [587, 602, 728, 908, 942])
       add('stanchion', z === 942 ? 'metal' : 'frame', tube(38, at(z - 5), at(z + 5)))
-    add('stanchion', 'alloy', cyl(22, 15, 6) + rot(24, 0, 0) + move(...at(956)))
-    add('stanchion', 'metal', cyl(11, 8, 10) + rot(24, 0, 0) + move(...at(967)))
-    add('bar', 'frame', tube(14, [0, 409, 909], [d * 156, 414, bars], [d * 324, 327, bars - 21]))
-    add('grip', 'rubber', tube(21, [d * 212, 386, bars - 8], [d * 326, 326, bars - 22]))
-    add('leverPin', 'titanium', cyl(10, 28, 12) + move(d * 176, 410, bars))
-    section = d === 1 ? 'frontLever' : 'clutch'
-    add('lever', 'metal', tube(6, [d * 176, 410, bars], [d * 239, 455, bars], [d * 349, 391, bars - 36]))
-    add('leverTip', 'alloy', cyl(9, 14, 12) + move(d * 349, 391, bars - 36))
-    section = 'steer'
-    add('switch', 'brake', box(13, 16, 12, 3) + move(d * 205, 380, bars + 11))
-    add(
-      'stalk',
-      'carbon',
-      tube(10, [d * 184, 402, bars], [d * 293, 499, bars + 132], [d * 375, 516, bars + 173]),
-    )
-    add(
-      'housing',
-      'carbon',
-      pod([
-        [475, bars + 183, 69, 33, d * 390],
-        [508, bars + 181, 82, 44, d * 390],
-        [560, bars + 173, 46, 21, d * 390],
-      ]),
-    )
-    add(
-      'reflection',
-      'mirror',
-      pod([
-        [468, bars + 183, 57, 27, d * 390],
-        [479, bars + 183, 68, 34, d * 390],
-      ]),
-    )
-    add('signal', 'amber', tube(7, [d * 365, 562, bars + 179], [d * 437, 548, bars + 178]))
+    if (!custom) {
+      add('stanchion', 'alloy', cyl(22, 15, 6) + rot(24, 0, 0) + move(...at(956)))
+      add('stanchion', 'metal', cyl(11, 8, 10) + rot(24, 0, 0) + move(...at(967)))
+      add('bar', 'frame', tube(14, [0, 409, 909], [d * 156, 414, bars], [d * 324, 327, bars - 21]))
+      add('grip', 'rubber', tube(21, [d * 212, 386, bars - 8], [d * 326, 326, bars - 22]))
+      add('leverPin', 'titanium', cyl(10, 28, 12) + move(d * 176, 410, bars))
+      section = d === 1 ? 'frontLever' : 'clutch'
+      add(
+        'lever',
+        'metal',
+        tube(6, [d * 176, 410, bars], [d * 239, 455, bars], [d * 349, 391, bars - 36]),
+      )
+      add('leverTip', 'alloy', cyl(9, 14, 12) + move(d * 349, 391, bars - 36))
+      section = 'steer'
+      add('switch', 'brake', box(13, 16, 12, 3) + move(d * 205, 380, bars + 11))
+      add(
+        'stalk',
+        'carbon',
+        tube(10, [d * 184, 402, bars], [d * 293, 499, bars + 132], [d * 375, 516, bars + 173]),
+      )
+      add(
+        'housing',
+        'carbon',
+        pod([
+          [475, bars + 183, 69, 33, d * 390],
+          [508, bars + 181, 82, 44, d * 390],
+          [560, bars + 173, 46, 21, d * 390],
+        ]),
+      )
+      add(
+        'reflection',
+        'mirror',
+        pod([
+          [468, bars + 183, 57, 27, d * 390],
+          [479, bars + 183, 68, 34, d * 390],
+        ]),
+      )
+      add('signal', 'amber', tube(7, [d * 365, 562, bars + 179], [d * 437, 548, bars + 178]))
+    }
     section = 'slider'
     add('fork', 'metal', tube(24, at(318), at(632)))
     add('lower', 'frame', tube(33, at(299), at(464)))
     add('wheelSpindle', 'metal', cyl(19, 75, 6) + axle + move(x, f, 314))
     const caliper = rot(-27, 0, 0) + move(87 * d, f - 119, 379)
-    add('bremse', 'bronze', box(49, 72, 130, 16) + ' | cut(box(14,86,146) | move(0,18,0))' + caliper)
+    add(
+      'bremse',
+      'bronze',
+      box(49, 72, 130, 16) + ' | cut(box(14,86,146) | move(0,18,0))' + caliper,
+    )
     add('bremse', 'bronze', box(49, 29, 134, 8) + move(0, -33, 0) + caliper)
     add('bremse', 'frame', box(29, 53, 103, 6) + move(0, -3, 0) + caliper)
     for (const offset of [-28, 28]) {
@@ -850,7 +944,7 @@ function bike(id, i) {
   }
   add('bracket', 'iron', tube(14, [0, 416, 884], [0, 527, 972]))
   if (!sport && !adv) add('lampMount', 'alloy', tube(24, [0, 407, 870], [0, 573, 872]))
-  add('cluster', 'carbon', box(220, 41, 124, 15) + rot(-38, 0, 0) + move(0, 514, 978))
+  if (!custom) add('cluster', 'carbon', box(220, 41, 124, 15) + rot(-38, 0, 0) + move(0, 514, 978))
   section = 'slider'
   add(
     'mudguard',
@@ -1037,6 +1131,7 @@ for (const d of sides) {
       [305, 910, 41, 37, 212],
     ]),
   )
+  // Finger shells and palm pads use the articulated hand surface in garments.mjs.
   add(
     'stitch',
     'metal',
@@ -1110,39 +1205,115 @@ add(
     [399, 1281, 20, 31],
   ]),
 )
+// The shield section follows the helmet brow and cheek.
+function shield(edge, offset) {
+  return loft(
+    [
+      [216, 128, 17],
+      [242, 129, 29],
+      [276, 123, 44],
+      [304, 114, 51],
+      [328, 102, 55],
+      [348, 88, 56],
+      [364, 69, 54],
+      [376, 48, 51],
+      [382, 29, 49],
+      [385, 8, 48],
+    ].map(([t, w, h]) => [
+      t,
+      loop(40, (a) => [
+        (w + offset) * Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.61,
+        -1368 - (h + edge) * Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** 0.72,
+      ]),
+    ]),
+  )
+}
+add('seal', 'rubber', shield(4.5, 0), 75)
+add('visor', 'glass', shield(-0.5, 2.8) + move(0, 3, 0), 76)
 add(
-  'seal',
+  'brow',
   'frame',
   hull([
-    [214, 1362, 128, 31],
-    [266, 1365, 129, 51],
-    [316, 1364, 115, 59],
-    [366, 1364, 84, 56],
-    [389, 1362, 39, 45],
+    [307, 1410, 58, 4],
+    [339, 1420, 79, 7],
+    [372, 1419, 56, 6],
+    [391, 1416, 11, 3],
   ]),
-)
-add(
-  'visor',
-  'glass',
-  hull([
-    [216, 1362, 129, 21],
-    [264, 1366, 131, 44],
-    [317, 1365, 118, 53],
-    [360, 1364, 94, 50],
-    [384, 1363, 64, 46],
-    [395, 1363, 25, 39],
-  ]),
-  76,
 )
 add(
   'intake',
   'rubber',
   hull([
-    [388, 1284, 48, 19],
-    [399, 1288, 31, 14],
-    [402, 1289, 17, 11],
+    [382, 1285, 48, 20],
+    [400, 1288, 33, 17],
+    [406, 1289, 20, 12],
   ]),
 )
+for (let n = -1; n <= 1; n++)
+  add('slat', 'frame', box(46 - 4 * Math.abs(n), 4, 2.6) + move(0, 405, 1288 + n * 6))
+add(
+  'extractor',
+  'rubber',
+  hull([
+    [65, 1408, 35, 7],
+    [77, 1410, 72, 15],
+    [118, 1424, 77, 13],
+  ]),
+)
+add(
+  'spoiler',
+  'carbon',
+  hull([
+    [55, 1420, 56, 3],
+    [65, 1423, 82, 6],
+    [93, 1429, 93, 11],
+    [127, 1444, 66, 10],
+  ]),
+)
+// The touring peak uses a separate material so the sport shell can omit it.
+add(
+  'peak',
+  'saddle',
+  loft(
+    [
+      [251, 125, 1441, 53],
+      [304, 123, 1455, 29],
+      [345, 114, 1454, 21],
+      [391, 99, 1449, 13],
+      [427, 83, 1441, 9],
+      [448, 57, 1434, 5],
+      [455, 25, 1431, 2],
+    ].map(([y, w, h, a]) => {
+      const lip = loop(24, (u) => [w * Math.cos(u), -h + a * Math.cos(u) ** 2 - 4 * Math.sin(u)])
+      return [y, lip]
+    }),
+  ),
+  69,
+)
+for (const d of sides) {
+  add(
+    'peak',
+    'saddle',
+    pod([
+      [239, 1381, 5, 12, d * 125],
+      [251, 1397, 7, 36, d * 122],
+      [275, 1412, 7, 17, d * 118],
+      [293, 1426, 7, 8, d * 116],
+    ]),
+  )
+  for (let i = 0; i < 3; i++)
+    add('exhaust', 'frame', box(3, 12, 13) + move(d * (14 + i * 12), 64, 1407))
+  add('jaw', 'frame', tube(3, [d * 113, 294, 1308], [d * 84, 353, 1307], [d * 46, 390, 1302]))
+  add(
+    'chinVent',
+    'rubber',
+    pod([
+      [312, 1275, 11, 9, d * 102],
+      [341, 1278, 9, 12, d * 89],
+      [375, 1289, 7, 6, d * 64],
+    ]),
+  )
+}
 for (const d of sides) {
   add('visorLock', 'frame', cyl(27, 12, 32) + axle + move(d * 129, 245, 1364))
   add('fastener', 'metal', cyl(11, 15, 24) + axle + move(d * 130, 245, 1364))
@@ -1168,29 +1339,30 @@ for (const d of sides) {
 }
 save('helmet')
 start()
+// Raised collar with a folded edge wraps the base of the helmet.
 add(
   'neck',
   'rubber',
   pod([
-    [16, 1197, 67, 24],
-    [60, 1222, 94, 59],
-    [122, 1228, 104, 78],
-    [167, 1215, 90, 79],
-    [195, 1219, 68, 67],
-    [210, 1223, 56, 49],
+    [6, 1200, 37, 39],
+    [58, 1202, 88, 73],
+    [122, 1209, 98, 92],
+    [175, 1214, 80, 89],
+    [224, 1224, 54, 58],
+    [239, 1232, 21, 33],
   ]),
 )
 add(
-  'kidney',
+  'collar',
   'saddle',
   pod([
-    [-381, 959, 59, 30],
-    [-328, 965, 117, 58],
-    [-263, 967, 148, 73],
-    [-206, 977, 154, 83],
-    [-167, 984, 144, 85],
-    [-101, 1012, 123, 80],
-    [-75, 1033, 92, 46],
+    [-23, 1236, 37, 20],
+    [2, 1238, 87, 39],
+    [42, 1231, 111, 52],
+    [102, 1216, 118, 56],
+    [154, 1197, 106, 54],
+    [201, 1173, 74, 42],
+    [217, 1165, 36, 22],
   ]),
 )
 for (const d of sides) {

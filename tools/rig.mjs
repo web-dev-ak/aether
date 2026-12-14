@@ -1,10 +1,17 @@
 // Bind the licensed crouch mesh in metres to the same frame as the Sculta motorcycles.
 // Source axes are +Z forward. Joint landmarks below are in source model space.
 import fs from 'node:fs'
+import { garments, fabricModes } from './garments.mjs'
 import { loadSculta } from 'sculta-3d'
 import { NodeIO, Logger } from '@gltf-transform/core'
 import { EXTMeshoptCompression } from '@gltf-transform/extensions'
-import { prune, simplify, weld, transformPrimitive } from '@gltf-transform/functions'
+import {
+  prune,
+  simplify,
+  weld,
+  transformPrimitive,
+  joinPrimitives,
+} from '@gltf-transform/functions'
 import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer'
 await Promise.all([MeshoptEncoder.ready, MeshoptSimplifier.ready])
 const io = new NodeIO()
@@ -47,6 +54,14 @@ for (const [s, i] of [
   joint('Elbow' + s, 'Arm' + s, i * 0.213, 0.515, 0.327)
   joint('Wrist' + s, 'Elbow' + s, i * 0.195, 0.52, 0.551)
   joint('Palm' + s, 'Wrist' + s, i * 0.181, 0.526, 0.635)
+  for (const [finger, offset] of [
+    ['Index', 0.034],
+    ['Middle', 0.0115],
+  ]) {
+    const x = i * (0.181 - offset / 1.09)
+    joint(finger + s, 'Palm' + s, x, 0.56, 0.651)
+    joint(finger + s + 'Tip', finger + s, x, 0.56, 0.697)
+  }
   joint('Thigh' + s, 'Pelvis', i * 0.098, 0.536, -0.052)
   joint('Knee' + s, 'Thigh' + s, i * 0.244, 0.512, 0.293)
   joint('Ankle' + s, 'Knee' + s, i * 0.206, 0.199, 0.024)
@@ -59,7 +74,7 @@ const blend = (v, a, b) => {
   const t = Math.max(0, Math.min(1, (v - a) / (b - a)))
   return t * t * (3 - 2 * t)
 }
-const names = ['GloveL', 'GloveR', 'BaseLayer', 'Jacket', 'Leathers', 'Boot', 'Sole', 'Helmet', 'Visor']
+const names = { 4: 'Leathers', 5: 'Boot', 6: 'Sole' }
 function weights(part, X, y, z) {
   const x = Math.abs(X),
     s = X >= 0 ? 'L' : 'R',
@@ -68,18 +83,13 @@ function weights(part, X, y, z) {
     if (t > 0) w[name] = (w[name] || 0) + t
   }
   const limb = (name, t) => put(name + s, t)
-  if (part >= 7) return { Head: 1 }
-  if (part < 2) {
-    const fingers = blend(z, 0.594, 0.677)
-    limb('Wrist', 1 - fingers)
-    limb('Palm', fingers)
-  } else if (part >= 5) {
+  if (part >= 5) {
     const cuff = blend(y, 0.2, 0.303) * blend(z, 0.03, 0.11)
     const toe = blend(y, 0.115, 0.035) * blend(z, 0.034, 0.093)
     limb('Knee', cuff)
     limb('Ankle', 1 - cuff - toe)
     limb('Toe', toe)
-  } else if (part === 4 || (part === 2 && y < 0.653)) {
+  } else {
     const hip = blend(x + 0.53 * z, 0.075, 0.211) * blend(y, 0.661, 0.545)
     const knee = blend(z, 0.176, 0.32) * blend(y, 0.594, 0.438)
     const calf = blend(y, 0.503, 0.359)
@@ -87,51 +97,18 @@ function weights(part, X, y, z) {
     put('Pelvis', 1 - hip)
     limb('Thigh', hip - shin)
     limb('Knee', shin)
-  } else {
-    const head = blend(y, 0.735, 0.816) * blend(z, 0.32, 0.402) * blend(x, 0.11, 0.067)
-    const arm = part === 2 ? 0 : blend(x, 0.121, 0.185) * blend(z, 0.135, 0.28) * blend(y, 0.9, 0.786)
-    const wrist = blend(z, 0.468, 0.568) * blend(y, 0.69, 0.59)
-    const elbow = blend(y, 0.632, 0.51) * blend(z, 0.282, 0.394)
-    const clav = blend(y, 0.724, 0.84)
-    limb('Wrist', arm * wrist)
-    limb('Elbow', arm * (1 - wrist) * elbow)
-    limb('Arm', arm * (1 - wrist) * (1 - elbow) * (1 - clav))
-    limb('Clavicle', arm * (1 - wrist) * (1 - elbow) * clav)
-    const chest = blend(z + y * 0.5, 0.376, 0.609),
-      waist = blend(y + z * 0.5, 0.51, 0.66)
-    put('Neck', head)
-    const t = Math.max(0, 1 - arm - head)
-    put('Thorax', t * chest)
-    put('Lumbar', t * (1 - chest) * waist)
-    put('Pelvis', t * (1 - chest) * (1 - waist))
   }
   return w
 }
 const primitives = root.listMeshes().flatMap((m) => m.listPrimitives())
-for (const node of root.listNodes()) if (node.getMesh()) node.setSkin(skin).setTranslation([0, 0, 0])
+for (const node of root.listNodes())
+  if (node.getMesh()) node.setSkin(skin).setTranslation([0, 0, 0])
 for (const [part, p] of primitives.entries()) {
-  if (part >= 7) {
+  // Keep the fitted lower body and footwear of the scan. The new upper
+  // garment replaces the joined chest, sleeves, hands and helmet surfaces.
+  if (!(part in names)) {
     p.dispose()
     continue
-  }
-  if (part === 2) {
-    // The source has welded forearms and knee panels. Detach the old sleeves
-    // and close the contact region with the articulated knee protector.
-    const indices = p.getIndices(),
-      values = indices.getArray(),
-      xyz = p.getAttribute('POSITION')
-    const keep = []
-    for (let t = 0; t < values.length; t += 3) {
-      const tri = values.slice(t, t + 3)
-      if (
-        !tri.some((i) => {
-          const [, y, z] = xyz.getElement(i, [])
-          return (y < 0.67 && z > 0.336) || y > 0.69
-        })
-      )
-        keep.push(...tri)
-    }
-    indices.setArray(new Uint32Array(keep))
   }
   const a = p.getAttribute('POSITION'),
     ids = new Uint8Array(a.getCount() * 4),
@@ -148,6 +125,14 @@ for (const [part, p] of primitives.entries()) {
     })
   }
   transformPrimitive(p, [-1.09, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0.389, 0.247, 1])
+  p.setAttribute('TEXCOORD_0', null)
+  if (part === 4) {
+    for (let i = 0; i < a.getCount(); i++) {
+      const [x, y, z] = a.getElement(i, [])
+      const seat = blend(z, 0.065, 0.245) * blend(y, 0.72, 0.936)
+      a.setElement(i, [x * (1 - 0.16 * seat), y, z - 0.04 * seat])
+    }
+  }
   p.setAttribute('JOINTS_0', data('Bones', 'VEC4', ids)).setAttribute(
     'WEIGHTS_0',
     data('Weights', 'VEC4', w),
@@ -155,19 +140,16 @@ for (const [part, p] of primitives.entries()) {
   p.setMaterial(
     doc
       .createMaterial(names[part])
-      .setBaseColorFactor(part === 8 ? [0.018, 0.04, 0.055, 1] : [0.021, 0.024, 0.031, 1])
-      .setMetallicFactor(part >= 7 ? 0.55 : 0)
-      .setRoughnessFactor(part >= 7 ? 0.18 : 0.57),
+      .setBaseColorFactor([0.021, 0.024, 0.031, 1])
+      .setRoughnessFactor(0.57),
   )
 }
 const sc = await loadSculta()
-for (const asset of ['helmet', 'cuffs', 'armour']) {
+async function equipment(asset) {
   const session = sc.createSession()
   session.eval(fs.readFileSync('models/' + asset + '.pipe', 'utf8'))
   const raw = await io.readBinary(session.exportSceneBytes('glb'))
   session.free()
-  const mesh = doc.createMesh(asset)
-  scene.addChild(doc.createNode(asset).setMesh(mesh).setSkin(skin))
   const bins = {}
   for (const node of raw.getRoot().listNodes()) {
     const part = node.getName().split('__')[1].split('_')[0]
@@ -175,15 +157,22 @@ for (const asset of ['helmet', 'cuffs', 'armour']) {
     const material = p.getMaterial().getName()
     const slot =
       asset === 'helmet'
-        ? { glass: 'Visor', carbon: 'Helmet', rubber: 'Gasket', frame: 'Trim', metal: 'Fastener' }[
-            material
-          ]
+        ? {
+            glass: 'Visor',
+            carbon: 'Helmet',
+            rubber: 'Gasket',
+            frame: 'Trim',
+            metal: 'Fastener',
+            saddle: 'Peak',
+          }[material]
         : asset === 'cuffs'
           ? 'Sleeve' + material
           : 'Armour' + material
     const bin = (bins[slot] ??= { p: [], n: [], i: [], w: [], j: [] })
     const start = bin.p.length / 3
-    const copy = p.clone()
+    // Sculta reuses geometry across repeated pads. A primitive clone still
+    // aliases the accessors and would apply the earlier instance's pose twice.
+    const copy = joinPrimitives([p])
     transformPrimitive(copy, node.getWorldMatrix())
     const pos = copy.getAttribute('POSITION'),
       normal = copy.getAttribute('NORMAL')
@@ -200,15 +189,10 @@ for (const asset of ['helmet', 'cuffs', 'armour']) {
         to = 'Wrist' + s
         t = blend(-z, 0.221, 0.325)
       }
-      if (part === 'neck') {
+      if (part === 'neck' || part === 'collar') {
         from = 'Thorax'
         to = 'Neck'
         t = blend(y, 1.17, 1.26)
-      }
-      if (part === 'kidney') {
-        from = 'Pelvis'
-        to = 'Lumbar'
-        t = blend(y, 0.947, 1.04)
       }
       if (part === 'knee' || part === 'slider') {
         from = 'Thigh' + s
@@ -220,10 +204,24 @@ for (const asset of ['helmet', 'cuffs', 'armour']) {
     }
     for (const i of copy.getIndices().getArray()) bin.i.push(i + start)
   }
+  return bins
+}
+// A glTF mesh shares its weight vector across all its primitives. Keep the
+// rigid pads, hardware and gloves out of the morph texture.
+const fabric = doc
+  .createMesh('fabric')
+  .setWeights(fabricModes.map(() => 0))
+  .setExtras({ targetNames: fabricModes })
+scene.addChild(doc.createNode('fabric').setMesh(fabric).setSkin(skin))
+for (const asset of ['helmet', 'cuffs', 'armour', 'suit']) {
+  const mesh = doc.createMesh(asset)
+  scene.addChild(doc.createNode(asset).setMesh(mesh).setSkin(skin))
+  const bins = asset === 'suit' ? garments(world, index) : await equipment(asset)
   for (const [slot, b] of Object.entries(bins)) {
     const p = doc.createPrimitive().setIndices(data('Faces', 'SCALAR', new Uint32Array(b.i)))
     p.setAttribute('POSITION', data('Position', 'VEC3', new Float32Array(b.p)))
     p.setAttribute('NORMAL', data('Normal', 'VEC3', new Float32Array(b.n)))
+    if (b.uv) p.setAttribute('TEXCOORD_0', data('Pattern', 'VEC2', new Float32Array(b.uv)))
     p.setAttribute('JOINTS_0', data('Bones', 'VEC4', new Uint8Array(b.j)))
     p.setAttribute('WEIGHTS_0', data('Weights', 'VEC4', new Float32Array(b.w)))
     p.setMaterial(
@@ -233,7 +231,17 @@ for (const asset of ['helmet', 'cuffs', 'armour']) {
         .setMetallicFactor(asset === 'helmet' ? 0.49 : 0.09)
         .setRoughnessFactor(asset === 'helmet' ? 0.2 : 0.48),
     )
-    mesh.addPrimitive(p)
+    if (b.targets) {
+      for (const [i, target] of b.targets.entries()) {
+        p.addTarget(
+          doc
+            .createPrimitiveTarget(fabricModes[i])
+            .setAttribute('POSITION', data('Cloth delta', 'VEC3', new Float32Array(target.p)))
+            .setAttribute('NORMAL', data('Cloth normal', 'VEC3', new Float32Array(target.n))),
+        )
+      }
+      fabric.addPrimitive(p)
+    } else mesh.addPrimitive(p)
   }
 }
 // A portable idle take for viewers. In game, solve the pose against live controls.
@@ -266,7 +274,8 @@ for (const [key, angle] of [
         .setTargetPath('rotation'),
     )
 }
-await doc.transform(prune())
+// The Three.js clothing shaders consume pattern UVs without a glTF image map.
+await doc.transform(prune({ keepAttributes: true }))
 doc
   .createExtension(EXTMeshoptCompression)
   .setRequired(true)

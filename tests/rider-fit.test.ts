@@ -1,0 +1,247 @@
+import { expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import * as T from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
+import { Rider } from '../src/rider'
+import { Ride, blank } from '../src/physics'
+import { RiderCloth } from '../src/rider-cloth'
+import { Road } from '../src/road'
+import { bikes, defaults } from '../src/config'
+
+async function loadRider() {
+  const bytes = readFileSync('public/assets/rider.glb')
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+  const gltf = await loader.parseAsync(Uint8Array.from(bytes).buffer, '')
+  return new Rider(gltf.scene)
+}
+
+const pivot = new T.Vector3(0, 0.907, -0.431)
+const axis = new T.Vector3(0, Math.cos(0.44), Math.sin(0.44))
+const vertical = new T.Vector3(0, 1, 0)
+const pt = new T.Vector3(),
+  near = new T.Vector3()
+
+// Reconstruct the tube axes from the Sculta drawings. Use the rendered finger skin
+// and the real steering and lever pivots, independently of the animation solver.
+function leverClearance(
+  glove: T.SkinnedMesh,
+  ids: number[],
+  s: number,
+  height: number,
+  swept: boolean,
+  angle: number,
+  steering: T.Quaternion,
+) {
+  const hinge = new T.Vector3(s * 0.176, height, -0.41)
+  const path = swept
+    ? [
+        [213, 451, 5],
+        [235, 453, 8],
+        [263, 444, 16],
+        [323, 408, 32],
+        [349, 400, 36],
+      ]
+    : [
+        [176, 410, 0],
+        [239, 455, 0],
+        [349, 391, 36],
+      ]
+  const line = path.map(([x, z, y]) =>
+    new T.Vector3(s * x * 0.001, height - y * 0.001, -z * 0.001)
+      .sub(hinge)
+      .applyAxisAngle(vertical, angle)
+      .add(hinge)
+      .sub(pivot)
+      .applyQuaternion(steering)
+      .add(pivot),
+  )
+  const segments = line.slice(1).map((p, i) => new T.Line3(line[i], p))
+  let min = Infinity
+  for (const id of ids) {
+    glove.getVertexPosition(id, pt)
+    for (const segment of segments)
+      min = Math.min(min, segment.closestPointToPoint(pt, true, near).distanceToSquared(pt))
+  }
+  return 1000 * Math.sqrt(min) - (swept ? 7 : 6)
+}
+
+it('keeps both gloved hands on the controls through full lock', async () => {
+  const rider = await loadRider(),
+    ride = new Ride(new Road({ ...defaults }))
+  const glove = rider.parts.find((m) => (m.material as T.Material).name === 'GloveHide')!
+  const cuff = rider.parts.find((m) => (m.material as T.Material).name === 'SleeveCuff')!
+  const fingers = ['IndexL', 'MiddleL', 'IndexR', 'MiddleR'].map((name) => {
+    const ids = []
+    const joints = glove.geometry.getAttribute('skinIndex')
+    for (let i = 0; i < joints.count; i++)
+      if (glove.skeleton.bones[joints.getX(i)].name.startsWith(name)) ids.push(i)
+    expect(ids.length).toBeGreaterThan(100)
+    return ids
+  })
+  let worst = 0
+  let innerCuff = Infinity
+  for (const [bike, b] of bikes.entries()) {
+    ride.c.bike = bike
+    let grip = 0,
+      min = Infinity,
+      max = -Infinity
+    for (const bar of [-0.47, -0.25, 0, 0.25, 0.47])
+      for (const v of [0, 1.5, 4])
+        for (const [brake, gas] of [
+          [0, 0],
+          [0, 0.25],
+          [0, 0.5],
+          [0, 0.75],
+          [0, 1],
+          [0.25, 0],
+          [0.5, 0],
+          [0.75, 0],
+          [1, 0],
+        ]) {
+          Object.assign(ride.state, {
+            bar,
+            v,
+            acc: -8 * brake,
+            frontBrake: brake,
+            gas,
+            lean: v > 0 ? bar * 0.46 : 0,
+          })
+          ride.shiftDelay = brake * 0.09
+          const steering = new T.Quaternion().setFromAxisAngle(axis, -bar)
+          rider.update(ride, steering, bar, false)
+          grip = Math.max(grip, rider.gripError)
+          rider.model.updateMatrixWorld(true)
+          glove.skeleton.update()
+          for (const s of [-1, 1]) {
+            const center = new T.Vector3(s * 0.269, b.bar - 0.013, -0.356)
+              .sub(pivot)
+              .applyQuaternion(steering)
+              .add(pivot)
+            const palm = rider.joints[s < 0 ? 'PalmL' : 'PalmR'].bone.getWorldPosition(pt)
+            grip = Math.max(grip, center.distanceTo(palm))
+          }
+          if (b.id === 'vortex' && Math.abs(bar) === 0.47) {
+            cuff.skeleton.update()
+            for (let i = 0; i < cuff.geometry.attributes.position.count; i++) {
+              cuff.getVertexPosition(i, pt)
+              if (pt.x * bar > 0) innerCuff = Math.min(innerCuff, Math.abs(pt.x))
+            }
+          }
+          for (const [i, ids] of fingers.entries()) {
+            const gap = leverClearance(
+              glove,
+              ids,
+              i < 2 ? -1 : 1,
+              b.bar,
+              [0, 2, 3].includes(bike),
+              brake * (i < 2 ? 0.26 : -0.257),
+              steering,
+            )
+            min = Math.min(min, gap)
+            max = Math.max(max, gap)
+          }
+        }
+    worst = Math.max(worst, grip)
+    if (process.env.RIDER_FIT_REPORT)
+      console.log(JSON.stringify({ bike: b.id, gripMm: 1000 * grip, min, max }))
+    expect(min, b.id + ' penetration (mm)').toBeGreaterThan(-0.8)
+    expect(max, b.id + ' separation (mm)').toBeLessThan(0.8)
+  }
+  expect(worst).toBeLessThan(0.002)
+  if (process.env.RIDER_FIT_REPORT) console.log(JSON.stringify({ innerCuffMm: 1000 * innerCuff }))
+  // Widest tank section in tools/motorcycle.mjs is 204 mm from the centerline.
+  expect(innerCuff).toBeGreaterThan(0.204)
+}, 20000)
+
+it('moves the loose hood rim while leaving the sewn collar pinned', async () => {
+  const rider = await loadRider(),
+    ride = new Ride(new Road({ ...defaults, bike: 2 }))
+  const steering = new T.Quaternion()
+  const fabric = rider.parts.filter((p) => p.morphTargetInfluences?.length === 4)
+  const name = (m: T.SkinnedMesh) => (m.material as T.Material).name
+  expect(fabric.map(name).sort()).toEqual(['Bicep', 'Hem', 'Hood', 'Jacket', 'SleeveCuff', 'Yoke'])
+  for (const mesh of fabric) {
+    const geometry = mesh.geometry
+    for (const key of ['position', 'normal'] as const) {
+      const targets = geometry.morphAttributes[key]!
+      expect(targets).toHaveLength(4)
+      for (const attr of targets) {
+        expect(attr.count).toBe(geometry.attributes.position.count)
+        expect(attr.array.every(Number.isFinite)).toBe(true)
+      }
+    }
+  }
+  const hood = fabric.find((p) => name(p) === 'Hood')!
+  const weights = hood.morphTargetInfluences!
+  for (let i = 0; i <= 120; i++) {
+    Object.assign(ride.state, { clock: i / 60, v: i / 3, acc: 3 })
+    rider.update(ride, steering, 0, false)
+  }
+  expect(hood.visible).toBe(true)
+  expect(weights[0]).toBeGreaterThan(0.7)
+  const pos = hood.geometry.morphAttributes.position!
+  const uv = hood.geometry.attributes.uv
+  let rim = 0,
+    pinned = 0
+  for (let i = 0; i < uv.count; i++) {
+    const row = uv.getY(i)
+    if (row < 0.001) {
+      pinned++
+      for (const target of pos)
+        expect(pt.fromBufferAttribute(target, i).length()).toBeLessThan(0.0001)
+    }
+    if (row > 0.095) rim = Math.max(rim, pt.fromBufferAttribute(pos[0], i).length())
+  }
+  expect(pinned).toBeGreaterThan(20)
+  expect(rim).toBeGreaterThan(0.008)
+  const frozen = [...weights]
+  rider.update(ride, steering, 0, true)
+  expect(weights).toEqual(frozen)
+  expect(hood.visible).toBe(false)
+  expect(fabric.find((p) => name(p) === 'SleeveCuff')!.visible).toBe(true)
+  ride.c.reducedMotion = true
+  rider.update(ride, steering, 0, false)
+  expect(weights[0]).toBe(frozen[0])
+  expect(weights.slice(1).every((w) => w === 0)).toBe(true)
+  ride.c.reducedMotion = false
+  ride.c.bike = 0
+  rider.update(ride, steering, 0, false)
+  expect(hood.visible).toBe(false)
+})
+
+it('settles consistently at different frame rates and clears motion on rewind', () => {
+  function sample(hz: number) {
+    const cloth = new RiderCloth(),
+      m = blank(),
+      weights: number[] = []
+    cloth.update(m, 2, false)
+    m.v = 27
+    m.acc = -6
+    for (let i = 1; i <= hz; i++) {
+      m.clock = i / hz
+      cloth.update(m, 2, false)
+    }
+    cloth.apply(weights, false)
+    const moving = [...weights]
+    m.acc = m.v = 0
+    for (let i = 1; i <= hz * 2; i++) {
+      m.clock = 1 + i / hz
+      cloth.update(m, 2, false)
+    }
+    cloth.apply(weights, false)
+    for (const w of weights) expect(Math.abs(w)).toBeLessThan(1e-6)
+    cloth.update({ ...m, clock: 4, v: 40 }, 2, false)
+    cloth.update(blank(), 2, false)
+    cloth.apply(weights, false)
+    expect(weights.every((w) => w === 0)).toBe(true)
+    return moving
+  }
+  const baseline = sample(60)
+  for (const hz of [30, 144]) {
+    const current = sample(hz)
+    expect(current[0]).toBeCloseTo(baseline[0], 8)
+    expect(current[3]).toBeCloseTo(baseline[3], 8)
+    expect(Math.hypot(current[1], current[2])).toBeCloseTo(Math.hypot(baseline[1], baseline[2]), 8)
+  }
+})

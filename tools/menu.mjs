@@ -1,3 +1,5 @@
+import { newRun } from './run-output.mjs'
+const outputDir = newRun('menu')
 import { chromium } from '@playwright/test'
 import { preview } from 'vite'
 import assert from 'node:assert/strict'
@@ -33,7 +35,7 @@ try {
     const shot = async (name) => {
       await page.waitForTimeout(1050)
       await page.mouse.move(1, 1)
-      await page.screenshot({ path: `previews/${name}.jpg`, quality: 94 })
+      await page.screenshot({ path: `${outputDir}${name}.jpg`, quality: 94 })
     }
     async function check(corner) {
       const issues = await page.evaluate((corner) => {

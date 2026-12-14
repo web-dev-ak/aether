@@ -1,10 +1,15 @@
 import * as T from 'three'
 import { clamp, colors, smooth } from './config'
 import type { Ride } from './physics'
+import { gear } from './rider-materials'
+import { RiderCloth } from './rider-cloth'
 
 const V = T.Vector3,
   Q = T.Quaternion
 const pivot = new V(0, 0.907, -0.431)
+// Offset the nominal seat by the crown height measured on each saddle.
+// The supporting leg takes over part of this lift at a stop.
+const seatCrown = [0.017, 0.031, 0.018, 0.017, 0.031, 0.031]
 const v1 = new V(),
   v2 = new V(),
   v3 = new V(),
@@ -14,6 +19,7 @@ const rotation = new Q(),
   angles = new T.Euler()
 const goal = new V(),
   pole = new V(),
+  wristRotation = new Q(),
   endRotation = new Q()
 
 // All pose math is in the motorcycle frame. The floating world origin and
@@ -73,111 +79,72 @@ function link(
   return end.position.distanceTo(target)
 }
 
-// Bind-space panels stay attached when the mesh bends. Thin reflective tape,
-// dyed leather panels and a coated shell use distinct physical responses.
-function gear(material: string, paint: T.Color) {
-  const helmet = material === 'Helmet',
-    visor = material === 'Visor'
-  const m = new T.MeshPhysicalMaterial({
-    name: material,
-    color:
-      material.endsWith('metal') || material === 'Fastener'
-        ? 0x959bab
-        : material === 'Gasket'
-          ? 0x0a0a0c
-          : visor
-            ? 0x426576
-            : helmet
-              ? 0x202632
-              : material === 'Jacket'
-                ? 0x252830
-                : material === 'Sole'
-                  ? 0x17171a
-                  : 0x1a1d24,
-    roughness: visor ? 0.095 : helmet ? 0.23 : material === 'Jacket' ? 0.49 : 0.62,
-    metalness: visor ? 0.81 : helmet ? 0.31 : 0.02,
-    clearcoat: helmet || visor ? 1 : 0.08,
-    clearcoatRoughness: helmet ? 0.115 : 0.38,
-    sheen: helmet || visor ? 0 : 0.24,
-    sheenColor: 0x414953,
-    sheenRoughness: 0.71,
-  })
-  const panel = helmet
-    ? `
-   float band=abs(p.y-1.377-.28*p.z-.3*abs(p.x));
-   float line=abs(abs(p.x)-.048);
-   float rim=abs(p.y-1.259+.22*(p.z+.18));
-   float stripe=max(1.-smoothstep(.012,.014,band),1.-smoothstep(.007,.009,line));
-   diffuseColor.rgb=mix(diffuseColor.rgb,kitColor,stripe);
-   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.67),1.-smoothstep(.001,.002,abs(band-.021)));
-   diffuseColor.rgb*=.35+.65*smoothstep(.002,.006,rim);
- `
-    : material === 'Jacket'
-      ? `
-   float y=p.y-.71*p.z;
-   float chevron=abs(y-1.027-.69*abs(p.x));
-   float seam=abs(abs(p.x)-.117+.046*cos(y*14.));
-   float arm=smoothstep(.14,.185,abs(p.x));
-   float piping=max(1.-smoothstep(.001,.003,seam),1.-smoothstep(.002,.004,abs(chevron-.042)));
-   float panel=max(1.-smoothstep(.019,.022,chevron),arm*smoothstep(.97,1.10,p.y)*.8);
-   diffuseColor.rgb=mix(diffuseColor.rgb,kitColor*.64,panel);
-   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.57),piping);
-   diffuseColor.rgb*=1.-.29*(1.-smoothstep(.0007,.0014,abs(seam-.008)));
-   diffuseColor.rgb*=.74+.26*smoothstep(.004,.009,abs(fract(y*48.)-.5)*.025+smoothstep(.72,.9,y));
- `
-      : material.startsWith('Glove')
-        ? `
-   float band=abs(p.z+.353);
-   diffuseColor.rgb=mix(diffuseColor.rgb,kitColor*.62,1.-smoothstep(.006,.008,band));
-   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.47),1.-smoothstep(.001,.002,abs(band-.014)));
- `
-        : material === 'Boot' || material === 'Leathers'
-          ? `
-   float seam=abs(abs(p.x)-.274+.02*cos(p.y*13.));
-   diffuseColor.rgb=mix(diffuseColor.rgb,kitColor*.45,1.-smoothstep(.002,.005,seam));
- `
-          : ''
-  // Reuse the same program for materials with identical shader features.
-  m.customProgramCacheKey = () => (helmet ? 'shell' : visor ? 'visor' : panel || 'fabric')
-  m.onBeforeCompile = (s) => {
-    s.uniforms.kitColor = { value: paint }
-    s.vertexShader =
-      'varying vec3 kitPosition;\n' +
-      s.vertexShader.replace(
-        '#include <begin_vertex>',
-        `#include <begin_vertex>
-  kitPosition=position;`,
-      )
-    s.fragmentShader =
-      'varying vec3 kitPosition; uniform vec3 kitColor;\n' +
-      s.fragmentShader.replace(
-        '#include <color_fragment>',
-        `#include <color_fragment>
-  vec3 p=kitPosition;
-  ${panel}
-  ${
-    helmet || visor
-      ? ''
-      : `float grain=sin(dot(p,vec3(1173.,1364.,713.)))*sin(dot(p,vec3(-1532.,641.,-964.)));
-  diffuseColor.rgb*=1.+.12*grain*(1.-smoothstep(.35,1.8,length(vViewPosition)));`
+// Work in the grip frame. The lever follows the same hinge as the bike.
+// Intersect its outer section with each finger plane, then curl the distal
+// segment tangent to the lever, leaving space for the reinforced fingertip.
+const startLever = new V(),
+  endLever = new V(),
+  gripOffset = new V(-0.093, 0.013, -0.054)
+function coverLever(
+  j: Record<string, Joint>,
+  side: string,
+  steer: T.Quaternion,
+  angle: number,
+  swept: boolean,
+) {
+  const s = side === 'R' ? 1 : -1
+  const palm = j['Palm' + side]
+  rotation.copy(palm.attitude).invert().multiply(steer)
+  gripOffset.x = -s * 0.093
+  endRotation.setFromEuler(angles.set(0, angle, 0))
+  if (swept) {
+    startLever.set(s * 0.087, -0.016, -0.034)
+    endLever.set(s * 0.147, -0.032, 0.002)
+  } else {
+    startLever.set(s * 0.063, 0, -0.045)
+    endLever.set(s * 0.173, -0.036, 0.019)
   }
-  `,
-      )
+  startLever.applyQuaternion(endRotation).add(gripOffset).applyQuaternion(rotation)
+  endLever.applyQuaternion(endRotation).add(gripOffset).applyQuaternion(rotation)
+  v1.subVectors(endLever, startLever)
+  for (const finger of ['Index', 'Middle']) {
+    const base = j[finger + side],
+      tip = j[finger + side + 'Tip']
+    const t = clamp((base.rest.x - startLever.x) / v1.x)
+    const down = base.rest.y - startLever.y - v1.y * t
+    const ahead = base.rest.z - startLever.z - v1.z * t
+    const d = Math.max(0.001, Math.sqrt(down * down + ahead * ahead))
+    // At full extension the swept lever meets the rolled fingertip seam.
+    // Account for the extra pad without opening the grip when pulled in.
+    const length = -tip.rest.z,
+      radius = swept ? 0.0164 + 0.00165 * smooth((d - 0.066) / 0.008) : 0.0153
+    const distal = clamp(0.78 * (d - length) + 0.014, 0.019, 0.042)
+    const cos = (length * length + d * d - distal * distal - radius * radius) / (2 * length * d)
+    const bend = Math.atan2(down, ahead) - Math.acos(clamp(cos, -1, 1))
+    const curl =
+      Math.atan2(down - length * Math.sin(bend), ahead - length * Math.cos(bend)) -
+      Math.atan2(radius, distal)
+    base.local(-bend)
+    tip.local(-clamp(curl - bend, 0, 1.65))
   }
-  return m
 }
 export class Rider {
   joints: Record<string, Joint> = {}
   paint = new T.Color()
+  private touring = new T.Uniform(0)
+  private cloth = new RiderCloth()
+  readonly weather = new T.Uniform(new T.Vector3())
   parts: T.SkinnedMesh[] = []
   gripError = 0
   pegError = 0
   constructor(public model: T.Group) {
+    const depth = new T.MeshDepthMaterial()
     model.traverse((o) => {
       if (o instanceof T.Bone) this.joints[o.name] = new Joint(o, this.joints[o.parent!.name])
       if (o instanceof T.SkinnedMesh) {
+        o.customDepthMaterial = depth
         o.frustumCulled = false
-        o.material = gear(o.material.name, this.paint)
+        o.material = gear(o.material.name, this.paint, this.touring, this.weather)
         this.parts.push(o)
       }
     })
@@ -187,11 +154,6 @@ export class Rider {
       b = ride.bike,
       j = this.joints
     this.paint.set(colors[ride.c.paint])
-    for (const part of this.parts)
-      part.visible =
-        !onboard ||
-        (part.material as T.Material).name.startsWith('Glove') ||
-        (part.material as T.Material).name.startsWith('Sleeve')
     const plant = 1 - smooth((m.v - 0.18) / 2.1)
     const stop = plant * 0.058,
       turn = clamp(m.lean * 1.48, -1, 1),
@@ -199,14 +161,34 @@ export class Rider {
     const run = smooth((m.v - 9) / 36),
       tuck = run * (1 - brake) * (0.64 + 0.36 * m.gas)
     const breathe = Math.sin(m.clock * 1.63) * 0.009
-    const reach = [0.04, 0.081, 0.28, 0.196, 0.14, 0.3][ride.c.bike]
+    const touring = b.id === 'atlas'
+    this.cloth.update(m, ride.c.bike, ride.c.reducedMotion)
+    for (const part of this.parts) {
+      const name = (part.material as T.Material).name
+      if (part.morphTargetInfluences?.length === 4)
+        this.cloth.apply(part.morphTargetInfluences, ride.c.reducedMotion)
+      part.visible = onboard
+        ? name.startsWith('Glove') || name.startsWith('Sleeve')
+        : touring || (name !== 'Peak' && name !== 'Hood')
+    }
+    this.touring.value = +touring
+    const reach = [0.04, 0.081, 0.405, 0.224, 0.14, 0.3][ride.c.bike]
     const pitch =
-      reach - 0.18 * tuck + 0.075 * brake + 0.08 * plant + breathe + 0.022 * clamp(m.forkRate, -0.8, 0.8)
+      reach -
+      (touring ? 0.115 : 0.18) * tuck +
+      0.075 * brake +
+      0.08 * plant +
+      breathe +
+      0.022 * clamp(m.forkRate, -0.8, 0.8)
     const shift = clamp(ride.shiftDelay / 0.16)
     const pelvis = j.Pelvis
     pelvis.bone.position.set(
       0.046 * turn - stop,
-      b.seat + 0.127 - plant * 0.044 + 0.008 * Math.abs(turn),
+      b.seat +
+        0.127 +
+        seatCrown[ride.c.bike] * (1 - plant) -
+        plant * 0.044 +
+        0.005 * Math.abs(turn),
       0.264 + 0.016 * tuck - 0.019 * brake,
     )
     pelvis.local(0.14 * pitch, -turn * 0.049, 0.08 * plant - 0.043 * turn)
@@ -230,7 +212,11 @@ export class Rider {
         elbow = j['Elbow' + side],
         hand = j['Wrist' + side]
       const shoulder = j['Clavicle' + side]
-      shoulder.local(-0.09 * brake, s * 0.078 * run, s * 0.058 * brake)
+      shoulder.local(
+        -0.09 * brake,
+        s * (0.078 * run + 0.12 * brake) - 0.17 * m.bar,
+        s * (0.058 * brake - 0.038 * tuck),
+      )
       upper.compute()
       goal
         .set(s * 0.269, b.bar - 0.013, -0.356)
@@ -239,19 +225,20 @@ export class Rider {
         .add(pivot)
       const palm = j['Palm' + side]
       endRotation
-        .setFromEuler(
-          angles.set(
-            s > 0 ? -0.21 * m.gas + 0.08 * m.frontBrake : 0.09 * shift,
-            -s * 0.23,
-            -s * 0.077,
-            'YXZ',
-          ),
-        )
+        .setFromEuler(angles.set(s > 0 ? -0.21 * m.gas : 0, -s * 0.48433, -s * 0.10472, 'YZX'))
         .premultiply(steer)
-      goal.sub(v1.copy(palm.rest).applyQuaternion(endRotation))
-      pole.set(s * (0.49 + 0.42 * brake + 0.21 * turn * s), -0.89, 0.66)
-      this.gripError = Math.max(this.gripError, link(upper, elbow, hand, goal, pole, endRotation))
-      palm.local(-0.22 + (s < 0 ? 0.12 * shift : 0.06 * m.gas + 0.12 * m.frontBrake), 0, 0)
+      // As the inside grip swings back, carry the elbow out past the tank.
+      // Bend at the wrist while the palm and fingers stay locked to the bar.
+      const lock = smooth((s * m.bar - 0.1) / 0.37)
+      wristRotation
+        .setFromEuler(angles.set(-0.34 * lock, s * 0.99 * lock, 0, 'YXZ'))
+        .multiply(endRotation)
+      goal.sub(v1.copy(palm.rest).applyQuaternion(wristRotation))
+      pole.set(s * (0.49 + 0.42 * brake + 0.21 * turn * s + 0.5 * lock), -0.89 + 0.29 * lock, 0.66)
+      this.gripError = Math.max(this.gripError, link(upper, elbow, hand, goal, pole, wristRotation))
+      palm.absolute(endRotation)
+      const lever = s > 0 ? -0.257 * m.frontBrake : 0.26 * clamp(ride.shiftDelay / 0.09)
+      coverLever(j, side, steer, lever, ride.c.bike === 0 || touring || b.id === 'nomad')
       const down = s < 0 ? plant : 0
       const thigh = j['Thigh' + side],
         knee = j['Knee' + side],
@@ -260,7 +247,11 @@ export class Rider {
       const shifting = s < 0 ? shift : 0
       const ankle = 1.083 - 0.096 * (s === 1 ? m.rearBrake : 0) + 0.105 * shifting - 0.31 * down
       endRotation.setFromEuler(angles.set(ankle, s * (0.341 - 0.23 * down), 0, 'YXZ'))
-      goal.set(s * (0.236 + 0.071 * down), (s < 0 ? 0.424 : 0.436) - 0.314 * down, 0.295 - 0.066 * down)
+      goal.set(
+        s * (0.236 + 0.071 * down),
+        (s < 0 ? 0.424 : 0.436) - 0.314 * down,
+        0.295 - 0.066 * down,
+      )
       pole.set(s * (0.32 + Math.max(0, s * turn) * 0.47 + 0.82 * down), -0.1, -1)
       const error = link(thigh, knee, boot, goal, pole, endRotation)
       if (!down) this.pegError = Math.max(this.pegError, error)

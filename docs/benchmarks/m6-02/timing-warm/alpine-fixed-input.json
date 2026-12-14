@@ -1,0 +1,11 @@
+[
+  {
+    "tick": 0,
+    "turn": 0,
+    "gas": 0,
+    "brake": 0,
+    "rear": 0,
+    "auto": true,
+    "weather": 0
+  }
+]

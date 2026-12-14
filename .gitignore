@@ -1,6 +1,59 @@
+# Dependencies and build output
 node_modules/
 dist/
-.source/
-*.log
-test-results/
 release/
+.vite/
+.vite-temp/
+.cache/
+.npm/
+*.tsbuildinfo
+*.local
+
+# AETHER downloads, intermediate models, benchmark builds and fresh captures.
+# Keep models/, public/, the baseline previews/ and docs/benchmarks/ in Git.
+/.source/
+/runs/
+/captures/
+/tmp/
+
+# Local test output and browser state
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+playwright/.auth/
+coverage/
+.nyc_output/
+
+# Local environment and credentials
+/.npmrc
+.env
+.env.*
+!.env.example
+!.env.*.example
+!.env.sample
+!.env.template
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Logs, profiles and temporary files
+*.log
+*.log.*
+*.cpuprofile
+*.heapsnapshot
+*.tmp
+*.bak
+*.swp
+*~
+
+# Local editor and system files
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.example.json
+.vs/
+.DS_Store
+Thumbs.db
+Desktop.ini

@@ -10,6 +10,7 @@ uniform sampler2D colorBuffer,depthBuffer;
 uniform vec2 pixel, planes;
 uniform vec3 solar, surfaceNormal;
 uniform mat4 projection, unproject;
+uniform mat4 previousClip;
 uniform float wet;
 uniform bool reduced;
 uniform float aperture, focus, exposure, shutter;
@@ -73,6 +74,7 @@ void main(){
  vec4 sampleColor=texture2D(colorBuffer,st);
  vec3 color=sampleColor.rgb;
  if(!reduced&&wet>.08&&z<38.&&sampleColor.a<.98)color=reflection(color,z,1.-sampleColor.a);
+ if(!reduced){
  vec3 a=texture2D(colorBuffer,st+pixel*vec2(-1.,0.)).rgb;
  vec3 b=texture2D(colorBuffer,st+pixel*vec2(1.,0.)).rgb;
  vec3 c=texture2D(colorBuffer,st+pixel*vec2(0.,-1.)).rgb;
@@ -80,6 +82,7 @@ void main(){
  vec3 local=(a+b+c+d)*.25;
  float contrast=abs(luminance(local)-luminance(color))/(.05+luminance(local));
  color=mix(color,local,.34*smoothstep(.18,.87,contrast)-.058);
+ }
  vec2 radial=st-.5;
  float coc=aperture*smoothstep(.09,.85,abs(1.-focus/max(.1,z)));
  if(coc>.01){
@@ -92,9 +95,29 @@ void main(){
   }
   color=mix(color,blur/12.,smoothstep(.1,2.,coc));
  }
- if(shutter>.001 && z>1.){
-  vec2 blur=radial*shutter*smoothstep(.12,.53,length(radial))*(1.-smoothstep(5.,44.,z));
-  color=color*.52+.24*(texture2D(colorBuffer,st-blur).rgb+texture2D(colorBuffer,st+blur).rgb);
+ if(!reduced && shutter>0. && z>1. && z<50. && sampleColor.a<=1.01){
+  // Reconstruct the movement of scenery. Mask moving geometry per pixel,
+  // including the gaps through the spokes and between the wheels.
+  vec4 ray=unproject*vec4(st*2.-1.,1.,1.);
+  vec3 here=ray.xyz*(-z/ray.z);
+    vec4 prior=previousClip*vec4(here,1.);
+    vec2 offset=(prior.xy/max(.01,prior.w)*.5+.5-st)*shutter*.5/pixel;
+    float extent=length(offset);
+    if(extent>.5){
+      vec2 delta=offset*pixel*min(1.,4./extent);
+      vec3 sum=color*2.;
+      float weight=2.;
+      for(int i=-2;i<=2;i++){
+        if(i==0)continue;
+        vec2 uv=st+delta*(float(i)*.5);
+        float gap=abs(distanceAt(uv)-z)/z;
+        vec4 tap=textureLod(colorBuffer,uv,0.);
+        float k=tap.a>1.01?0.:1.-smoothstep(.025,.09,gap);
+        sum+=tap.rgb*k;
+        weight+=k;
+      }
+      color=mix(color,sum/weight,smoothstep(.5,1.4,extent));
+    }
  }
  if(!reduced){
   if(z<27.)color*=obscurance(z);
@@ -118,7 +141,30 @@ void main(){
  gl_FragColor=vec4(color,1.);
  #include <colorspace_fragment>
 }`
+// Map current view coordinates to the previous frame's clip space. World
+// positions include +origin on Z. Never feed old frame colours back into the resolve.
+export class Shutter {
+  readonly previousClip = new T.Matrix4()
+  private previous = new T.Matrix4()
+  private offset = new T.Matrix4()
+  private lastOrigin = 0
+  private lastCamera = -1
+  private eye = new T.Vector3()
+  private currentEye = new T.Vector3()
+  sample(camera: T.PerspectiveCamera, origin: number, id: number, dt: number, amount: number) {
+    const continuity = id === this.lastCamera && dt > 0 && dt < 0.055 && amount > 0
+    this.offset.makeTranslation(0, 0, this.lastOrigin - origin).multiply(camera.matrixWorld)
+    const moved = this.eye.distanceToSquared(this.currentEye.setFromMatrixPosition(this.offset))
+    this.previousClip.multiplyMatrices(this.previous, this.offset)
+    this.previous.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    this.eye.copy(camera.position)
+    this.lastOrigin = origin
+    this.lastCamera = amount > 0 ? id : -1
+    return continuity && moved < 25 ? Math.min(1, amount / (60 * dt)) : 0
+  }
+}
 export class Film {
+  private motion = new Shutter()
   buffer?: T.WebGLRenderTarget
   quad = new T.Scene()
   ortho = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)
@@ -133,6 +179,7 @@ export class Film {
     reduced: { value: false },
     projection: { value: new T.Matrix4() },
     unproject: { value: new T.Matrix4() },
+    previousClip: { value: this.motion.previousClip },
     surfaceNormal: { value: new T.Vector3() },
     solar: { value: new T.Vector3() },
     pixel: { value: new T.Vector2() },
@@ -167,6 +214,7 @@ export class Film {
     aperture: number,
     speed: number,
     road: T.Quaternion,
+    origin: number,
   ) {
     const r = this.renderer,
       output = r.getRenderTarget(),
@@ -175,6 +223,7 @@ export class Film {
     else r.getDrawingBufferSize(this.size)
     const { x: w, y: h } = this.size
     if (!this.available || this.c.quality < 2 || !this.c.film || w * h > 12500000) {
+      this.motion.sample(cam, origin, this.c.camera, dt, 0)
       if (!output && this.buffer) {
         this.buffer.dispose()
         this.buffer = undefined
@@ -215,11 +264,20 @@ export class Film {
     u.unproject.value.copy(cam.projectionMatrixInverse)
     u.wet.value = atm.wet
     cam.updateMatrixWorld()
-    u.surfaceNormal.value.set(0, 1, 0).applyQuaternion(road).transformDirection(cam.matrixWorldInverse)
+    u.surfaceNormal.value
+      .set(0, 1, 0)
+      .applyQuaternion(road)
+      .transformDirection(cam.matrixWorldInverse)
     u.pixel.value.set(1 / w, 1 / h)
     u.aperture.value = aperture * h * 0.014
     u.focus.value = focus
-    u.shutter.value = this.c.blur * speed * 0.00029
+    u.shutter.value = this.motion.sample(
+      cam,
+      origin,
+      this.c.camera,
+      dt,
+      output || reduced || this.c.reducedMotion || speed < 1 ? 0 : this.c.blur,
+    )
     this.exposure = damp(
       this.exposure,
       0.72 + 0.32 * atm.clouds + 0.44 * (1 - atm.u.daylight.value),

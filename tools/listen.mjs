@@ -1,3 +1,5 @@
+import { newRun } from './run-output.mjs'
+const outputDir = newRun('listen')
 // Offline audition of the same two audio buses that feed the browser mix.
 import { createServer } from 'vite'
 import { writeFileSync } from 'node:fs'
@@ -63,7 +65,7 @@ try {
   }
   console.log({ peak, rms: Math.sqrt(power / n), mean: mean / n })
   assert(peak < 1 && peak > 0.1)
-  writeFileSync('previews/twin-270.wav', buf)
+  writeFileSync(outputDir + 'twin-270.wav', buf)
 } finally {
   await server.close()
 }

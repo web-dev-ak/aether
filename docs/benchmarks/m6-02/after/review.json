@@ -1,0 +1,144 @@
+{
+  "assets": [
+    {
+      "id": "vortex",
+      "bytes": 1141352,
+      "sha256": "cffc94ba18b237cdf7c80580523ede9312799c5296ebe35744b86f045185c4a2"
+    },
+    {
+      "id": "nomad",
+      "bytes": 1113660,
+      "sha256": "69eb6f975f3953faf5d25f1c3e1425536bccb13927a2a2d35c093d2b95569479"
+    }
+  ],
+  "stats": [
+    {
+      "name": "vortex-profile",
+      "triangles": 102592,
+      "meshes": 106,
+      "grip": 1.3597399555105182e-16,
+      "peg": 1.2719202621569003e-16,
+      "width": 2000
+    },
+    {
+      "name": "vortex-front",
+      "triangles": 102592,
+      "meshes": 106,
+      "grip": 1.3597399555105182e-16,
+      "peg": 1.2719202621569003e-16,
+      "width": 2000
+    },
+    {
+      "name": "vortex-tail",
+      "triangles": 102592,
+      "meshes": 106,
+      "grip": 1.3597399555105182e-16,
+      "peg": 1.2719202621569003e-16,
+      "width": 2000
+    },
+    {
+      "name": "vortex-chase",
+      "triangles": 102592,
+      "meshes": 106,
+      "grip": 1.2412670766236366e-16,
+      "peg": 9.614813431917819e-17,
+      "width": 2000
+    },
+    {
+      "name": "vortex-cockpit",
+      "triangles": 102592,
+      "meshes": 106,
+      "grip": 7.850462293418876e-17,
+      "peg": 1.7772239894833365e-16,
+      "width": 2000
+    },
+    {
+      "name": "vortex-bars",
+      "triangles": 102592,
+      "meshes": 106,
+      "grip": 5.551115123125783e-17,
+      "peg": 1.7772239894833365e-16,
+      "width": 2000
+    },
+    {
+      "name": "vortex-rain",
+      "triangles": 102592,
+      "meshes": 106,
+      "grip": 1.2412670766236366e-16,
+      "peg": 1.7772239894833365e-16,
+      "width": 2000
+    },
+    {
+      "name": "vortex-sunset",
+      "triangles": 102592,
+      "meshes": 106,
+      "grip": 1.2412670766236366e-16,
+      "peg": 1.7772239894833365e-16,
+      "width": 2000
+    },
+    {
+      "name": "nomad-profile",
+      "triangles": 99754,
+      "meshes": 105,
+      "grip": 1.2412670766236366e-16,
+      "peg": 1.7772239894833365e-16,
+      "width": 2000
+    },
+    {
+      "name": "nomad-front",
+      "triangles": 99754,
+      "meshes": 105,
+      "grip": 1.2412670766236366e-16,
+      "peg": 1.7772239894833365e-16,
+      "width": 2000
+    },
+    {
+      "name": "nomad-tail",
+      "triangles": 99754,
+      "meshes": 105,
+      "grip": 1.2412670766236366e-16,
+      "peg": 1.7772239894833365e-16,
+      "width": 2000
+    },
+    {
+      "name": "nomad-chase",
+      "triangles": 99754,
+      "meshes": 105,
+      "grip": 2.2887833992611187e-16,
+      "peg": 8.326672684688674e-17,
+      "width": 2000
+    },
+    {
+      "name": "nomad-cockpit",
+      "triangles": 99754,
+      "meshes": 105,
+      "grip": 7.850462293418876e-17,
+      "peg": 1.2719202621569003e-16,
+      "width": 2000
+    },
+    {
+      "name": "nomad-bars",
+      "triangles": 99754,
+      "meshes": 105,
+      "grip": 7.850462293418876e-17,
+      "peg": 1.2719202621569003e-16,
+      "width": 2000
+    },
+    {
+      "name": "nomad-rain",
+      "triangles": 99754,
+      "meshes": 105,
+      "grip": 7.850462293418876e-17,
+      "peg": 1.2719202621569003e-16,
+      "width": 2000
+    },
+    {
+      "name": "nomad-sunset",
+      "triangles": 99754,
+      "meshes": 105,
+      "grip": 7.850462293418876e-17,
+      "peg": 1.2719202621569003e-16,
+      "width": 2000
+    }
+  ]
+}

@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1260" height="974" viewBox="0 0 1260 974" role="img" aria-labelledby="title desc">
+<title id="title">AETHER adaptive resolution by frame limit</title>
+<desc id="desc">Paired rides at seven FPS limits. Fixed mode renders at 1080p. Adaptive mode trades internal resolution for speed. The lower panels show every resize on the 60, 90 and 120 FPS rides before and after tuning.</desc>
+<rect width="1260" height="974" fill="#0d151e"/><g font-family="Segoe UI,Arial,sans-serif" font-variant-numeric="tabular-nums">
+<text x="45" y="44" font-size="15" fill="#61dfd1" font-weight="600" text-anchor="start">AETHER    /    M1.5     +     ALPINE PASS</text>
+<text x="1215" y="44" font-size="15" fill="#a0b3c5" font-weight="600" text-anchor="end">HIGH     /     1920 × 1080     /     EDGE</text>
+<text x="44" y="95" font-size="36" fill="#eef4f9" font-weight="600" text-anchor="start">Frame rate and resolution across seven limits</text>
+<text x="45" y="131" font-size="17" fill="#a0b3c5" font-weight="400" text-anchor="start">Mean FPS after a 5 s warm-up. Each pair repeats the same recorded controls.</text>
+<path d="M895 126h32" stroke="#a0b3c5" stroke-width="7" fill="none" />
+<text x="938" y="131" font-size="16" fill="#eef4f9" font-weight="400" text-anchor="start">Fixed</text>
+<path d="M1046 126h32" stroke="#61dfd1" stroke-width="7" fill="none" />
+<text x="1090" y="131" font-size="16" fill="#eef4f9" font-weight="400" text-anchor="start">Adaptive</text>
+<text x="45" y="184" font-size="14" fill="#a0b3c5" font-weight="600" text-anchor="start">LIMIT</text>
+<text x="177" y="184" font-size="14" fill="#a0b3c5" font-weight="400" text-anchor="middle">0</text>
+<path d="M177 197v300" stroke="#314352" stroke-width="1" fill="none" />
+<text x="327" y="184" font-size="14" fill="#a0b3c5" font-weight="400" text-anchor="middle">30</text>
+<path d="M327 197v300" stroke="#314352" stroke-width="1" fill="none" />
+<text x="477" y="184" font-size="14" fill="#a0b3c5" font-weight="400" text-anchor="middle">60</text>
+<path d="M477 197v300" stroke="#314352" stroke-width="1" fill="none" />
+<text x="627" y="184" font-size="14" fill="#a0b3c5" font-weight="400" text-anchor="middle">90</text>
+<path d="M627 197v300" stroke="#314352" stroke-width="1" fill="none" />
+<text x="777" y="184" font-size="14" fill="#a0b3c5" font-weight="400" text-anchor="middle">120</text>
+<path d="M777 197v300" stroke="#314352" stroke-width="1" fill="none" />
+<text x="905" y="184" font-size="14" fill="#a0b3c5" font-weight="600" text-anchor="end">FIXED</text>
+<text x="1052" y="184" font-size="14" fill="#a0b3c5" font-weight="600" text-anchor="end">ADAPTIVE</text>
+<text x="1215" y="184" font-size="14" fill="#a0b3c5" font-weight="600" text-anchor="end">MIN SCALE</text>
+<text x="45" y="221" font-size="17" fill="#eef4f9" font-weight="600" text-anchor="start">30 FPS</text>
+<path d="M177 210h150" stroke="#a0b3c5" stroke-width="7" fill="none" />
+<path d="M177 221h150" stroke="#61dfd1" stroke-width="7" fill="none" />
+<text x="905" y="221" font-size="17" fill="#eef4f9" font-weight="500" text-anchor="end">30.0</text>
+<text x="1052" y="221" font-size="17" fill="#61dfd1" font-weight="600" text-anchor="end">30.0</text>
+<text x="1215" y="221" font-size="17" fill="#eef4f9" font-weight="500" text-anchor="end">100%</text>
+<text x="45" y="265" font-size="17" fill="#eef4f9" font-weight="600" text-anchor="start">45 FPS</text>
+<path d="M177 254h225" stroke="#a0b3c5" stroke-width="7" fill="none" />
+<path d="M177 265h225" stroke="#61dfd1" stroke-width="7" fill="none" />
+<text x="905" y="265" font-size="17" fill="#eef4f9" font-weight="500" text-anchor="end">45.0</text>
+<text x="1052" y="265" font-size="17" fill="#61dfd1" font-weight="600" text-anchor="end">45.0</text>
+<text x="1215" y="265" font-size="17" fill="#eef4f9" font-weight="500" text-anchor="end">100%</text>
+<text x="45" y="309" font-size="17" fill="#eef4f9" font-weight="600" text-anchor="start">60 FPS</text>
+<path d="M177 298h300" stroke="#a0b3c5" stroke-width="7" fill="none" />
+<path d="M177 309h300" stroke="#61dfd1" stroke-width="7" fill="none" />
+<text x="905" y="309" font-size="17" fill="#eef4f9" font-weight="500" text-anchor="end">60.0</text>
+<text x="1052" y="309" font-size="17" fill="#61dfd1" font-weight="600" text-anchor="end">60.0</text>
+<text x="1215" y="309" font-size="17" fill="#eef4f9" font-weight="500" text-anchor="end">100%</text>
+<text x="45" y="353" font-size="17" fill="#eef4f9" font-weight="600" text-anchor="start">75 FPS</text>
+<path d="M177 342h374.23" stroke="#a0b3c5" stroke-width="7" fill="none" />
+<path d="M177 353h370" stroke="#61dfd1" stroke-width="7" fill="none" />
+<text x="905" y="353" font-size="17" fill="#eef4f9" font-weight="500" text-anchor="end">74.8</text>
+<text x="1052" y="353" font-size="17" fill="#61dfd1" font-weight="600" text-anchor="end">74.0</text>
+<text x="1215" y="353" font-size="17" fill="#eef4f9" font-weight="500" text-anchor="end">100%</text>
+<text x="45" y="397" font-size="17" fill="#eef4f9" font-weight="600" text-anchor="start">90 FPS</text>
+<path d="M177 386h368.27" stroke="#a0b3c5" stroke-width="7" fill="none" />
+<path d="M177 397h433.54" stroke="#61dfd1" stroke-width="7" fill="none" />
+<text x="905" y="397" font-size="17" fill="#eef4f9" font-weight="500" text-anchor="end">73.7</text>
+<text x="1052" y="397" font-size="17" fill="#61dfd1" font-weight="600" text-anchor="end">86.7</text>
+<text x="1215" y="397" font-size="17" fill="#eef4f9" font-weight="500" text-anchor="end">80%</text>
+<text x="45" y="441" font-size="17" fill="#eef4f9" font-weight="600" text-anchor="start">105 FPS</text>
+<path d="M177 430h357.5" stroke="#a0b3c5" stroke-width="7" fill="none" />
+<path d="M177 441h503.23" stroke="#61dfd1" stroke-width="7" fill="none" />
+<text x="905" y="441" font-size="17" fill="#eef4f9" font-weight="500" text-anchor="end">71.5</text>
+<text x="1052" y="441" font-size="17" fill="#61dfd1" font-weight="600" text-anchor="end">100.6</text>
+<text x="1215" y="441" font-size="17" fill="#eef4f9" font-weight="500" text-anchor="end">75%</text>
+<text x="45" y="485" font-size="17" fill="#eef4f9" font-weight="600" text-anchor="start">120 FPS</text>
+<path d="M177 474h400.77" stroke="#a0b3c5" stroke-width="7" fill="none" />
+<path d="M177 485h577.3" stroke="#61dfd1" stroke-width="7" fill="none" />
+<text x="905" y="485" font-size="17" fill="#eef4f9" font-weight="500" text-anchor="end">80.2</text>
+<text x="1052" y="485" font-size="17" fill="#61dfd1" font-weight="600" text-anchor="end">115.5</text>
+<text x="1215" y="485" font-size="17" fill="#eef4f9" font-weight="500" text-anchor="end">75%</text>
+<path d="M45 530H1215" stroke="#314352" stroke-width="1" fill="none" />
+<text x="45" y="576" font-size="26" fill="#eef4f9" font-weight="600" text-anchor="start">Scale changes during each ride</text>
+<text x="46" y="610" font-size="16" fill="#a0b3c5" font-weight="400" text-anchor="start">Percentage of 1080p width and height. The dashed line marks the 75% floor.</text>
+<path d="M870 572h32" stroke="#ffd191" stroke-width="3" fill="none" />
+<text x="915" y="577" font-size="16" fill="#eef4f9" font-weight="400" text-anchor="start">Previous</text>
+<path d="M1046 572h32" stroke="#61dfd1" stroke-width="3" fill="none" />
+<text x="1090" y="577" font-size="16" fill="#eef4f9" font-weight="400" text-anchor="start">Updated</text>
+<text x="45" y="690" font-size="17" fill="#eef4f9" font-weight="600" text-anchor="start">60 FPS</text>
+<text x="185" y="661" font-size="14" fill="#a0b3c5" font-weight="400" text-anchor="end">100%</text>
+<text x="185" y="699" font-size="14" fill="#a0b3c5" font-weight="400" text-anchor="end">75%</text>
+<path d="M207 693.5H1197" stroke="#314352" stroke-width="1.5" fill="none" stroke-dasharray="5 4"/>
+<path d="M207 651v74" stroke="#314352" stroke-width="1" fill="none" />
+<path d="M372 651v74" stroke="#314352" stroke-width="1" fill="none" />
+<path d="M537 651v74" stroke="#314352" stroke-width="1" fill="none" />
+<path d="M702 651v74" stroke="#314352" stroke-width="1" fill="none" />
+<path d="M867 651v74" stroke="#314352" stroke-width="1" fill="none" />
+<path d="M1032 651v74" stroke="#314352" stroke-width="1" fill="none" />
+<path d="M1197 651v74" stroke="#314352" stroke-width="1" fill="none" />
+<path d="M207 656H254.74V674.01H302.1V686.63H538.15V680.63H869.31V674.63H1197" stroke="#ffd191" stroke-width="3" fill="none" />
+<path d="M207 656H1197" stroke="#61dfd1" stroke-width="3" fill="none" />
+<text x="45" y="789" font-size="17" fill="#eef4f9" font-weight="600" text-anchor="start">90 FPS</text>
+<text x="185" y="760" font-size="14" fill="#a0b3c5" font-weight="400" text-anchor="end">100%</text>
+<text x="185" y="798" font-size="14" fill="#a0b3c5" font-weight="400" text-anchor="end">75%</text>
+<path d="M207 792.5H1197" stroke="#314352" stroke-width="1.5" fill="none" stroke-dasharray="5 4"/>
+<path d="M207 750v74" stroke="#314352" stroke-width="1" fill="none" />
+<path d="M372 750v74" stroke="#314352" stroke-width="1" fill="none" />
+<path d="M537 750v74" stroke="#314352" stroke-width="1" fill="none" />
+<path d="M702 750v74" stroke="#314352" stroke-width="1" fill="none" />
+<path d="M867 750v74" stroke="#314352" stroke-width="1" fill="none" />
+<path d="M1032 750v74" stroke="#314352" stroke-width="1" fill="none" />
+<path d="M1197 750v74" stroke="#314352" stroke-width="1" fill="none" />
+<path d="M207 755H253.97V791H301.32V798.82H536.62V792.82H630.56V803.13H912.82V797.13H1148.11V791.13H1197" stroke="#ffd191" stroke-width="3" fill="none" />
+<path d="M207 755H317.38V770H594.69V785H926.57V777.5H1197" stroke="#61dfd1" stroke-width="3" fill="none" />
+<text x="45" y="888" font-size="17" fill="#eef4f9" font-weight="600" text-anchor="start">120 FPS</text>
+<text x="185" y="859" font-size="14" fill="#a0b3c5" font-weight="400" text-anchor="end">100%</text>
+<text x="185" y="897" font-size="14" fill="#a0b3c5" font-weight="400" text-anchor="end">75%</text>
+<path d="M207 891.5H1197" stroke="#314352" stroke-width="1.5" fill="none" stroke-dasharray="5 4"/>
+<path d="M207 849v74" stroke="#314352" stroke-width="1" fill="none" />
+<text x="207" y="952" font-size="14" fill="#a0b3c5" font-weight="400" text-anchor="middle">0 s</text>
+<path d="M372 849v74" stroke="#314352" stroke-width="1" fill="none" />
+<text x="372" y="952" font-size="14" fill="#a0b3c5" font-weight="400" text-anchor="middle">3 s</text>
+<path d="M537 849v74" stroke="#314352" stroke-width="1" fill="none" />
+<text x="537" y="952" font-size="14" fill="#a0b3c5" font-weight="400" text-anchor="middle">6 s</text>
+<path d="M702 849v74" stroke="#314352" stroke-width="1" fill="none" />
+<text x="702" y="952" font-size="14" fill="#a0b3c5" font-weight="400" text-anchor="middle">9 s</text>
+<path d="M867 849v74" stroke="#314352" stroke-width="1" fill="none" />
+<text x="867" y="952" font-size="14" fill="#a0b3c5" font-weight="400" text-anchor="middle">12 s</text>
+<path d="M1032 849v74" stroke="#314352" stroke-width="1" fill="none" />
+<text x="1032" y="952" font-size="14" fill="#a0b3c5" font-weight="400" text-anchor="middle">15 s</text>
+<path d="M1197 849v74" stroke="#314352" stroke-width="1" fill="none" />
+<text x="1197" y="952" font-size="14" fill="#a0b3c5" font-weight="400" text-anchor="middle">18 s</text>
+<path d="M207 854H236.43V890H283.39V909.72H518.3V903.72H894.12V897.72H1197" stroke="#ffd191" stroke-width="3" fill="none" />
+<path d="M207 854H262.38V884H537.77V891.5H813.54V884H1088.54V876.5H1143.92V884H1197" stroke="#61dfd1" stroke-width="3" fill="none" />
+</g></svg>

@@ -1,0 +1,33 @@
+{
+  "frames": 6837,
+  "residuals": {
+    "front": 7.2419e-11,
+    "rear": 1.4882e-10,
+    "tank": 5.7412e-11,
+    "horizon": 5.7412e-12
+  },
+  "canopy": 3.638e-12,
+  "sun": 7.276e-11,
+  "simultaneous": 0,
+  "total": {
+    "fps": 59.939,
+    "p95": 20.9,
+    "p99": 20.9,
+    "worst": 55.5,
+    "over33": 3
+  },
+  "atCrossing": {
+    "fps": 58.772,
+    "p95": 20.9,
+    "p99": 21,
+    "worst": 21,
+    "over33": 0
+  },
+  "adjacent": {
+    "fps": 59.976,
+    "p95": 20.9,
+    "p99": 21,
+    "worst": 21,
+    "over33": 0
+  }
+}

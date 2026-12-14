@@ -1,0 +1,298 @@
+[
+  {
+    "id": "R1",
+    "name": "Gemini_Generated_Image_oq506loq506loq50.png",
+    "sha256": "0a632aa185e14c38bd069b62461dde67cc7fa2ba0e099d0592ba12505a69fc45",
+    "preview": "docs/realism/R1.webp",
+    "baseline": "previews/range-winter.jpg",
+    "points": [
+      {
+        "label": "Shadowed fir",
+        "x": 435,
+        "y": 453,
+        "tone": 55,
+        "color": "#29394a"
+      },
+      {
+        "label": "Packed lane",
+        "x": 1852,
+        "y": 1173,
+        "tone": 76,
+        "color": "#414e5d"
+      },
+      {
+        "label": "Plow bank",
+        "x": 2242,
+        "y": 938,
+        "tone": 192,
+        "color": "#bfc0c2"
+      },
+      {
+        "label": "Headlight pool",
+        "x": 1709,
+        "y": 997,
+        "tone": 228,
+        "color": "#e5e4dd"
+      }
+    ]
+  },
+  {
+    "id": "R2",
+    "name": "Gemini_Generated_Image_nfno0nnfno0nnfno.png",
+    "sha256": "c08e54df1c43d4381b9e8b01410e8935521228e6f73f7741971764e1aac6b71e",
+    "preview": "docs/realism/R2.webp",
+    "baseline": "previews/range-coast.jpg",
+    "points": [
+      {
+        "label": "Split rock",
+        "x": 551,
+        "y": 425,
+        "tone": 40,
+        "color": "#32271d"
+      },
+      {
+        "label": "Worn lane",
+        "x": 1640,
+        "y": 1034,
+        "tone": 114,
+        "color": "#836f5a"
+      },
+      {
+        "label": "Road glint",
+        "x": 1980,
+        "y": 1160,
+        "tone": 178,
+        "color": "#c9ae8d"
+      },
+      {
+        "label": "Sea glint",
+        "x": 2141,
+        "y": 573,
+        "tone": 245,
+        "color": "#fbf5e1"
+      }
+    ]
+  },
+  {
+    "id": "R3",
+    "name": "Gemini_Generated_Image_ahwym0ahwym0ahwy.png",
+    "sha256": "55f2ab37877efc93c16084679275226f0972f49f88d86c0bab2531adb0436960",
+    "preview": "docs/realism/R3.webp",
+    "baseline": "previews/range-bend.jpg",
+    "points": [
+      {
+        "label": "Left waterfall",
+        "x": 520,
+        "y": 411,
+        "tone": 139,
+        "color": "#838c99"
+      },
+      {
+        "label": "Damp lane",
+        "x": 993,
+        "y": 721,
+        "tone": 149,
+        "color": "#969592"
+      },
+      {
+        "label": "Reflected sky",
+        "x": 1667,
+        "y": 657,
+        "tone": 223,
+        "color": "#e7ded0"
+      },
+      {
+        "label": "Windscreen",
+        "x": 1438,
+        "y": 810,
+        "tone": 145,
+        "color": "#959089"
+      }
+    ]
+  },
+  {
+    "id": "R4",
+    "name": "Gemini_Generated_Image_ahwym0ahwym0ahwy (1).png",
+    "sha256": "331fa69829af152396366c2086cd5958ac4a7b2c13bf129c4c132fc4f0da879b",
+    "preview": "docs/realism/R4.webp",
+    "baseline": "previews/range-bridge.jpg",
+    "points": [
+      {
+        "label": "Beneath arch",
+        "x": 780,
+        "y": 546,
+        "tone": 33,
+        "color": "#22221c"
+      },
+      {
+        "label": "Lit rock by pier",
+        "x": 1060,
+        "y": 550,
+        "tone": 83,
+        "color": "#5b514b"
+      },
+      {
+        "label": "Bike shadow",
+        "x": 1657,
+        "y": 960,
+        "tone": 60,
+        "color": "#3c3c40"
+      },
+      {
+        "label": "Lit pavement",
+        "x": 2083,
+        "y": 896,
+        "tone": 139,
+        "color": "#a78768"
+      }
+    ]
+  },
+  {
+    "id": "R5",
+    "name": "Gemini_Generated_Image_wen74wen74wen74w.png",
+    "sha256": "bbe52bc90d6f827689680b0602eb1de2d6d0198aed4175a3deb0b9916e99f06b",
+    "preview": "docs/realism/R5.webp",
+    "baseline": "previews/range-mesa.jpg",
+    "points": [
+      {
+        "label": "Distant mesa",
+        "x": 1050,
+        "y": 498,
+        "tone": 168,
+        "color": "#b0a6a5"
+      },
+      {
+        "label": "Near cliff",
+        "x": 2209,
+        "y": 209,
+        "tone": 125,
+        "color": "#b17351"
+      },
+      {
+        "label": "Dust veil",
+        "x": 904,
+        "y": 808,
+        "tone": 183,
+        "color": "#ceb496"
+      },
+      {
+        "label": "Cracked road",
+        "x": 891,
+        "y": 1195,
+        "tone": 128,
+        "color": "#947d65"
+      }
+    ]
+  },
+  {
+    "id": "R6",
+    "name": "Gemini_Generated_Image_wen74wen74wen74w (1).png",
+    "sha256": "1c70e4282b11441e639ffff2075065bc4b23a01379638d1ded54d03c68069533",
+    "preview": "docs/realism/R6.webp",
+    "baseline": "previews/range-mist.jpg",
+    "points": [
+      {
+        "label": "Trunk furrow",
+        "x": 384,
+        "y": 554,
+        "tone": 21,
+        "color": "#16160b"
+      },
+      {
+        "label": "Forest opening",
+        "x": 1328,
+        "y": 487,
+        "tone": 159,
+        "color": "#a49f8f"
+      },
+      {
+        "label": "Moss cap",
+        "x": 1945,
+        "y": 662,
+        "tone": 113,
+        "color": "#7c7439"
+      },
+      {
+        "label": "Sun patch",
+        "x": 1097,
+        "y": 842,
+        "tone": 197,
+        "color": "#d2c3b0"
+      }
+    ]
+  },
+  {
+    "id": "R7",
+    "name": "Gemini_Generated_Image_6iksat6iksat6iks.png",
+    "sha256": "cb076063285a49041c34c99bc472031abfa599b09449e14a146661f46615d929",
+    "preview": "docs/realism/R7.webp",
+    "baseline": "previews/range-lake.jpg",
+    "points": [
+      {
+        "label": "Near escarpment",
+        "x": 608,
+        "y": 556,
+        "tone": 51,
+        "color": "#2f3435"
+      },
+      {
+        "label": "Distant ridge",
+        "x": 1241,
+        "y": 512,
+        "tone": 164,
+        "color": "#94a7b6"
+      },
+      {
+        "label": "Gravel bar",
+        "x": 1935,
+        "y": 690,
+        "tone": 112,
+        "color": "#70716a"
+      },
+      {
+        "label": "River glint",
+        "x": 1910,
+        "y": 724,
+        "tone": 148,
+        "color": "#99958d"
+      }
+    ]
+  },
+  {
+    "id": "R8",
+    "name": "Gemini_Generated_Image_6iksat6iksat6iks (1).png",
+    "sha256": "122a5484655bf73e5f23cf9e96ae87047ac2f82304bb2bed292c7bc8c2454f0a",
+    "preview": "docs/realism/R8.webp",
+    "baseline": "previews/range-shore.jpg",
+    "points": [
+      {
+        "label": "Cliff cut",
+        "x": 801,
+        "y": 531,
+        "tone": 100,
+        "color": "#875e3e"
+      },
+      {
+        "label": "Marine layer",
+        "x": 2142,
+        "y": 495,
+        "tone": 223,
+        "color": "#f3dcbb"
+      },
+      {
+        "label": "Ocean gap",
+        "x": 2400,
+        "y": 811,
+        "tone": 155,
+        "color": "#ac9982"
+      },
+      {
+        "label": "Sun path",
+        "x": 1898,
+        "y": 816,
+        "tone": 203,
+        "color": "#dfc8a4"
+      }
+    ]
+  }
+]

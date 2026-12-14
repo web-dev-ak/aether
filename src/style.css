@@ -3,7 +3,7 @@
 :root {
   --a: #d1fa7d;
   --touch: 1;
-  --panel: #111617df;
+  --panel: #111617f7;
   font-family: 'Inter Variable', Arial, sans-serif;
   color: white;
   background: #101416;
@@ -444,8 +444,8 @@ nav .primary:hover svg {
   scrollbar-width: thin;
   padding: 26px;
   border-radius: 12px;
+  /* Keep the controls legible without resampling the moving canvas on open. */
   background: var(--panel);
-  backdrop-filter: blur(25px);
   border: 1px solid #ffffff24;
   box-shadow: 0 20px 80px #0004;
   display: flex;
@@ -524,6 +524,12 @@ small {
   font-variant-numeric: tabular-nums;
   color: var(--a);
   font-size: 13px;
+}
+.row:has(input:disabled) {
+  opacity: 0.55;
+}
+input:disabled {
+  cursor: default;
 }
 input[type='range'] {
   width: 108px;
@@ -619,6 +625,8 @@ option {
   white-space: nowrap;
 }
 #note {
+  backdrop-filter: none;
+  background: #0a1013df;
   top: calc(var(--top) + 54px);
   opacity: 0;
   pointer-events: none;
@@ -641,7 +649,6 @@ option {
 }
 .rideHUD {
   --pad: 3vw;
-  filter: drop-shadow(0 2px 6px #0005);
   background: linear-gradient(0deg, #0005, transparent 29%, transparent 80%, #0003);
 }
 .rideHUD #weather {
@@ -653,7 +660,8 @@ option {
   letter-spacing: 0.04em;
   top: var(--top);
   border: 1px solid #fff3;
-  background: #1016197a;
+  background: #101619b8;
+  backdrop-filter: none;
 }
 .rideHUD #auto.enabled {
   color: var(--a);

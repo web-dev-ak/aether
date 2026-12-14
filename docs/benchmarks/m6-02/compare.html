@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AETHER · Bike comparison</title>
+  <style>
+    * { box-sizing:border-box }
+    :root { color-scheme:dark; font: 16px/1.5 system-ui,sans-serif; color:#f2f3f2; background:#101314; --lime:#d6f477 }
+    body { margin:0 auto; width:min(94%, 1480px, 147vh); padding:clamp(14px,3vh,40px) 0 }
+    a { color:#cfdbdb; text-underline-offset:4px }
+    header, footer, nav, .links { display:flex; flex-wrap:wrap; gap:12px 20px; align-items:center; justify-content:space-between }
+    header { font-size:13px; color:#a1acad; margin-bottom:20px }
+    header b { letter-spacing:.2em; color:var(--lime); margin-right:16px }
+    nav { margin-bottom:14px }
+    h1 { font-size:clamp(23px,3.2vw,36px); line-height:1.1; letter-spacing:-.035em; font-weight:550; margin:0 }
+    .toggle { display:flex; align-items:center; gap:6px; flex-wrap:wrap }
+    button,select { font:inherit; font-size:14px; color:inherit; border:1px solid #44504c; border-radius:7px; padding:9px 14px; background:#1c2222; cursor:pointer }
+    button[aria-pressed="true"] { color:#0a110b; background:var(--lime); border-color:var(--lime) }
+    button:focus-visible,select:focus-visible,.stage:focus-within { outline:2px solid var(--lime); outline-offset:4px }
+    .stage { margin:0; position:relative; aspect-ratio:16/9; background:#252b2a; isolation:isolate; --split:46% }
+    .stage img, input, .rule { position:absolute; inset:0; width:100%; height:100%; margin:0 }
+    #field:not([hidden]) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-top:22px; font-size:14px }
+    #field img { width:100%; display:block; aspect-ratio:16/9; object-fit:cover; margin-bottom:7px; border-radius:6px }
+    #field a:is(:hover,:focus-visible) { color:var(--lime) }
+    #before { clip-path:inset(0 calc(100% - var(--split)) 0 0) }
+    .rule { background:white; width:2px; left:var(--split); transform:translateX(-50%); box-shadow:0 0 5px #0009; pointer-events:none }
+    .rule::after { content:"‹  ›"; display:grid; place-items:center; font:600 21px/1 system-ui; width:38px; height:38px; border-radius:50%; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); background:white; color:#182123; box-shadow:0 2px 16px #0005 }
+    input { opacity:0; cursor:ew-resize; touch-action:pan-y; appearance:none }
+    input::-webkit-slider-thumb { appearance:none; width:2px; height:40px }
+    footer { margin:12px 0; font-size:14px; color:#c1caca }
+    .toggle select { margin-left:6px }
+    p { margin:12px 0; color:#99a8a8; font-size:14px }
+    @media (max-width:570px) {
+      header { margin-bottom:16px }
+      header span { font-size:0 }
+      header b { font-size:13px }
+      .toggle { width:100% }
+      .toggle select { margin:4px 0 0; width:100% }
+      button { flex:1; padding:9px 2px; font-size:13px }
+      .rule::after { width:29px; height:29px; font-size:18px }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <span><b>AETHER</b> MOTORCYCLES &nbsp; / &nbsp; M6</span>
+  <div class="links"><a id="subject" href="#rider">Compare riders</a><a id="gear" href="#cloth">Clothing & fit</a><a href="../../../REALISM_PLAN.html#phase-tracker">Phase tracker ↗</a></div>
+</header>
+<nav aria-label="Comparison settings">
+  <h1>Bike detail</h1>
+  <div class="toggle">
+    <button data-bike="atlas" aria-pressed="true">Atlas 1250</button>
+    <button data-bike="vortex" aria-pressed="false">Vortex R1000</button>
+    <button data-bike="nomad" aria-pressed="false">Nomad 650</button>
+    <select aria-label="Camera angle">
+      <option value="cockpit">Rider view</option><option value="bars">Handlebars</option>
+      <option value="profile">Side profile</option><option value="front">Front</option>
+      <option value="tail">Tail</option><option value="chase">With rider</option>
+      <option value="rack" data-atlas>Cases removed</option><option value="trail" data-atlas>Front with rider</option>
+    </select>
+  </div>
+</nav>
+<figure class="stage">
+  <img id="after" alt="Updated bike">
+  <img id="before" alt="Original bike">
+  <div class="rule"></div>
+  <input type="range" aria-label="Share of the original image visible" value="46" aria-describedby="guide">
+</figure>
+<footer>
+  <a id="left">Before ↗</a>
+  <a id="right">Updated ↗</a>
+</footer>
+<p id="guide">Drag the divider or use the arrow keys. Home shows the full update. End shows the original.</p>
+<p id="note" aria-live="polite"></p>
+<p id="motion" hidden><a href="../m6-cloth/motion/rider.mp4">Watch the Atlas ride · 9 s ↗</a> &nbsp; <a id="wet">Wet jacket ↗</a> &nbsp; <a id="visor">Rain on visor ↗</a></p>
+<section id="field" aria-label="Atlas 1250 field tests" hidden>
+  <a href="../m6-atlas/field/canyon-detail.jpg"><img src="../m6-atlas/field/canyon-detail.jpg" alt="Green Atlas with both panniers on dirt">Red Canyon ↗</a>
+  <a href="../m6-atlas/field/winter-detail.jpg"><img src="../m6-atlas/field/winter-detail.jpg" alt="Blue Atlas with bare racks on snow">Nordic Winter ↗</a>
+</section>
+<script>
+  const byId = id => document.getElementById(id)
+  const stage = document.querySelector('.stage')
+  const control = document.querySelector('input')
+  const angle = document.querySelector('select')
+  const buttons = document.querySelectorAll('[data-bike]')
+  const bikeAngles = angle.innerHTML
+  const riderAngles = {
+    back: ['Jacket', 'Check the waist adjustment, ribbed lower back and raised shoulder protection.'],
+    reach: ['Side profile', 'Follow the hip, shoulder and elbow as the hands meet the bars.'],
+    turn: ['Cornering', 'Inspect the pelvis, knee and jacket hem through a lean.'],
+    helmet: ['Helmet', 'Check the neck closure, curved visor and helmet silhouette. The Atlas adds a peak.'],
+    brake: ['Braking', 'Compare the index and middle fingers over the brake lever and the fingers around the grip.'],
+    cockpit: ['Rider view', 'Inspect the glove seams, wrist cuffs and pads as seen from the saddle.']
+  }
+  let rider = false
+  let cloth = false
+  const fitAngles = {
+    back: ['Jacket', 'Compare the gathered waist, shoulder folds and the folded hood on the Atlas.'],
+    'full-right': ['Right lock', 'Follow the throttle wrist from glove to cuff. Look for a gap where it crosses the tank.'],
+    'full-left': ['Left lock', 'Compare the clutch wrist and elbow while the fingers stay on the lever.'],
+    turn: riderAngles.turn,
+    reach: riderAngles.reach,
+    brake: riderAngles.brake,
+    cockpit: riderAngles.cockpit
+  }
+  const notes = {
+    cockpit: 'Compare the instrument housing, fork caps, fuel cap and separate rear views.',
+    bars: 'Look at the switch pods, reservoir, grips and glove panels.',
+    profile: 'Follow the bodywork from the tank to the tail, then inspect the exhaust and both wheels.',
+    front: 'Compare the lamp, fork, fender clearance and brake hardware.',
+    tail: 'Inspect the lamp, plate mount, rear tread and silencer clamps.',
+    chase: 'Check the riding position, seat fit and hardware visible around the rider.',
+    rack: 'The updated Atlas can shed its cases. The rack and carrier tubes stay on the motorcycle.',
+    trail: 'Inspect the crash bars, opposed cylinder heads, headlamps and handguards.'
+  }
+  function reveal() {
+    stage.style.setProperty('--split', control.value + '%')
+    control.setAttribute('aria-valuetext', control.value + '% before')
+  }
+  function choose(bike) {
+    byId('field').hidden = bike !== 'atlas'
+    const button = document.querySelector('[data-bike="' + bike + '"]')
+    buttons.forEach(b => b.setAttribute('aria-pressed', b === button))
+    if (bike !== 'atlas' && angle.selectedOptions[0].hasAttribute('data-atlas')) angle.value = 'front'
+    for (const option of angle.querySelectorAll('[data-atlas]')) option.hidden = option.disabled = bike !== 'atlas'
+    const shot = angle.value
+    if (cloth) {
+      byId('wet').href = '../m6-cloth/review/' + bike + '-rain-gear.jpg'
+      byId('visor').href = '../m6-cloth/review/' + bike + '-rain-visor.jpg'
+    }
+    for (const [id, link] of [['before','left'],['after','right']]) {
+      let base = (rider ? '../m6-rider/' : bike === 'atlas' ? '../m6-atlas/' : '') + id
+      if (cloth) base = id === 'after' ? '../m6-cloth/review' : shot.startsWith('full-') ? '../m6-cloth/before' : '../m6-rider/after'
+      const path = base + '/' + bike + '-' + shot + '.jpg'
+      byId(id).alt = button.textContent + ' · ' + angle.selectedOptions[0].textContent + ' · ' + id
+      byId(id).src = byId(link).href = path
+    }
+    byId('note').textContent = (cloth ? fitAngles[shot][1] : rider ? riderAngles[shot][1] : notes[shot]) + ' Captured in AETHER on Alpine Pass with the same camera and time of day.'
+  }
+  control.addEventListener('input', reveal)
+  buttons.forEach(button => button.addEventListener('click', () => choose(button.dataset.bike)))
+  angle.addEventListener('change', () => choose(document.querySelector('[aria-pressed=true]').dataset.bike))
+  reveal()
+  function showSubject() {
+    cloth = location.hash === '#cloth'
+    byId('motion').hidden = !cloth
+    byId('gear').href = cloth ? '#bike' : '#cloth'
+    byId('gear').textContent = cloth ? 'Compare bikes' : 'Clothing & fit'
+    document.querySelector('[data-bike=nomad]').hidden = cloth
+    rider = location.hash === '#rider'
+    document.querySelector('h1').textContent = cloth ? 'Clothing & fit' : rider ? 'Rider detail' : 'Bike detail'
+    byId('subject').href = rider ? '#bike' : '#rider'
+    byId('subject').textContent = rider ? 'Compare bikes' : 'Compare riders'
+    if (rider || cloth) {
+      angle.replaceChildren(...Object.entries(cloth ? fitAngles : riderAngles).map(([key, [label]]) => new Option(label, key)))
+    } else {
+      angle.innerHTML = bikeAngles
+      if (!['#vortex','#nomad'].includes(location.hash)) angle.value = 'front'
+    }
+    for (const img of byId('field').querySelectorAll('img')) {
+      img.src = img.parentElement.href = img.src.replace(/m6-(atlas|rider|cloth)\/field/, (cloth ? 'm6-cloth' : rider ? 'm6-rider' : 'm6-atlas') + '/field')
+    }
+    const current = document.querySelector('[aria-pressed=true]').dataset.bike
+    choose(['#vortex', '#nomad'].includes(location.hash) ? location.hash.slice(1) : cloth && current === 'nomad' ? 'atlas' : current)
+  }
+  window.addEventListener('hashchange', showSubject)
+  showSubject()
+</script>
+</body>
+</html>

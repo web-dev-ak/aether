@@ -1,28 +1,104 @@
 import * as T from 'three'
-import { CHUNK } from './road'
-import type { Data, Tile } from './terrain'
+import { CHUNK, originAt } from './road'
+import { Obstacles } from './contact'
+import type { Ride, State } from './physics'
+import type { Data, GrassPlan, PackedGrass, TerrainTile } from './terrain'
+import type { TerrainReply } from './terrain-jobs'
 import type { Assets } from './assets'
 import type { Settings } from './config'
 import { Materials } from './materials'
+import { Canopy } from './canopy'
+import { FirStand } from './fir'
 const attr = (a: Float32Array, n = 3) => new T.BufferAttribute(a, n)
-function mesh(d: Data, m: T.Material) {
+function mesh(d: Data | PackedGrass, m: T.Material) {
   const g = new T.BufferGeometry()
   g.setAttribute('position', attr(d.pos))
-  g.setAttribute('color', attr(d.col))
-  g.setAttribute('uv', attr(d.uv, 2))
+  g.setAttribute('color', new T.BufferAttribute(d.col, 3, d.col instanceof Uint16Array))
+  g.setAttribute('uv', new T.BufferAttribute(d.uv, 2))
   g.setIndex(new T.BufferAttribute(d.idx, 1))
-  if (d.normal) g.setAttribute('normal', attr(d.normal))
+  if ('normal' in d && d.normal) g.setAttribute('normal', attr(d.normal))
   else if (!(m instanceof T.MeshBasicMaterial)) g.computeVertexNormals()
   const obj = new T.Mesh(g, m)
   obj.receiveShadow = true
   obj.userData.temporary = true
   return obj
 }
-export class Landscape extends Materials {
-  broad: T.MeshBasicMaterial
+// Only these settings affect the generated surface and its collision grid.
+// Keep controls, time, camera, bike and audio live during a rebuild.
+function terrainSettings(c: Settings) {
+  const { seed, biome, width, bends, hills, peaks, density, surface, quality } = c
+  return { seed, biome, width, bends, hills, peaks, density, surface, quality }
+}
+
+class TerrainRing {
   chunks = new Map<number, T.Group>()
-  private grass = new Map<number, { geometry: T.BufferGeometry; starts: number[] }>()
+  obstacles = new Map<number, Obstacles>()
+  grass = new Map<number, { geometry: T.BufferGeometry; starts: number[] }>()
+  plans = new Map<number, GrassPlan>()
+  constructor(public settings: ReturnType<typeof terrainSettings>) {}
+  ready(i: number) {
+    for (let j = i - 2; j <= i + 2; j++) {
+      if (!this.chunks.has(j) || !this.obstacles.has(j)) return false
+      if (Math.abs(i - j) <= 1 && !this.grass.has(j)) return false
+    }
+    return true
+  }
+}
+
+export class Landscape extends Materials {
+  canopy: Canopy
+  firs: FirStand
+  broad: T.MeshBasicMaterial
+  private active: TerrainRing
+  private loading: TerrainRing
+  // Three's default depth material is shared by skinned, instanced and
+  // ordinary meshes. Keep a stable variant per scenery material when the
+  // moving shadow frustum first intersects a new batch.
+  private depths = new WeakMap<T.Material, T.MeshDepthMaterial>()
+  get chunks() {
+    return this.active.chunks
+  }
+  private get obstacles() {
+    return this.active.obstacles
+  }
+  get rebuilding() {
+    return this.active !== this.loading
+  }
+  get selected() {
+    return { ...this.c, ...this.loading.settings }
+  }
+  checkScenery(ride: Ride) {
+    if (!ride.offRoad) return
+    const i = Math.floor(ride.state.s / CHUNK)
+    this.obstacles.get(i)?.resolve(ride)
+    const local = ride.state.s - i * CHUNK
+    if (local < 24) this.obstacles.get(i - 1)?.resolve(ride)
+    if (local > CHUNK - 24) this.obstacles.get(i + 1)?.resolve(ride)
+  }
   private station = 0
+  private direction = 1
+  private left = new T.Vector3()
+  private right = new T.Vector3()
+  private nearZ = 0
+  private farZ = 0
+  // The road is monotone in -Z. Project the horizontal view edges onto the
+  // station axis and include the previous view during a camera sweep. The
+  // predicted velocity dominates at speed, even when looking over a shoulder.
+  private predict(m: State, camera: T.PerspectiveCamera) {
+    const p = camera.projectionMatrix.elements
+    const a = -this.left.set((p[8] - 1) / p[0], 0, -1).applyQuaternion(camera.quaternion).z
+    const b = -this.right.set((p[8] + 1) / p[0], 0, -1).applyQuaternion(camera.quaternion).z
+    const near = Math.min(0, a, b),
+      far = Math.max(0, a, b)
+    const sweep = Math.min(near, this.nearZ) + Math.max(far, this.farZ)
+    this.nearZ = near
+    this.farZ = far
+    const heading = m.heading + 0.45 * m.yawRate
+    const travel = m.v * Math.cos(heading) - m.side * Math.sin(heading)
+    const bias = travel + 6 * Math.max(-1, Math.min(1, sweep))
+    // Hysteresis keeps a sideways pan from churning the two outer tiles.
+    if (Math.abs(bias) > 4) this.direction = Math.sign(bias)
+  }
   private economical = false
   detail(reduced: boolean) {
     this.economical = reduced
@@ -31,6 +107,7 @@ export class Landscape extends Materials {
   pending = new Set<number>()
   worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
   version = 0
+  canopyVersion = 0
   ms = 0
   origin = 0
   last = NaN
@@ -40,31 +117,94 @@ export class Landscape extends Materials {
     public c: Settings,
   ) {
     super(assets)
+    this.active = this.loading = new TerrainRing(terrainSettings(c))
     this.broad = this.pine.clone()
     this.broad.map = assets.textures.island_tree_01
     this.broad.onBeforeCompile = this.pine.onBeforeCompile
     this.broad.customProgramCacheKey = () => 'broadleaf'
-    this.worker.onmessage = (e) => {
-      if (e.data.version !== this.version) return
-      const tile = e.data.tile as Tile
-      this.pending.delete(tile.index)
-      if (Math.abs(tile.index - this.last) > 6 || this.chunks.has(tile.index)) return
-      this.ms = tile.ms
-      this.build(tile)
-    }
+    this.canopy = new Canopy(assets)
+    this.firs = new FirStand(assets.textures.fir, this.wind, this.time, this.snow, this.firReach)
+    scene.add(this.firs)
+    this.canopy.receive(this.firs.material, true)
+    for (const surface of [this.land, this.side, this.road, this.rock, this.blades])
+      this.canopy.receive(surface)
+    this.canopy.receive(this.pine, true)
+    this.canopy.receive(this.broad, true)
+    this.worker.onmessage = (e: MessageEvent<TerrainReply>) => this.receive(e.data)
   }
-  build(tile: Tile) {
+  private receive(reply: TerrainReply) {
+    const { i, version } = reply
+    this.pending.delete(i)
+    if (version === this.version && this.inRange(i, this.loading)) {
+      this.ms = reply.ms
+      if (reply.tile && !this.loading.chunks.has(i)) {
+        // Terrain, all colliders and the current origin become visible together.
+        this.build(reply.tile)
+        this.loading.plans.set(i, reply.plan)
+      } else if (reply.detail && this.loading.chunks.has(i)) {
+        this.buildGrass(i, reply.detail.grass, reply.detail.grassStarts)
+      }
+    }
+    this.schedule()
+  }
+  private get ahead() {
+    return this.loading.settings.quality === 0 ? 3 : 5
+  }
+  private inRange(i: number, ring: TerrainRing) {
+    const delta = (i - this.last) * this.direction
+    const reach = ring === this.loading ? this.ahead : ring.settings.quality === 0 ? 3 : 5
+    return delta >= -3 && delta <= reach
+  }
+  // Keep just one job in flight. A turn or settings change can then replace
+  // all queued work without waiting for an old ring of distant terrain.
+  private schedule() {
+    if (this.pending.size || !Number.isFinite(this.last)) return
+    const ground = (delta: number) => {
+      const i = this.last + delta
+      if (this.loading.chunks.has(i)) return false
+      this.pending.add(i)
+      this.worker.postMessage({ c: this.selected, i, version: this.version })
+      return true
+    }
+    // Cover movement in either direction before expanding decorative geometry.
+    for (const k of [0, -1, 1, -2]) if (ground(k)) return
+    const expand = (delta: number) => {
+      const i = this.last + delta
+      const plan = this.loading.plans.get(i)
+      if (!plan) return false
+      this.pending.add(i)
+      this.loading.plans.delete(i)
+      this.worker.postMessage({ plan, i, version: this.version }, [plan.roots.buffer])
+      return true
+    }
+    const lead = this.direction
+    if (expand(0) || expand(lead) || expand(-lead)) return
+    if (ground(2) || expand(2 * lead) || expand(-2 * lead)) return
+    if (ground(3 * lead) || ground(-3 * lead)) return
+    for (let k = 4; k <= this.ahead; k++) if (ground(k * lead)) return
+  }
+  nearDetailReady() {
+    const { grass } = this.active
+    return grass.has(this.last) && grass.has(this.last - 1) && grass.has(this.last + 1)
+  }
+  buildGrass(i: number, data: PackedGrass, starts: number[]) {
+    const group = this.loading.chunks.get(i)!
+    const blades = mesh(data, this.blades)
+    blades.renderOrder = 3
+    blades.name = 'blades'
+    group.add(blades)
+    this.loading.grass.set(i, { geometry: blades.geometry, starts })
+    if (!this.rebuilding) this.clipGrass(i)
+    this.lod(i, group)
+  }
+  build(tile: TerrainTile) {
     const group = new T.Group()
     // Draw the pavement before the terrain underneath it. Depth rejection
     // avoids running the terrain lighting shader over the entire road.
     const land = mesh(tile.land, this.land)
     land.renderOrder = 1
+    land.layers.enable(2)
     group.add(land, mesh(tile.pavement, this.road), mesh(tile.gravel, this.side))
-    const blades = mesh(tile.grass, this.blades)
-    blades.name = 'blades'
-    group.add(blades)
-    this.grass.set(tile.index, { geometry: blades.geometry, starts: tile.grassStarts })
-    this.clipGrass(tile.index)
     const dummy = new T.Object3D(),
       mat = new T.Matrix4(),
       col = new T.Color()
@@ -77,6 +217,14 @@ export class Landscape extends Materials {
     ) => {
       if (!rows.length) return
       const inst = new T.InstancedMesh(geo, material, rows.length)
+      if (kind !== 'trees' && kind !== 'grove' && kind !== 'stud') {
+        let depth = this.depths.get(material)
+        if (!depth) {
+          depth = new T.MeshDepthMaterial()
+          this.depths.set(material, depth)
+        }
+        inst.customDepthMaterial = depth
+      }
       inst.castShadow = kind !== 'stud'
       inst.receiveShadow = true
       rows.forEach(([x, y, z, yaw, a, b, p, r], i) => {
@@ -91,8 +239,8 @@ export class Landscape extends Materials {
           col
             .setHex(
               [
-                0x92bc87, 0xb4ac95, 0x6dbd79, 0xb7c884, 0x9ab694, 0xff872d, 0xffafb9, 0xbf9667, 0xd2dde6,
-                0x8d987b, 0x889176, 0xc8a856,
+                0x92bc87, 0xb4ac95, 0x6dbd79, 0xb7c884, 0x9ab694, 0xff872d, 0xffafb9, 0xbf9667,
+                0xd2dde6, 0x8d987b, 0x889176, 0xc8a856,
               ][b],
             )
             .multiplyScalar((0.83 + r * 0.74) * 1.14)
@@ -107,6 +255,11 @@ export class Landscape extends Materials {
         if (offset) mat.multiply(offset)
         inst.setMatrixAt(i, mat)
       })
+      if (kind === 'trees' || kind === 'grove') {
+        inst.renderOrder = 2
+        inst.layers.enable(3)
+        inst.layers.enable(2)
+      }
       inst.name = kind
       group.add(inst)
     }
@@ -161,14 +314,18 @@ export class Landscape extends Materials {
       }
     }
     group.position.z = this.origin - tile.index * CHUNK
-    this.chunks.set(tile.index, group)
-    this.scene.add(group)
+    this.loading.obstacles.set(tile.index, new Obstacles(tile))
+    this.loading.chunks.set(tile.index, group)
+    if (!this.rebuilding) {
+      if (Math.abs(tile.index - this.last) <= 1) this.canopyVersion++
+      this.scene.add(group)
+    }
     this.lod(tile.index, group)
   }
   lod(i: number, g: T.Group) {
     const distance = Math.abs(i - this.last)
     // Retain prefetched data, skip distant draw calls in the reduced pass.
-    g.visible = !this.economical || distance <= 3
+    g.visible = !this.economical || distance <= 2
     // Keep the terrain silhouette. Props four sections away are behind
     // at least 768 m of fog and can stay resident without a draw call.
     for (const o of g.children) {
@@ -177,65 +334,116 @@ export class Landscape extends Materials {
         const foliage = o.name === 'trees' || o.name === 'grove'
         const small = o.name === 'stones' || o.name === 'stud'
         if (small) o.visible = distance <= 1
-        if (foliage) o.geometry.setDrawRange(0, distance >= 2 || this.economical ? 12 : 18)
+        if (this.economical && distance > 1 && !foliage) o.visible = false
+        if (foliage)
+          o.geometry.setDrawRange(
+            0,
+            this.economical && distance >= 2 ? 6 : distance >= 2 || this.economical ? 12 : 18,
+          )
         o.castShadow =
           distance <= 1 &&
           o.name !== 'stud' &&
-          (!foliage || this.c.shadow > 1) &&
+          !foliage &&
           (!this.economical || o.name !== 'stones')
       }
     }
   }
   private clipGrass(i: number) {
-    const row = this.grass.get(i)
+    const row = this.active.grass.get(i)
     if (!row) return
     const { geometry, starts } = row
     const step = CHUNK / (starts.length - 1)
     const local = this.station - i * CHUNK
-    const radius = this.economical ? 44 : this.c.quality === 0 ? 58 : 105
+    const radius = this.economical ? 32 : this.c.quality === 0 ? 58 : 105
     const first = Math.max(0, Math.floor((local - radius) / step))
     const last = Math.min(starts.length - 1, Math.ceil((local + radius) / step))
     if (first >= last) geometry.setDrawRange(0, 0)
     else geometry.setDrawRange(starts[first], starts[last] - starts[first])
   }
-  remove(i: number) {
-    this.grass.delete(i)
-    const g = this.chunks.get(i)!
+  private remove(ring: TerrainRing, i: number) {
+    ring.obstacles.delete(i)
+    ring.plans.delete(i)
+    ring.grass.delete(i)
+    const g = ring.chunks.get(i)!
     g.traverse((m) => {
       if (m instanceof T.Mesh && (m.userData.temporary || m.name === 'trees' || m.name === 'grove'))
         m.geometry.dispose()
       if (m instanceof T.InstancedMesh) m.dispose()
     })
     g.removeFromParent()
-    this.chunks.delete(i)
+    ring.chunks.delete(i)
   }
-  reset() {
+  private clear(ring: TerrainRing) {
+    for (const k of ring.chunks.keys()) this.remove(ring, k)
+  }
+  // A saved trip can move to a different station immediately. In that case
+  // keep the loading guard, never simulate on a different route's contacts.
+  reset(next = this.c, relocate = false) {
     this.version++
-    this.last = NaN
-    this.pending.clear()
-    for (const k of this.chunks.keys()) this.remove(k)
+    if (this.rebuilding) this.clear(this.loading)
+    this.loading = new TerrainRing(terrainSettings(next))
+    // Keep the existing worker request in flight. Its version is now stale.
+    if (relocate || !this.coversRide(this.station)) {
+      this.clear(this.active)
+      this.active = this.loading
+      Object.assign(this.c, this.active.settings)
+      this.last = NaN
+      this.canopyVersion++
+      return
+    }
+    Object.assign(this.c, this.active.settings)
+    this.schedule()
   }
-  stream(s: number, origin: number) {
+  // Only called at a frame boundary, before the first physics tick. A reply
+  // arriving in the middle of a turn must use the current floating origin.
+  activate(s: number) {
     const i = Math.floor(s / CHUNK)
+    if (!this.rebuilding || !this.loading.ready(i)) return false
+    const outgoing = this.active
+    this.active = this.loading
+    Object.assign(this.c, this.active.settings)
+    this.last = NaN
+    this.stream(s, originAt(s))
+    for (const g of this.chunks.values()) this.scene.add(g)
+    this.canopyVersion++
+    this.clear(outgoing)
+    return true
+  }
+  // A chunk and its contacts are installed together in build(). Keep the
+  // previous draw tile, plus a margin for contacts (24 m) and the longest
+  // allowed fixed-step catch-up before crossing either edge of this tile.
+  coversRide(s: number) {
+    const i = Math.floor(s / CHUNK)
+    const local = s - i * CHUNK
+    return (
+      this.chunks.has(i) &&
+      this.chunks.has(i - 1) &&
+      (local <= CHUNK - 48 || this.chunks.has(i + 1)) &&
+      (local >= 48 || this.chunks.has(i - 2))
+    )
+  }
+  stream(s: number, origin: number, motion?: State, camera?: T.PerspectiveCamera) {
+    const i = Math.floor(s / CHUNK)
+    const direction = this.direction
+    if (motion && camera) this.predict(motion, camera)
     this.station = s
     for (let j = i - 1; j <= i + 1; j++) this.clipGrass(j)
-    if (i === this.last) return
+    if (i === this.last && direction === this.direction) return
     this.last = i
     this.origin = origin
     this.width.value = this.c.width * 0.5
     this.dirt.value = this.c.surface
-    const f = this.c.quality === 0 ? 3 : 5
+    if (this.rebuilding) {
+      for (const j of this.loading.chunks.keys())
+        if (!this.inRange(j, this.loading)) this.remove(this.loading, j)
+    }
     for (const [j, g] of this.chunks) {
-      if (j < i - 3 || j > i + f) this.remove(j)
+      if (!this.inRange(j, this.active)) this.remove(this.active, j)
       else {
         g.position.z = origin - j * CHUNK
         this.lod(j, g)
       }
     }
-    for (const k of [0, -1, 1, 2, -2, 3, -3, 4, 5]) {
-      if (k > f || this.chunks.has(i + k) || this.pending.has(i + k)) continue
-      this.pending.add(i + k)
-      this.worker.postMessage({ c: this.c, i: i + k, version: this.version })
-    }
+    this.schedule()
   }
 }

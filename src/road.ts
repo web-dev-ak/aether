@@ -12,6 +12,12 @@ export class Road {
       rnd() * 6.28,
     ])
   }
+  // The minimap needs only the lateral coordinate for its 32 samples.
+  lateral(s: number) {
+    let x = 0
+    for (const w of this.waves) x += Math.cos(s * w[0] + w[2]) * (w[1] * this.c.bends)
+    return x
+  }
   at(s: number) {
     let x = 0,
       dx = 0,

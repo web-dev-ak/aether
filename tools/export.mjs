@@ -11,6 +11,7 @@ import {
   dedup,
 } from '@gltf-transform/functions'
 import { MeshoptEncoder } from 'meshoptimizer'
+import { bakeVisibility } from './component-occlusion.mjs'
 await MeshoptEncoder.ready
 const io = new NodeIO()
   .registerExtensions(ALL_EXTENSIONS)
@@ -34,7 +35,9 @@ async function pack(doc, id) {
   fs.writeFileSync('public/assets/' + id + '.glb', result)
   console.log(id, faces + ' triangles', Math.round(result.byteLength / 1024) + ' KiB')
 }
+const selection = process.argv.slice(2)
 for (let file of fs.readdirSync('models').filter((f) => f.endsWith('.pipe'))) {
+  if (selection.length && !selection.includes(file.slice(0, -5))) continue
   const id = file.split('.')[0],
     session = sc.createSession()
   session.eval(fs.readFileSync('models/' + file, 'utf8'))
@@ -80,10 +83,20 @@ for (let file of fs.readdirSync('models').filter((f) => f.endsWith('.pipe'))) {
       front: [0, 0.314, wheelZ('front')],
       stand: [-0.175, 0.353, 0.143],
     })
+    if (buckets.shiftPedal) {
+      pivots.rearPedal = [0.205, 0.356, 0.208]
+      pivots.shiftPedal = [-0.205, 0.356, 0.208]
+    }
+    if (buckets.throttle) pivots.throttle = [0.269, height - 0.013, -0.356]
+    if (buckets.leftCase && buckets.rightCase) {
+      pivots.leftCase = [-0.25, 0.83, 0.732]
+      pivots.rightCase = [0.25, 0.83, 0.732]
+    }
   }
   const parents = {
     frontLever: 'steer',
     clutch: 'steer',
+    throttle: 'steer',
     rear: 'swing',
     slider: 'steer',
     front: 'slider',
@@ -97,7 +110,9 @@ for (let file of fs.readdirSync('models').filter((f) => f.endsWith('.pipe'))) {
       .setTranslation(pivot.map((x, i) => x - (parent ? pivots[parent][i] : 0))))
     ;(parent ? nodes[parent] : scene).addChild(group)
     const mesh = doc.createMesh(key + 'Parts')
-    for (let primitives of Object.values(buckets[key])) mesh.addPrimitive(joinPrimitives(primitives))
+    for (let primitives of Object.values(buckets[key]))
+      mesh.addPrimitive(joinPrimitives(primitives))
+    if (buckets.throttle) bakeVisibility(doc, mesh.listPrimitives())
     group.addChild(
       doc
         .createNode(key + 'Shell')
@@ -107,4 +122,4 @@ for (let file of fs.readdirSync('models').filter((f) => f.endsWith('.pipe'))) {
   }
   await pack(doc, id)
 }
-await import('./rig.mjs')
+if (!selection.length) await import('./rig.mjs')

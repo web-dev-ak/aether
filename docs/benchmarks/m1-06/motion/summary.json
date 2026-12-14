@@ -1,0 +1,176 @@
+{
+  "R2-motion": {
+    "frames": 817,
+    "error": 1.6033472011544963e-11,
+    "projected": {
+      "contact": 817,
+      "screen": 817,
+      "horizon": 817,
+      "tank": 817,
+      "front": 817,
+      "rear": 817
+    },
+    "inFrame": {
+      "contact": 817,
+      "screen": 817,
+      "horizon": 817,
+      "tank": 817,
+      "front": 817,
+      "rear": 817
+    },
+    "enabled": 816,
+    "station": 256.2194746894124,
+    "height": 1.4350314189179207,
+    "worst": 34.599999999999454,
+    "crossing": [
+      13.900000000001455,
+      20.799999999999272,
+      14
+    ]
+  },
+  "R2-off": {
+    "frames": 818,
+    "error": 2.1259438653942198e-11,
+    "projected": {
+      "contact": 818,
+      "screen": 818,
+      "horizon": 818,
+      "tank": 818,
+      "front": 818,
+      "rear": 818
+    },
+    "inFrame": {
+      "contact": 818,
+      "screen": 818,
+      "horizon": 818,
+      "tank": 818,
+      "front": 818,
+      "rear": 818
+    },
+    "enabled": 0,
+    "station": 256.466975569731,
+    "height": 1.4344945910063585,
+    "worst": 21.100000000000364,
+    "crossing": [
+      13.799999999999272,
+      14,
+      20.80000000000109
+    ]
+  },
+  "R3-motion": {
+    "frames": 818,
+    "error": 1.3053432406939355e-10,
+    "projected": {
+      "contact": 818,
+      "screen": 818,
+      "horizon": 818,
+      "tank": 818,
+      "front": 818,
+      "rear": 0
+    },
+    "inFrame": {
+      "contact": 0,
+      "screen": 818,
+      "horizon": 818,
+      "tank": 631,
+      "front": 259,
+      "rear": 0
+    },
+    "enabled": 817,
+    "station": 256.47056282580553,
+    "height": 1.2528603272204848,
+    "worst": 21,
+    "crossing": [
+      14,
+      13.899999999999636,
+      20.799999999999272
+    ]
+  },
+  "R3-off": {
+    "frames": 818,
+    "error": 1.4672848913134715e-10,
+    "projected": {
+      "contact": 818,
+      "screen": 818,
+      "horizon": 818,
+      "tank": 818,
+      "front": 818,
+      "rear": 0
+    },
+    "inFrame": {
+      "contact": 0,
+      "screen": 818,
+      "horizon": 818,
+      "tank": 436,
+      "front": 241,
+      "rear": 0
+    },
+    "enabled": 0,
+    "station": 256.46697556973106,
+    "height": 1.246890836748002,
+    "worst": 21.099999999998545,
+    "crossing": [
+      13.899999999999636,
+      13.899999999999636,
+      20.799999999999272
+    ]
+  },
+  "R8-motion": {
+    "frames": 818,
+    "error": 1.494841421900523e-11,
+    "projected": {
+      "contact": 818,
+      "screen": 818,
+      "horizon": 818,
+      "tank": 818,
+      "front": 818,
+      "rear": 818
+    },
+    "inFrame": {
+      "contact": 818,
+      "screen": 818,
+      "horizon": 448,
+      "tank": 818,
+      "front": 818,
+      "rear": 818
+    },
+    "enabled": 817,
+    "station": 256.46338831365654,
+    "height": 6.616398599105839,
+    "worst": 21.799999999999272,
+    "crossing": [
+      13.800000000001091,
+      13.899999999999636,
+      20.799999999999272
+    ]
+  },
+  "R8-off": {
+    "frames": 818,
+    "error": 1.1756010623579382e-11,
+    "projected": {
+      "contact": 818,
+      "screen": 818,
+      "horizon": 818,
+      "tank": 818,
+      "front": 818,
+      "rear": 818
+    },
+    "inFrame": {
+      "contact": 818,
+      "screen": 818,
+      "horizon": 434,
+      "tank": 818,
+      "front": 818,
+      "rear": 818
+    },
+    "enabled": 0,
+    "station": 256.46697556973106,
+    "height": 6.616299008171778,
+    "worst": 21.699999999999818,
+    "crossing": [
+      13.899999999999636,
+      13.899999999999636,
+      20.899999999999636
+    ]
+  }
+}
