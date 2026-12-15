@@ -230,7 +230,7 @@ export function buildMotorcycleDetails({
     add(
       'pegGrip',
       'metal',
-      pipe(16.6, 14, 2, 12) + ' | array(8,(0,0,8))' + axle + move(213 * d, -208, 356),
+      cyl(16.6, 2, 12) + ' | array(8,(0,0,8))' + axle + move(213 * d, -208, 356),
     )
   }
   function rearHardware(d, face) {
@@ -1077,11 +1077,7 @@ export function buildMotorcycleDetails({
       const handle = rot(0, 90 + d * 6, 0) + rot(0, 0, -d * 27.75) + move(d * 269, 356, bars - 13)
       if (d > 0) group('throttle')
       add('grip', 'rubber', cyl(18, 128, 24) + handle)
-      add(
-        'grip',
-        'tread',
-        pipe(19, 17, 2.4, 16) + move(0, 0, -56) + ' | array(15,(0,0,8))' + handle,
-      )
+      add('grip', 'tread', cyl(19, 2.4, 16) + move(0, 0, -54) + ' | array(13,(0,0,9))' + handle)
       add('grip', 'rubber', cyl(26, 6, 24) + move(0, 0, -d * 62) + handle)
       add('grip', 'frame', cyl(20, 7, 24) + move(0, 0, d * 61) + handle)
       group('steer')
@@ -1299,6 +1295,7 @@ export function buildMotorcycleDetails({
     })
     return {
       header: atlas.header,
+      forkGuard: atlas.forkGuard,
       body() {
         for (const d of both) {
           const face = (x, y, z) => rot(0, d * 90, 0) + move(d * x, y, z)

@@ -257,8 +257,8 @@
     "source": "models/atlas.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 1475184,
-    "sha256": "fca89171578a60dbfb9029cc29c8cba1cc6a7d4ba948236ac28091ee8a1e8ac0"
+    "bytes": 1487088,
+    "sha256": "1e1cf0f42071fa22adddf38858c7aa41567a99c88280238ec2674370b46ce2fd"
   },
   {
     "file": "assets/bridge.glb",
@@ -347,8 +347,8 @@
     "source": "models/monarch.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 552776,
-    "sha256": "62e7aee49d22bbc440fcc5adcd48826a8f4127d925f813f520eb4346ff2e5281"
+    "bytes": 566228,
+    "sha256": "81619f02ba6440603b10eafc1b61c7c1378f94b417e50d67b55bec519ec65ab1"
   },
   {
     "file": "assets/nomad.glb",
@@ -356,8 +356,8 @@
     "source": "models/nomad.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 1113660,
-    "sha256": "69eb6f975f3953faf5d25f1c3e1425536bccb13927a2a2d35c093d2b95569479"
+    "bytes": 1091004,
+    "sha256": "9276f6110ecb5198abaf3cb8c822782be74dcc304dc2033105cd073c0e7a4db9"
   },
   {
     "file": "assets/phantom.glb",
@@ -365,8 +365,8 @@
     "source": "models/phantom.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 550324,
-    "sha256": "4f134b0b050dc95bab8cc13c810b1e3b6e3179002b8f9ab63182a165001f13b5"
+    "bytes": 562016,
+    "sha256": "f8a6defcb3adf2af5f2fce386f012d615e584c18ef98c428403ebb8870726b99"
   },
   {
     "file": "assets/spectre.glb",
@@ -374,8 +374,8 @@
     "source": "models/spectre.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 581120,
-    "sha256": "f344d62a83418cfd71b44fd72a15e778a72ac4865b76a67780dea015ba0351b2"
+    "bytes": 593768,
+    "sha256": "4e3720555556e1f915052f49fd070587160c1dce3ab8505805537c1ccbe87f6a"
   },
   {
     "file": "assets/viaduct.glb",
@@ -392,8 +392,8 @@
     "source": "models/vortex.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 1141352,
-    "sha256": "cffc94ba18b237cdf7c80580523ede9312799c5296ebe35744b86f045185c4a2"
+    "bytes": 1114032,
+    "sha256": "fc197c85e1c0e43390041749de080e6837d19e64f6d13254dcc3d710f568b436"
   },
   {
     "file": "assets/parts/alloy-wheel.glb",
@@ -401,8 +401,8 @@
     "source": "models/parts/alloy-wheel.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 41076,
-    "sha256": "f884d9f8b5c501e6de270d8bfdbee7b35acd25bb4a362278c7d3b5b2e25211c9"
+    "bytes": 44984,
+    "sha256": "d24457f91d5d207c97f20accf3e9be2bfbed687812be28cef01522ba3b74b215"
   },
   {
     "file": "assets/parts/engine-block.glb",
@@ -437,8 +437,8 @@
     "source": "models/parts/fork-sliders.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 10476,
-    "sha256": "ed1016c622f792db17dfea8b2d6b4755315d5c52946aa44d8d91d542c383111f"
+    "bytes": 13368,
+    "sha256": "30ae64be7d203be1a089836738afc3303cf7815e9558c1fd60b21fe1f24f2bba"
   },
   {
     "file": "assets/parts/frame.glb",
@@ -446,8 +446,8 @@
     "source": "models/parts/frame.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 43220,
-    "sha256": "870fa5eaedc1f5df699fc99cc5595bbf67a9dad7a2a8d9f31d7f61f729b58ae3"
+    "bytes": 38436,
+    "sha256": "091886930364fddf976ba77e4ce31f44910db812d4d9f505e192d5e31857ba00"
   },
   {
     "file": "assets/parts/front-calipers.glb",
@@ -464,8 +464,8 @@
     "source": "models/parts/front-disc.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 45356,
-    "sha256": "c8e43512bddc7cde01a0a70f654f108b853e4a691489aafcd08ef387a1e59668"
+    "bytes": 46208,
+    "sha256": "4fcb9158a97e35670f198a6b1925a3e6e40db2142f1df5771a719d536d44b4cf"
   },
   {
     "file": "assets/parts/front-fork.glb",
@@ -491,8 +491,8 @@
     "source": "models/parts/handlebars.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 114224,
-    "sha256": "b79370a4249c073d54e11ccc9b65b479f48eba77845dea57eec0d65a399823a4"
+    "bytes": 97268,
+    "sha256": "fc4e892fd1cac8293b316ec783993ad018f73b27eeed74a3c153fd0f00680cdf"
   },
   {
     "file": "assets/parts/mirror-pair.glb",
@@ -509,8 +509,8 @@
     "source": "models/parts/monoshock.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 36200,
-    "sha256": "ff2608ba627e365e2bbcb9296f7e7a6b80e6bed1fbdb0e7df18ff7184dcc4284"
+    "bytes": 26924,
+    "sha256": "2965e1a9a8e57fb5c0fc386e6c14ad221d50d261b7f00d9666ec7f661feed483"
   },
   {
     "file": "assets/parts/swingarm.glb",
@@ -528,7 +528,7 @@
     "license": "Original project work",
     "attribution": false,
     "bytes": 79236,
-    "sha256": "8fb91ee510eebf6845cc74a7582aa58aabeaa939c19d24158e4d38eb8606d9bd"
+    "sha256": "1c7befbc2b2ac11a6ba5a53ca1fbc64bcae4fd5b2aa6f9c3c6b2c23863f43a13"
   },
   {
     "file": "mark.svg",

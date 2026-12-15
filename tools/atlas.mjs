@@ -43,7 +43,7 @@ export function atlasWheels({ add, hub, ctr, w, torus, rot, move, extr, cyl, pip
     }
     hub('sidewall', 'rubber', pipe(265, 261, 3, 52), d * (w - 0.5))
     hub('sidewall', 'tread', pipe(253, 251, 3, 52), d * (w - 0.6))
-    hub('flange', 'titanium', pipe(57, 42, 9, 32), d * w * 0.56)
+    hub('flange', 'titanium', cyl(57, 9, 24), d * w * 0.56)
     hub('bearing', 'frame', pipe(38, 24, 9, 24), d * (w + 2))
     // Two crossed spoke families per side, each tensioned at the rim.
     for (const sign of [-1, 1]) {
@@ -354,6 +354,81 @@ export function buildAtlas({
     add('heatShield', 'metal', box(9, 48, 204, 4) + move(62, 0, 182) + t)
     for (const z of [103, 262]) bolt('shieldBolt', axle + move(67, 0, z) + t, 1.25)
   }
+  // Lower fork armour rides on the slider, with the rear edge clear of the hose union.
+  function forkGuard(d) {
+    const shell = [
+      [326, 775, 27, 130],
+      [371, 754, 39, 145],
+      [448, 711, 51, 154],
+      [552, 661, 64, 157],
+      [603, 655, 76, 152],
+      [628, 687, 65, 126],
+      [651, 736, 48, 86],
+    ].map(([z, y, w, x]) => {
+      const edge = [
+        [x - 20, -1],
+        [x - 4, -0.88],
+        [x, 0.26],
+        [x - 8, 0.82],
+        [x - 36, 1],
+        [x - 57, 0.94],
+        [x - 57, 0.68],
+        [x - 25, 0.57],
+      ]
+      return '(' + z + ',' + pts(edge.map(([u, v]) => [d * u, y + w * v])) + ')'
+    })
+    add('forkGuard', 'paint', 'loft([' + shell.join(',') + '],segs=12)', 34)
+    add(
+      'guardSpine',
+      'frame',
+      side(
+        [
+          [758, 323],
+          [716, 388],
+          [600, 579],
+          [616, 591],
+          [733, 426],
+          [794, 333],
+        ],
+        13,
+        d * 127,
+      ),
+    )
+    add(
+      'guardInlay',
+      'frame',
+      side(
+        [
+          [617, 577],
+          [701, 451],
+          [742, 420],
+          [666, 577],
+        ],
+        7,
+        d * 155,
+      ),
+    )
+    add(
+      'guardReflector',
+      'bronze',
+      side(
+        [
+          [639, 559],
+          [673, 504],
+          [687, 504],
+          [657, 559],
+        ],
+        4,
+        d * 160,
+      ),
+    )
+    for (const [x, y, z] of [
+      [145, 760, 369],
+      [154, 644, 580],
+    ])
+      bolt('guardStud', face(d, x, y, z), 1.2)
+  }
+
   function frontEnd() {
     // Broad shoulders and a narrow waist at the rider's knees.
     add(
@@ -415,24 +490,41 @@ export function buildAtlas({
         'sideCowl',
         'paint',
         panel(d, [
-          [16, 134, 160, 872, 940],
-          [95, 152, 210, 819, 989],
-          [220, 175, 243, 759, 1013],
-          [315, 193, 255, 774, 1012],
-          [411, 168, 238, 811, 976],
-          [532, 132, 209, 863, 944],
-          [635, 110, 153, 892, 934],
+          [-63, 95, 128, 821, 910],
+          [16, 131, 170, 802, 956],
+          [95, 152, 216, 777, 1015],
+          [220, 175, 247, 748, 1035],
+          [315, 193, 255, 758, 1017],
+          [411, 168, 240, 794, 1009],
+          [532, 122, 212, 823, 1012],
+          [632, 107, 192, 892, 1046],
         ]),
       )
+      // Continuous paint break across the tank shoulder, pointing into the headlamp.
       add(
         'stripe',
         'accent',
         panel(d, [
-          [125, 195, 227, 919, 936],
-          [224, 221, 249, 876, 929],
-          [313, 230, 261, 895, 966],
-          [404, 215, 243, 901, 948],
-          [493, 181, 222, 900, 921],
+          [-35, 117, 151, 869, 876],
+          [70, 166, 208, 895, 939],
+          [161, 206, 244, 916, 996],
+          [219, 225, 253, 892, 991],
+          [315, 226, 260, 876, 959],
+          [411, 208, 246, 905, 965],
+          [526, 187, 218, 960, 988],
+          [600, 162, 202, 994, 1000],
+        ]),
+      )
+      add(
+        'pin',
+        'switchRed',
+        panel(d, [
+          [56, 179, 204, 880, 887],
+          [162, 222, 244, 886, 906],
+          [221, 231, 253, 864, 884],
+          [316, 221, 259, 856, 868],
+          [407, 222, 246, 886, 897],
+          [485, 199, 229, 931, 935],
         ]),
       )
       add('badge', 'alloy', cyl(32, 8, 32) + face(d, 257, 293, 914))
@@ -480,9 +572,8 @@ export function buildAtlas({
           [d * 188, 52, 784],
           [d * 249, 170, 734],
           [d * 257, 306, 731],
-          [d * 234, 485, 790],
-          [d * 185, 567, 861],
-          [d * 150, 579, 900],
+          [d * 244, 472, 753],
+          [d * 170, 471, 734],
         ),
       )
       add(
@@ -498,18 +589,54 @@ export function buildAtlas({
       )
       add('trimCollar', 'frame', tube(13, [d * 275, 393, 793], [d * 268, 400, 832]))
       add(
-        'decal',
-        'switchRed',
-        side(
-          [
-            [305, 872],
-            [338, 889],
-            [376, 890],
-            [344, 873],
-          ],
-          5,
-          d * 250,
+        'brushRail',
+        'metal',
+        bent(
+          23,
+          [d * 290, 351, 698],
+          [d * 284, 443, 649],
+          [d * 253, 516, 730],
+          [d * 225, 597, 825],
+          [d * 209, 695, 836],
+          [d * 190, 821, 855],
+          [d * 145, 872, 863],
+          [d * 87, 873, 864],
         ),
+      )
+      add('railBrace', 'frame', tube(10, [d * 226, 597, 818], [d * 163, 576, 876]))
+      // Return lip of the radiator duct and its deep black throat.
+      add(
+        'duct',
+        'ceramic',
+        panel(d, [
+          [385, 179, 229, 710, 837],
+          [445, 180, 240, 647, 886],
+          [491, 163, 230, 695, 916],
+          [558, 149, 204, 826, 939],
+          [582, 147, 186, 885, 921],
+        ]),
+      )
+      add(
+        'ductLip',
+        'paint',
+        panel(d, [
+          [422, 192, 222, 660, 674],
+          [446, 185, 242, 641, 692],
+          [507, 162, 229, 704, 788],
+          [576, 143, 209, 811, 897],
+          [659, 153, 196, 871, 909],
+          [722, 157, 188, 896, 910],
+        ]),
+      )
+      add(
+        'ductEdge',
+        'accent',
+        panel(d, [
+          [441, 208, 242, 652, 665],
+          [505, 200, 233, 724, 753],
+          [577, 178, 215, 837, 856],
+          [642, 160, 196, 877, 883],
+        ]),
       )
       add(
         'intake',
@@ -555,15 +682,15 @@ export function buildAtlas({
       'paint',
       skin(
         [
-          [491, 819, 117, 44, 23],
-          [603, 835, 190, 44, 39],
-          [714, 836, 188, 42, 29],
-          [842, 820, 155, 37, 23],
-          [939, 797, 126, 24, 20],
-          [986, 786, 99, 11, 8],
+          [515, 844, 123, 34, 32],
+          [636, 840, 184, 46, 34],
+          [773, 852, 172, 38, 28],
+          [836, 851, 154, 26, 24],
+          [896, 833, 117, 17, 12],
+          [924, 823, 78, 8, 5],
         ],
-        0.52,
-        24,
+        0.48,
+        20,
       ),
     )
     add(
@@ -571,98 +698,133 @@ export function buildAtlas({
       'ceramic',
       skin(
         [
-          [624, 795, 132, 19, 29],
-          [840, 787, 163, 22, 29],
-          [950, 773, 128, 14, 9],
-          [994, 781, 102, 8, 11],
+          [603, 801, 146, 22, 20],
+          [746, 811, 169, 18, 27],
+          [835, 818, 154, 15, 19],
+          [899, 816, 116, 11, 10],
+          [927, 817, 77, 6, 6],
         ],
-        0.61,
-        20,
-      ),
-    )
-    const optic = [
-      [-155, 54],
-      [-134, 71],
-      [134, 71],
-      [155, 54],
-      [155, -15],
-      [114, -68],
-      [-114, -68],
-      [-155, -15],
-    ]
-    const surround = (s, y, depth) =>
-      extr(
-        optic.map(([x, z]) => [s * x, s * z]),
-        depth,
-      ) +
-      rot(90, 0, 0) +
-      move(0, y, 945)
-    add('headlight', 'alloy', surround(1.08, 789, 63))
-    add('reflector', 'titanium', surround(1, 822, 9))
-    add('headlight', 'glass', surround(0.94, 829, 10))
-    add(
-      'brow',
-      'carbon',
-      skin(
-        [
-          [634, 1019, 134, 12, 9],
-          [739, 1023, 165, 14, 10],
-          [795, 1021, 171, 12, 8],
-          [847, 1018, 158, 5, 5],
-        ],
-        0.6,
-        20,
-      ),
-    )
-    add(
-      'beakVent',
-      'carbon',
-      skin(
-        [
-          [827, 850, 99, 14],
-          [880, 838, 99, 15],
-          [925, 823, 71, 10],
-          [971, 803, 35, 4],
-        ],
-        0.6,
-        20,
-      ),
-    )
-    add(
-      'beakInset',
-      'alloy',
-      skin(
-        [
-          [829, 857, 62, 9],
-          [867, 850, 69, 10],
-          [912, 835, 49, 7],
-        ],
-        0.6,
+        0.53,
         16,
       ),
     )
-    add('splitter', 'alloy', tube(8, [0, 841, 907], [0, 842, 981]))
+    // Two independent, recessed projectors. Form a bridge from the brow to the
+    // bottom of the shield without closing off the view above the instrument pod.
+    add(
+      'tower',
+      'carbon',
+      skin(
+        [
+          [554, 1012, 84, 63, 50],
+          [649, 1051, 153, 114, 85],
+          [702, 1050, 169, 83, 75],
+          [754, 1029, 177, 59, 53],
+          [806, 1011, 173, 33, 28],
+          [840, 1003, 148, 12, 17],
+        ],
+        0.52,
+        20,
+      ),
+    )
+    add('brushRail', 'metal', tube(11.5, [-88, 873, 864], [88, 873, 864]))
+    add(
+      'chin',
+      'alloy',
+      skin(
+        [
+          [772, 902, 164, 73, 45],
+          [822, 911, 155, 59, 47],
+          [847, 905, 107, 30, 31],
+          [861, 898, 49, 10, 10],
+        ],
+        0.5,
+        16,
+      ),
+    )
+    add(
+      'noseVent',
+      'alloy',
+      skin(
+        [
+          [840, 861, 101, 18],
+          [868, 854, 90, 12],
+          [896, 842, 62, 6],
+          [917, 831, 23, 3],
+        ],
+        0.52,
+        12,
+      ),
+    )
     for (const d of both) {
-      const lens = front(62 * d, 836, 946)
-      add('projector', 'frame', pipe(39, 32, 11, 32) + lens)
-      add('projector', 'metal', pipe(34, 29, 13, 32) + lens)
-      add('projector', 'glass', cyl(29, 9, 28) + lens)
-      add('beam', 'led', box(38, 16, 11, 4) + lens)
+      const surround = (s, y, t) =>
+        extr(
+          [
+            [13, 19],
+            [110, 64],
+            [161, 60],
+            [151, 7],
+            [107, -50],
+            [49, -55],
+            [18, -33],
+          ].map(([x, z]) => [d * (82 + s * (x - 82)), z * s]),
+          t,
+        ) +
+        rot(90, 0, 0) +
+        move(0, y, 944)
+      add('headlight', 'frame', surround(1.12, 810, 54))
+      add('reflector', 'metal', surround(1.02, 837, 7))
+      add('headlight', 'glass', surround(0.96, 841, 6))
+      const lens = front(d * 80, 846, 940)
+      add('projector', 'alloy', cyl(38, 9, 24) + lens)
+      add('projector', 'titanium', pipe(32, 27, 14, 24) + lens)
+      add('projector', 'glass', cyl(27, 11, 24) + lens)
+      add('beam', 'led', box(37, 13, 13, 4) + lens)
       add(
         'daylight',
         'led',
-        tube(
-          5,
-          [d * 16, 838, 990],
-          [d * 119, 838, 990],
-          [d * 133, 838, 978],
-          [d * 133, 838, 938],
-          [d * 100, 838, 900],
-          [d * 49, 838, 900],
-        ),
+        extr(
+          [
+            [24, 956],
+            [114, 996],
+            [151, 995],
+            [147, 981],
+            [117, 981],
+            [56, 961],
+          ].map(([x, z]) => [x * d, z]),
+          6,
+        ) +
+          rot(90, 0, 0) +
+          move(0, 847, 0),
       )
-      for (const z of [946, 962, 978])
-        add('blade', 'titanium', box(18, 10, 4) + move(d * 116, 837, z))
+      add(
+        'runningLight',
+        'led',
+        tube(4, [d * 138, 846, 945], [d * 107, 846, 905], [d * 65, 846, 902]),
+      )
+      add(
+        'brow',
+        'paint',
+        panel(d, [
+          [563, 128, 186, 940, 1059],
+          [612, 112, 207, 950, 1137],
+          [654, 78, 205, 973, 1168],
+          [706, 48, 198, 992, 1113],
+          [780, 30, 186, 1000, 1068],
+          [824, 12, 178, 1006, 1041],
+          [853, 6, 162, 998, 1019],
+        ]),
+      )
+      add(
+        'browStripe',
+        'accent',
+        panel(d, [
+          [585, 160, 198, 991, 1000],
+          [619, 191, 212, 1010, 1053],
+          [656, 191, 210, 1027, 1060],
+          [714, 173, 201, 1028, 1047],
+          [782, 158, 186, 1022, 1028],
+        ]),
+      )
       add(
         'cheek',
         'paint',
@@ -782,7 +944,45 @@ export function buildAtlas({
         add('cornerBrace', 'titanium', box(9, 14, 231, 3) + at(98 * x, 178 * j, 744))
       }
     for (const j of both) {
-      add('rib', 'titanium', box(10, 21, 204, 4) + at(99, 126 * j, 727))
+      // Pressed reinforcing channels terminate inside the lid and corner mouldings.
+      const channel = [
+        [-159, 0],
+        [-114, -39],
+        [104, -39],
+        [156, 0],
+        [100, -21],
+        [-108, -21],
+      ]
+      const rings = [
+        [465, 1],
+        [471, 0.97],
+        [473, 0.93],
+      ].map(
+        ([x, k]) =>
+          '(' +
+          x +
+          ',' +
+          pts(channel.map(([u, v]) => [(-732 + u * k) * d, 718 + j * (85 + v * k)])) +
+          ')',
+      )
+      add('pressing', 'aluminium', 'loft([' + rings.join(',') + '],segs=6)' + rot(90, 0, 90 * d))
+      for (const k of both) {
+        add(
+          'bumper',
+          'ceramic',
+          side(
+            [
+              [100, 143],
+              [180, 85],
+              [180, 140],
+              [166, 158],
+              [110, 158],
+            ].map(([u, v]) => [-732 + u * k, 745 + j * v]),
+            14,
+            d * 474,
+          ),
+        )
+      }
       add(
         'loop',
         'frame',
@@ -800,7 +1000,7 @@ export function buildAtlas({
     }
     add('reflectorBase', 'ceramic', box(132, 9, 40, 4) + at(0, -211, 681))
     add('reflector', 'lensRed', box(121, 8, 28, 3) + at(0, -217, 681))
-    add('badge', 'frame', box(6, 131, 48, 2) + at(101, 0, 801))
+    add('badge', 'frame', box(6, 131, 48, 2) + at(101, 0, 719))
     add(
       'badge',
       'metal',
@@ -816,7 +1016,7 @@ export function buildAtlas({
         ],
         4,
         475 * d,
-      ),
+      ) + move(0, 0, -82),
     )
     add(
       'badge',
@@ -833,7 +1033,7 @@ export function buildAtlas({
         ],
         4,
         475 * d,
-      ),
+      ) + move(0, 0, -82),
     )
     for (const y of [-160, 160]) add('hook', 'alloy', box(46, 47, 71, 6) + at(-106, y, 796))
     group('body')
@@ -1106,5 +1306,5 @@ export function buildAtlas({
     frontEnd()
     tail()
   }
-  return { body, header, controls }
+  return { body, header, controls, forkGuard }
 }

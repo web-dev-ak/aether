@@ -84,6 +84,7 @@ function add(part, mat, geo, smooth = 48) {
 }
 function save(name) {
   if (process.argv.includes('--viaduct') && name !== 'viaduct') return
+  if (process.argv.includes('--bikes') && !bikeIds.includes(name)) return
   writeFileSync('models/' + name + '.pipe', lines.join('\n') + '\n')
 }
 const axle = rot(0, 90, 0)
@@ -99,7 +100,23 @@ function wheel(front, y, spokes, detailed, adventure) {
   hub('hub', 'frame', cyl(48, 2 * w, 28))
   for (const d of sides) {
     hub('lip', 'alloy', pipe(229, 212, 6, 64), d * 0.84 * w)
-    hub('pinstripe', adventure ? 'bronze' : 'paint', pipe(221, 218, 2, 64), d * (0.84 * w + 3))
+    // Short paired index marks follow the rim rather than the brake carrier.
+    const rim = d * (0.84 * w + 3)
+    hub('pinstripe', adventure ? 'bronze' : 'paint', pipe(221, 218, 2, 64), rim)
+    for (const [a, b] of [
+      [-10, 4],
+      [6, 9],
+    ]) {
+      const point = (angle, r) => [
+        r * Math.cos((angle * Math.PI) / 180),
+        r * Math.sin((angle * Math.PI) / 180),
+      ]
+      const edge = Array.from({ length: 5 }, (_, i) => a + ((b - a) * i) / 4)
+      const mark = edge
+        .map((t) => point(t, 226))
+        .concat(edge.reverse().map((t) => point(t + 1, 214)))
+      hub('rimFlash', adventure ? 'bronze' : 'paint', extr(mark, 1.6) + ' | radial(2,r=0)', rim + d)
+    }
     if (!adventure) hub('bead', 'rubber', pipe(246, 239, 3, 64), d * 0.93 * w)
     hub('bearing', 'metal', pipe(33, 17, 9, 24), d * w)
     const path = [0.06, 0.24, 0.45, 0.62, 0.82, 0.98].map((a, i) => [
@@ -117,7 +134,8 @@ function wheel(front, y, spokes, detailed, adventure) {
       add('sipes', 'tread', 'tube(' + pts(channel) + ',r=2.4,segs=6) | radial(23,r=0,axis=x)' + ctr)
       hub('lip', 'titanium', pipe(228, 226, 3, 64), d * (w * 0.84 + 3))
       hub('bearing', 'alloy', pipe(38, 31, 7, 24), d * (w + 2))
-      hub('bearing', 'metal', cyl(4, 6, 6) + move(41, 0, 0) + ' | radial(6,r=0)', d * (w + 3))
+      if (!front && d < 0)
+        hub('bearing', 'metal', cyl(4, 6, 6) + move(41, 0, 0) + ' | radial(6,r=0)', d * (w + 3))
     } else if (!adventure)
       add('sipes', 'tread', tube(2.6, ...path) + ' | radial(34,r=0,axis=x)' + ctr)
     const blade = [
@@ -130,12 +148,35 @@ function wheel(front, y, spokes, detailed, adventure) {
       [52, 16],
       [26, 16],
     ]
-    if (!adventure)
+    if (!adventure) {
       add(
         'forgedSpokes',
         'alloy',
         extr(blade, 19) + move(0, 0, d * 10) + ' | radial(' + spokes + ',r=0)' + axle + ctr,
       )
+      // A machined facet on the outward face follows the kink in the casting.
+      const facet = [
+        [65, 8],
+        [148, 17],
+        [205, 51],
+        [205, 42],
+        [150, 11],
+      ]
+      add(
+        'spokeFace',
+        'metal',
+        extr(
+          facet.map(([u, v]) => [u, v * d]),
+          2,
+        ) +
+          move(0, 0, d * 19.5) +
+          ' | radial(' +
+          spokes +
+          ',r=0)' +
+          axle +
+          ctr,
+      )
+    }
     if (front || d === 1) {
       let r = front ? 159 : 126,
         offset = d * (w + 7)
@@ -157,11 +198,12 @@ function wheel(front, y, spokes, detailed, adventure) {
         box(r - 68, 18, 5) + move(r / 2 - 3, 0, 0) + ' | radial(7,r=0)',
         offset,
       )
+      hub('bobbins', 'gold', pipe(7, 3, 9, 8) + move(r - 31, 0, 0) + ' | radial(7,r=0)', offset)
       hub(
-        'bobbins',
-        'gold',
-        (detailed ? pipe(7, 3, 9, 12) : cyl(6, 9, 10)) + move(r - 31, 0, 0) + ' | radial(7,r=0)',
-        offset,
+        'carrierNut',
+        'metal',
+        cyl(5.5, 5, 6) + move(41, 0, 0) + ' | radial(7,r=0)',
+        offset + d * 4,
       )
     } else {
       hub('sprocket', 'titanium', 'gear(38,m=5,h=9,bore=54)', -105)
@@ -278,12 +320,12 @@ function bike(id, i) {
     add('monoshock', 'frame', cyl(29, 21, 24) + move(0, 0, d * 111) + shock)
     add('monoshock', 'metal', pipe(23, 12, 41, 24) + axle + move(0, 0, 141 * d) + shock)
   }
-  const coil = Array.from({ length: 145 }, (_, k) => [
-    36 * Math.sin((k * Math.PI) / 9),
-    36 * Math.cos((k * Math.PI) / 9),
-    -88 + (k * 176) / 144,
+  const coil = Array.from({ length: 129 }, (_, k) => [
+    36 * Math.sin((k * Math.PI) / 8),
+    36 * Math.cos((k * Math.PI) / 8),
+    -88 + (k * 176) / 128,
   ])
-  add('spring', 'gold', tube(6.8, ...coil) + shock)
+  add('spring', 'gold', 'tube(' + pts(coil) + ',r=6.8,segs=8)' + shock, 60)
   section = 'body'
   for (const d of sides) {
     let x = d * 159
@@ -901,7 +943,9 @@ function bike(id, i) {
     section = 'slider'
     add('fork', 'metal', tube(24, at(318), at(632)))
     add('lower', 'frame', tube(33, at(299), at(464)))
-    add('wheelSpindle', 'metal', cyl(19, 75, 6) + axle + move(x, f, 314))
+    add('wheelSpindle', 'metal', cyl(19, 66, 12) + axle + move(x, f, 314))
+    add('axleCup', 'frame', pipe(23, 15, 7, 16) + axle + move(d * 141, f, 314))
+    add('axleSocket', 'metal', pipe(14, 8, 7, 6) + axle + move(d * 142, f, 314))
     const caliper = rot(-27, 0, 0) + move(87 * d, f - 119, 379)
     add(
       'bremse',
@@ -930,20 +974,22 @@ function bike(id, i) {
           [d * 115, f - 194, 738],
         ),
       )
-    add(
-      'fenderStrut',
-      'carbon',
-      side(
-        [
-          [f - 88, 433],
-          [f - 212, 602],
-          [f - 126, 615],
-          [f - 37, 454],
-        ],
-        14,
-        d * 88,
-      ),
-    )
+    if (adv) custom.forkGuard(d)
+    else
+      add(
+        'fenderStrut',
+        'carbon',
+        side(
+          [
+            [f - 88, 433],
+            [f - 212, 602],
+            [f - 126, 615],
+            [f - 37, 454],
+          ],
+          14,
+          d * 88,
+        ),
+      )
     section = 'steer'
   }
   add('bracket', 'iron', tube(14, [0, 416, 884], [0, 527, 972]))
@@ -967,7 +1013,8 @@ function bike(id, i) {
   add('foot', 'frame', box(54, 63, 12, 5) + move(-331, -227, 48))
   save(id)
 }
-;['vortex', 'spectre', 'atlas', 'nomad', 'phantom', 'monarch'].forEach(bike)
+const bikeIds = ['vortex', 'spectre', 'atlas', 'nomad', 'phantom', 'monarch']
+bikeIds.forEach(bike)
 start()
 add(
   'rail',
@@ -1030,7 +1077,7 @@ for (const d of sides) {
 }
 save('bridge')
 start()
-buildViaduct({add,box,side,move,sides})
+buildViaduct({ add, box, side, move, sides })
 save('viaduct')
 start()
 add('base', 'iron', cyl(168, 820, 12) + move(0, 0, 410))

@@ -5,6 +5,7 @@ import { test, expect } from 'vitest'
 import { NodeIO, getBounds } from '@gltf-transform/core'
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
 import { MeshoptDecoder } from 'meshoptimizer'
+import { Box3, Matrix4, Triangle, Vector3 } from 'three'
 import { bikes } from '../src/config'
 test('GLBs keep axle centres, moving hierarchies, materials, and metre scale', async () => {
   await MeshoptDecoder.ready
@@ -80,6 +81,93 @@ test('GLBs keep axle centres, moving hierarchies, materials, and metre scale', a
       expect(readFileSync('public/assets/' + bike.id + '.glb').byteLength).toBeLessThan(
         2 * 1024 * 1024,
       )
+    }
+  }
+})
+
+test('Atlas fork guards move with the slider and clear the nose through steering and dive', async () => {
+  await MeshoptDecoder.ready
+  const doc = await new NodeIO()
+    .registerExtensions(ALL_EXTENSIONS)
+    .registerDependencies({ 'meshopt.decoder': MeshoptDecoder })
+    .read('public/assets/atlas.glb')
+  const node = (key: string) =>
+    doc
+      .getRoot()
+      .listNodes()
+      .find((n) => n.getName() === key)!
+  expect(node('sliderShell').getParentNode()).toBe(node('slider'))
+  expect(node('slider').getParentNode()).toBe(node('steer'))
+  const shell = (name: string, materials: string[]) => {
+    const n = node(name)
+    const bind = new Matrix4().fromArray(n.getWorldMatrix())
+    return n
+      .getMesh()!
+      .listPrimitives()
+      .filter((p) => materials.includes(p.getMaterial()!.getName()))
+      .map((p) => {
+        const pos = p.getAttribute('POSITION')!
+        const vertices = Array.from({ length: pos.getCount() }, (_, i) =>
+          new Vector3().fromArray(pos.getElement(i, [])).applyMatrix4(bind),
+        )
+        return { vertices, indices: p.getIndices()!.getArray()! }
+      })
+  }
+  const moving = shell('sliderShell', ['paint']).flatMap((s) => s.vertices)
+  for (const d of [-1, 1]) {
+    // Low painted armour on each side, separate from the spinning wheel.
+    expect(moving.some((v) => v.x * d > 0.12 && v.y < 0.4)).toBe(true)
+  }
+  const fixed: { triangle: Triangle; box: Box3 }[] = []
+  for (const { vertices, indices } of shell('bodyShell', [
+    'paint',
+    'metal',
+    'ceramic',
+    'frame',
+    'accent',
+    'carbon',
+    'alloy',
+  ])) {
+    for (let i = 0; i < indices.length; i += 3) {
+      const triangle = new Triangle(
+        vertices[indices[i]],
+        vertices[indices[i + 1]],
+        vertices[indices[i + 2]],
+      )
+      const box = new Box3()
+        .setFromPoints([triangle.a, triangle.b, triangle.c])
+        .expandByScalar(0.02)
+      if (box.max.y > 0.44 && box.min.y < 0.81 && box.min.z < -0.38) fixed.push({ triangle, box })
+    }
+  }
+  expect(fixed.length).toBeGreaterThan(0)
+  // Sample guard and mudguard vertices, using the steering pivot and travel from Machine.
+  const pivot = new Vector3(...node('steer').getWorldTranslation())
+  const axis = new Vector3(0, Math.cos(0.44), Math.sin(0.44))
+  const closest = new Vector3()
+  for (let step = -6; step <= 6; step++) {
+    for (const fork of [-0.043, 0, 0.039, 0.078]) {
+      const travel = new Vector3(0, fork, 0.46 * fork)
+      const points = moving
+        .map((v) =>
+          v
+            .clone()
+            .add(travel)
+            .sub(pivot)
+            .applyAxisAngle(axis, (step * 0.47) / 6)
+            .add(pivot),
+        )
+        .filter((v) => v.y > 0.44)
+      const bounds = new Box3().setFromPoints(points)
+      for (const { triangle, box } of fixed) {
+        if (!box.intersectsBox(bounds)) continue
+        for (const point of points) {
+          if (box.containsPoint(point))
+            expect(triangle.closestPointToPoint(point, closest).distanceTo(point)).toBeGreaterThan(
+              0.02,
+            )
+        }
+      }
     }
   }
 })

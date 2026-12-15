@@ -6,9 +6,9 @@ Counts measure checklist items. They do not estimate elapsed time or visual qual
 
 [Interactive tracker](REALISM_PLAN.html#phase-tracker) · [Source checklist](REALISM_PLAN.md) · [Scene results](REALISM_PLAN.md#visual-review)
 
-Active — **M5.3 Vegetation** · [Priorities by visible impact](REALISM_PLAN.md#priorities-by-visible-impact)
+Active — **M6.3 Finish the details closest to the eye** · [Priorities by visible impact](REALISM_PLAN.md#priorities-by-visible-impact)
 
-**Current priority · M5.3 Western Ghats vegetation.** [Compare eight Agumbe views](docs/benchmarks/m5-ghats/compare.html#shelf) · [Terrain and ride checks](docs/benchmarks/m5-ghats/README.md) · [Bridge frame pacing](docs/benchmarks/m5-bridge/README.md#sustained-riding) · [Location studies](docs/GEOGRAPHY.md). The first escarpment and broadleaf pass is playable. Next, vary crown silhouettes and understory species, check the downhill views in motion and test long wet rides with mirrors.
+**Current priority · M6.3 Atlas 1250.** [Compare eight Atlas views](docs/benchmarks/m6-atlas-bodywork/compare.html#front) · [Reference study and tests](docs/benchmarks/m6-atlas-bodywork/README.md). The new bodywork, moving fork guards and luggage are in the game. All six bikes have updated wheels and brake hardware. Check shoulder and knee clearance at full lock before returning to the vegetation work.
 
 | Phase | Done | In progress | Left |
 | --- | --- | --- | --- |
