@@ -54,6 +54,8 @@ const items = [
   open('spruce.webp', 'rubberduck', 'https://opengameart.org/content/high-res-tree-textures'),
   add('grass_medium_01', 'grass_medium_01'),
   add('island_tree_01', 'island_tree_01'),
+  add('bark', 'island_tree_01'),
+  add('bark-nor', 'island_tree_01'),
   ...fs
     .readdirSync('models')
     .filter((f) => f.endsWith('.pipe'))

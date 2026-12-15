@@ -79,8 +79,8 @@ export const geometry = [
   [0.711, 0.719, 0.505, 0.612, 1.15],
   [0.84, 0.82, 0.432, 0.526, 1.01],
 ]
-const g = 9.81,
-  radius = 0.314
+const g = 9.81
+export const rollingRadius = 0.314
 // Integrate circumferential speed u = radius * omega. Effective wheel mass
 // is inertia / radius². Solve the stiff adhesive part of the tire curve
 // implicitly at the end of the step, with a sliding branch past peak slip.
@@ -210,7 +210,7 @@ export class Ride {
     const drive =
       load >= 1
         ? 0
-        : ((m.gas * torque * ratio * 0.91) / radius) *
+        : ((m.gas * torque * ratio * 0.91) / rollingRadius) *
           (1 - 0.88 * smooth((0.16 - this.shiftDelay) / 0.032) * smooth(this.shiftDelay / 0.075)) *
           (h === 0 ? 0.76 : 1)
     const dirt = loose(c, m.d)
@@ -293,8 +293,8 @@ export class Ride {
     m.acc = (m.v - v) / dt
     m.slipF = (m.wheelF - m.v) / Math.max(m.v, 2.4)
     m.slipR = (m.wheelR - m.v) / Math.max(m.v, 2.4)
-    m.angle = (m.angle + (m.wheelR * dt) / radius) % (2 * Math.PI)
-    m.frontAngle = (m.frontAngle + (m.wheelF * dt) / radius) % (2 * Math.PI)
+    m.angle = (m.angle + (m.wheelR * dt) / rollingRadius) % (2 * Math.PI)
+    m.frontAngle = (m.frontAngle + (m.wheelF * dt) / rollingRadius) % (2 * Math.PI)
 
     // Road-frame velocity includes lateral tire slip. The rider requests roll
     // through a damped steering input, never an instantaneous heading change.

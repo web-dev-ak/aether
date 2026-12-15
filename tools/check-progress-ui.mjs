@@ -110,9 +110,20 @@ try {
     await page.screenshot({ path: folder + 'rider-' + width + '.jpg', quality: 92 })
     await page.locator('#subject').click()
     await page.getByRole('heading', { name: 'Bike detail' }).waitFor({ timeout: 4000 })
-    for (const folderName of ['m4-light', 'm5-pavement', 'm4-shadows', 'm5-landscapes']) {
+    for (const folderName of [
+      'm4-light',
+      'm5-pavement',
+      'm4-shadows',
+      'm5-landscapes',
+      'm5-foliage',
+      'm4-motion',
+      'm5-verge',
+    ]) {
+      const verge = folderName === 'm5-verge'
+      const motion = folderName === 'm4-motion'
       const shadowStudy = folderName === 'm4-shadows'
       const landscapes = folderName === 'm5-landscapes'
+      const foliage = folderName === 'm5-foliage'
       await page.goto(pathToFileURL('docs/benchmarks/' + folderName + '/compare.html').href)
       const views = await page.locator('option').evaluateAll((options) => options.map((o) => o.value))
       assert.equal(views.length, shadowStudy ? 11 : landscapes ? 12 : 8)
@@ -126,7 +137,31 @@ try {
         }
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
       }
-      await page.locator('#scene').selectOption(shadowStudy ? 'rail' : landscapes ? 'plains' : 'alpine')
+      await page
+        .locator('#scene')
+        .selectOption(
+          verge
+            ? 'log'
+            : motion
+              ? 'front'
+              : shadowStudy
+                ? 'rail'
+                : landscapes
+                  ? 'plains'
+                  : foliage
+                    ? 'wood'
+                    : 'alpine',
+        )
+      if (foliage || motion || verge) {
+        await page.locator('#zoom').click()
+        assert.equal(await page.locator('#zoom').getAttribute('aria-pressed'), 'true')
+        assert.ok(
+          await page
+            .locator('figure')
+            .evaluate((el) => el.querySelector('img').clientWidth > el.clientWidth * 2),
+        )
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
+      }
       await page.locator('input[type=range]').fill('38')
       assert.equal(
         await page.locator('figure').evaluate((el) => el.style.getPropertyValue('--x')),

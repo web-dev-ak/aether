@@ -1,5 +1,19 @@
 # Performance and validation
 
+## M5.2 and M5.3 · Roadside vegetation · 15 December 2026
+
+[Eight camera pairs](docs/benchmarks/m5-verge/README.md) added 1–5 draw calls per view. The [Journey and forest benchmarks](docs/benchmarks/m5-verge/timing.json) held 60 FPS at 1080p with a 20.9 ms p95 and no intervals over 33 ms, matching the previous foliage runs on those measures. Main GPU p95 was 13.00 ms and 12.94 ms respectively. Frame pacing still exceeds the 18 ms p95 goal. [Compare the roadside views](docs/benchmarks/m5-verge/compare.html).
+
+## M4.6 · Reflections, rails and wheel motion · 15 December 2026
+
+[Eight controlled views](docs/benchmarks/m4-motion/README.md) show 15–27% lower brightness error in wet-road crops and 2–5% lower error in rail crops under projection shifts. Frame-to-frame change in spinning wheel crops fell 42–47%. The stationary control remained stable. All six bikes passed the wet-road ride check. [Compare the captures](docs/benchmarks/m4-motion/compare.html).
+
+[Fixed and adaptive Atlas rides](docs/benchmarks/m4-motion/timing.json) each averaged 60 FPS at 1080p with p95 intervals of 20.9 ms and no intervals over 33 ms. Main GPU p95 was 14.30 ms fixed and 12.76 ms adaptive. The 18 ms frame interval target remains open.
+
+## M4.6 and M5.3 · Forest detail in motion · 15 December 2026
+
+[Eight subpixel tests](docs/benchmarks/m5-foliage/README.md) recorded a combined RMS brightness error of 4.95, down from 6.60. The [fixed Journey and adaptive forest runs](docs/benchmarks/m5-foliage/timing.json) each averaged 60 FPS at 1080p with a 20.9 ms p95 and zero intervals above 33 ms. The 18 ms p95 target remains open. [Compare the foliage](docs/benchmarks/m5-foliage/compare.html).
+
 ## M5.3 · Endless Journey and forest density · 15 December 2026
 
 At 1920 × 1080, the mixed route averaged 60.0 FPS and Old Growth Forest averaged 59.5 FPS. Adaptive scaling remained at full resolution in the final forest run. Both recorded a 20.9 ms frame p95, above the 18 ms goal. A long stall in the initial forest run did not recur after tree thinning and shader warm-up. One repeat cannot establish the cause. [Measurements and reproduction steps](docs/benchmarks/m5-landscapes/README.md) · [Compare 12 scenes](docs/benchmarks/m5-landscapes/compare.html)

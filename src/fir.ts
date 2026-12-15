@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { random } from './config'
 import { broadleafGeometry } from './broadleaf'
+import { crownMotion, detailRadius } from './foliage'
 
 // A tapered trunk and successive whorls of bending shoots. UVs address
 // the bark strip and two separate branch sprays in the Fir Tree 01 atlas.
@@ -97,13 +98,16 @@ export function firGeometry() {
   return geo
 }
 
-const capacity = 384
+// Extra headroom for high density and overlapping groves at tile borders.
+// Only the active prefix is uploaded.
+const capacity = 768
 export class FirStand extends T.InstancedMesh<T.BufferGeometry, T.MeshBasicMaterial> {
   readonly sun = { value: new T.Vector3() }
   private eye = new T.Vector3(Infinity, 0, 0)
   private treeMatrix = new T.Matrix4()
   private treeColor = new T.Color()
   private version = -1
+  private lastReach = 0
   private origin = NaN
   constructor(
     map: T.Texture,
@@ -112,10 +116,17 @@ export class FirStand extends T.InstancedMesh<T.BufferGeometry, T.MeshBasicMater
     snow: T.IUniform,
     reach: T.IUniform,
     private broad = false,
+    bark: T.Texture = map,
   ) {
     super(
       broad ? broadleafGeometry() : firGeometry(),
-      new T.MeshBasicMaterial({ map, side: T.DoubleSide, alphaTest: 0.17, vertexColors: true }),
+      new T.MeshBasicMaterial({
+        map,
+        side: T.DoubleSide,
+        alphaTest: 0.21,
+        alphaToCoverage: true,
+        vertexColors: true,
+      }),
       capacity,
     )
     this.frustumCulled = false
@@ -132,30 +143,46 @@ export class FirStand extends T.InstancedMesh<T.BufferGeometry, T.MeshBasicMater
         frost: snow,
         firReach: reach,
         sunward: this.sun,
+        barkMap: { value: bark },
       })
       shader.vertexShader =
-        'uniform float breeze,phase,firReach;uniform vec3 sunward;\n' +
+        'uniform float breeze,phase,firReach;uniform vec3 sunward;varying float nearWeight;\n' +
+        crownMotion +
         shader.vertexShader.replace(
           '#include <begin_vertex>',
           `
        #include <begin_vertex>
        vec3 offset=mat3(instanceMatrix)*position;
-       float distanceToTree=length(instanceMatrix[3].xz-cameraPosition.xz);
+       vec3 root=instanceMatrix[3].xyz;
+       nearWeight=closeTree(root,firReach);
        // Raise the lower branches on mature trees. Anchor the variation
        // to X so the trunk cannot change shape during an origin shift.
        float age=fract(abs(instanceMatrix[3].x)*.717);
-       float crown=${broad ? '0.' : 'step(.14,uv.x)'};
-       transformed.y+=crown*(.04+.28*age*age)*(1.-position.y);
-       transformed.xz*=1.-.19*age*crown;
+       ${
+         broad
+           ? `
+       // Vary the habit from a spreading low fork to an upright crown.
+       float spread=smoothstep(.12,.6,position.y);
+       transformed.xz*=1.+(.37-.72*age)*spread;
+       transformed.y+=spread*(age-.55)*.14;
+       transformed.z+=(age-.42)*position.y*.16;
+       `
+           : `
+       float crown=step(.14,uv.x);
+       transformed.y+=crown*(.035+.32*age*age)*(1.-position.y);
+       transformed.xz*=1.+crown*(.13-.36*age+.18*sin(age*9.)*position.y);
+       `
+       }
        transformed.x+=position.y*position.y*(age-.5)*.082;
-       transformed.xz*=1.-smoothstep(firReach*.53,firReach,distanceToTree);
-       transformed.x+=sin(phase+instanceMatrix[3].x)*.008*position.y*breeze;
+       transformed.xz*=.85+.15*nearWeight;
+       transformed.xz+=sway(root,position.y,phase,breeze);
+       if(nearWeight<.005)transformed=vec3(0.);
        float lit=dot(normalize(offset.xz+vec2(.00001)),sunward.xz);
-       vColor.rgb*=mix(vec3(.91,1.07,1.21),vec3(2.1,1.94,1.48),clamp(.51+.6*lit,0.,1.));
+       vColor.rgb*=mix(vec3(1.22,1.31,1.52),vec3(2.92,2.47,1.67),clamp(.58+.63*lit,0.,1.));
       `,
         )
       shader.fragmentShader =
-        'uniform float frost;\n' +
+        'uniform float frost;uniform sampler2D barkMap;varying float nearWeight;\n' +
         shader.fragmentShader.replace(
           '#include <map_fragment>',
           `
@@ -165,19 +192,28 @@ export class FirStand extends T.InstancedMesh<T.BufferGeometry, T.MeshBasicMater
           bool bark=vMapUv.x<0.;
           vec4 treeTexel=texture2D(map,abs(vMapUv));
           float luma=dot(treeTexel.rgb,vec3(.24,.66,.1));
-          diffuseColor.rgb*=bark?vec3(.095,.072,.053)*(.48+7.*luma):mix(treeTexel.rgb,vec3(luma),.53)*1.43;
+          // Bark keeps its own hue even under a red autumn canopy.
+          if(bark)diffuseColor.rgb*=texture2D(barkMap,abs(vMapUv)*vec2(39.,12.)).rgb*vec3(1.21,.93,.78)*dot(vColor.rgb,vec3(.34,.52,.14))/max(vColor.rgb,vec3(.002));
+          else diffuseColor.rgb*=mix(treeTexel.rgb,vec3(luma),.62)*1.48;
           diffuseColor.a*=bark?1.:treeTexel.a;
         `
             : `
         #include <map_fragment>
         float twig=step(.14,vMapUv.x);
         diffuseColor.a*=1.+.46*twig;
-        diffuseColor.rgb*=mix(vec3(1.86,1.62,1.43),vec3(1.13,.87,1.5),twig);
+        diffuseColor.rgb*=mix(vec3(2.38,2.07,1.83),vec3(1.36,1.04,1.34),twig);
         float luminanceFir=dot(diffuseColor.rgb,vec3(.24,.67,.09));
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(luminanceFir)*vec3(.82,.93,1.04),.34*twig);
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.31,.39,.47),frost*twig*.79);
+        diffuseColor.rgb=mix(diffuseColor.rgb,diffuse*vec3(.42,.51,.62),frost*twig*.79);
+        if(twig<.5){
+          vec2 coord=vMapUv*vec2(27.,5.7);
+          vec3 grain=texture2D(barkMap,coord).rgb;
+          float light=dot(vColor.rgb,vec3(.29,.55,.16));
+          diffuseColor.rgb=grain*vec3(1.57,1.16,.84)*(.31+light*1.29);
+        }
         `
         }
+        diffuseColor.a*=smoothstep(.01,.78,nearWeight);
       `,
         )
     }
@@ -188,8 +224,14 @@ export class FirStand extends T.InstancedMesh<T.BufferGeometry, T.MeshBasicMater
       this.version = -1
       return
     }
-    if (this.version === version && this.origin === origin && cam.distanceToSquared(this.eye) < 16)
+    if (
+      this.version === version &&
+      this.origin === origin &&
+      reach <= this.lastReach + 1 &&
+      cam.distanceToSquared(this.eye) < 16
+    )
       return
+    this.lastReach = reach
     this.eye.copy(cam)
     this.origin = origin
     this.version = version
@@ -204,7 +246,7 @@ export class FirStand extends T.InstancedMesh<T.BufferGeometry, T.MeshBasicMater
       for (let i = 0; i < trees.count && this.count < capacity; i++) {
         const x = m[i * 16 + 12] - cam.x,
           z = m[i * 16 + 14] + group.position.z - cam.z
-        if (x * x + z * z > (reach + 5) ** 2) continue
+        if (x * x + z * z > (detailRadius(m[i * 16 + 5], reach) + 5) ** 2) continue
         trees.getMatrixAt(i, matrix)
         trees.getColorAt(i, color)
         matrix.elements[14] += group.position.z

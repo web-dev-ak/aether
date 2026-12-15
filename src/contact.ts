@@ -7,13 +7,13 @@ import { elevation, groundPoint, hasRail, offset, waterLevel } from './ground'
 
 // Trunks, large boulders and buildings use small horizontal footprints.
 // Index in absolute coordinates so an origin rebase cannot move a collider.
-type Obstacle = { x: number; z: number; r: number }
+type Obstacle = { x: number; z: number; r: number; dx: number; dz: number }
 export class Obstacles {
   private cells = new Map<number, Obstacle[]>()
   private key(x: number, z: number) {
     return Math.floor(z / 12) * 4096 + Math.floor(x / 12)
   }
-  constructor(tile: Pick<Tile, 'index' | 'props'>) {
+  constructor(tile: Pick<Tile, 'index' | 'props'> & Partial<Pick<Tile, 'falls'>>) {
     for (const kind of ['trees', 'stones', 'chalet', 'lamp', 'chevron', 'windmill']) {
       for (const [x, , localZ, , size] of tile.props[kind] ?? []) {
         if (kind === 'stones' && size < 0.62) continue
@@ -29,20 +29,28 @@ export class Obstacles {
                 : kind === 'chalet'
                   ? 3.1
                   : 0.11)
-        const obstacle = { x, z, r }
-        const left = this.key(x - r, z - r),
-          right = this.key(x + r, z - r)
-        const top = this.key(x - r, z + r)
-        for (let row = left; row <= top; row += 4096) {
-          for (let key = row; key <= row + right - left; key++) {
-            let cell = this.cells.get(key)
-            if (!cell) {
-              cell = []
-              this.cells.set(key, cell)
-            }
-            cell.push(obstacle)
-          }
+        this.add(x, z, r)
+      }
+    }
+    for (const [x, , z, bx, , bz, r] of tile.falls ?? []) {
+      this.add(x, z - tile.index * CHUNK, 0.32 + r * 0.83, bx - x, bz - z)
+    }
+  }
+  private add(x: number, z: number, r: number, dx = 0, dz = 0) {
+    const obstacle = { x, z, r, dx, dz }
+    const minX = Math.min(x, x + dx) - r,
+      minZ = Math.min(z, z + dz) - r
+    const left = this.key(minX, minZ),
+      right = this.key(Math.max(x, x + dx) + r, minZ)
+    const top = this.key(minX, Math.max(z, z + dz) + r)
+    for (let row = left; row <= top; row += 4096) {
+      for (let key = row; key <= row + right - left; key++) {
+        let cell = this.cells.get(key)
+        if (!cell) {
+          cell = []
+          this.cells.set(key, cell)
         }
+        cell.push(obstacle)
       }
     }
   }
@@ -53,8 +61,14 @@ export class Obstacles {
     const cell = this.cells.get(this.key(q.x, q.z))
     if (!cell) return
     for (const o of cell) {
-      const x = q.x - o.x,
+      let x = q.x - o.x,
         z = q.z - o.z
+      // Closest point on the fallen trunk, including both rounded ends.
+      if (o.dx || o.dz) {
+        const t = Math.max(0, Math.min(1, (x * o.dx + z * o.dz) / (o.dx * o.dx + o.dz * o.dz)))
+        x -= t * o.dx
+        z -= t * o.dz
+      }
       if (x * x + z * z >= o.r * o.r) continue
       const length = Math.hypot(x, z)
       const yaw = p.yaw + m.heading

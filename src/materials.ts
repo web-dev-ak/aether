@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type { Assets } from './assets'
 import { pavement } from './pavement'
+import { crownMotion } from './foliage'
 const frag = (m: T.MeshStandardMaterial, code: string, values: Record<string, T.IUniform>) => {
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, values)
@@ -22,26 +23,35 @@ function wind(
   strength: T.IUniform,
   tree: boolean,
   reach?: T.IUniform,
+  snow?: T.IUniform,
+  pass?: T.IUniform,
 ) {
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { clock: time, wind: strength, firReach: reach ?? { value: 0 } })
+    Object.assign(s.uniforms, {
+      clock: time,
+      wind: strength,
+      firReach: reach ?? { value: 0 },
+      frost: snow ?? { value: 0 },
+      leafPass: pass ?? { value: 0 },
+    })
     s.vertexShader =
       'uniform float clock,wind;\n' +
-      (tree ? 'attribute vec2 crop;uniform float firReach;\n' : '') +
+      (tree
+        ? 'attribute vec2 crop;uniform float firReach,leafPass;varying float farWeight;\n' + crownMotion
+        : '') +
       s.vertexShader.replace(
         '#include <begin_vertex>',
         '#include <begin_vertex>\n' +
           (tree
             ? `vMapUv.x=mix(crop.x,crop.y,uv.x);
-        float treeDistance=length((modelMatrix*instanceMatrix[3]).xz-cameraPosition.xz);
-        if(firReach>0.){
-          float nearFir=1.-smoothstep(firReach*.4,firReach*.91,treeDistance);
-          transformed.xz*=1.-nearFir*(.79+.19*(1.-smoothstep(.045,.225,uv.y)));
-        }
-        transformed.x+=sin(clock+instanceMatrix[3].x)*.008*uv.y*wind;`
+        vec3 root=(modelMatrix*instanceMatrix[3]).xyz;
+        farWeight=leafPass<0.?1.:1.-closeTree(root,firReach);
+        transformed.xz*=.88+.12*farWeight;
+        transformed.xz+=sway(root,position.y,clock,wind);
+        if(farWeight<.005)transformed=vec3(0.);`
             : `vColor.rgb*=4.;
               float gust=sin(clock*1.57+position.z*.19634954+position.x*.34);
-              float flex=uv.x< -2.5?.18:1.;
+              float flex=uv.x< -4.5?.84:uv.x< -2.5?.18:1.;
               transformed.x+=uv.y*wind*(gust*.072+.026)*flex;
               transformed.y-=uv.y*1.19*smoothstep(55.,95.,abs((modelMatrix*vec4(position,1.)).z-cameraPosition.z));`),
       )
@@ -50,16 +60,20 @@ function wind(
     const setup = m.onBeforeCompile
     m.onBeforeCompile = (s, r) => {
       setup.call(m, s, r)
-      s.fragmentShader = s.fragmentShader.replace(
-        '#include <color_fragment>',
-        `
+      s.fragmentShader =
+        'uniform float frost; varying float farWeight;\n' +
+        s.fragmentShader.replace(
+          '#include <color_fragment>',
+          `
       #include <color_fragment>
       float crown=smoothstep(.04,.82,vMapUv.y);
+      diffuseColor.a*=smoothstep(.02,.75,farWeight);
       diffuseColor.rgb*=mix(vec3(.78,.84,.97),vec3(2.37,2.16,1.87),crown);
       float warm=smoothstep(1.15,2.,vColor.r/max(.01,vColor.g));
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.25,.62,.13)))*normalize(vColor.rgb)*2.1,warm*.52);
+      diffuseColor.rgb=mix(diffuseColor.rgb,diffuse*vec3(.37,.48,.62),frost*smoothstep(.02,.24,vMapUv.y)*.68);
       `,
-      )
+        )
     }
   }
   if (!tree) {
@@ -83,6 +97,7 @@ export class Materials {
   fjord = { value: 0 }
   wet = { value: 0 }
   writeRoadMask = { value: 0 }
+  leafPass = { value: 0 }
   width = { value: 4 }
   snow = { value: 0 }
   dirt = { value: 0 }
@@ -92,7 +107,9 @@ export class Materials {
   blades = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide })
   pine = new T.MeshBasicMaterial({ alphaTest: 0.41, side: T.DoubleSide, alphaToCoverage: true })
   stone = new T.DodecahedronGeometry(1, 2)
+  chip = new T.DodecahedronGeometry(1, 0).scale(1, 0.69, 0.73)
   rock: T.MeshStandardMaterial
+  bark: T.MeshStandardMaterial
   stud = new T.BoxGeometry(0.09, 0.021, 0.13)
   reflector = new T.MeshStandardMaterial({ color: 0xfff7e3, emissive: 0xc29c64 })
   constructor(public assets: Assets) {
@@ -140,6 +157,17 @@ export class Materials {
          diffuseColor.rgb=mix(diffuseColor.rgb,sand*vec3(1.38,.83,.68),.74*canyon);
       }
       diffuseColor.rgb=mix(diffuseColor.rgb,cliff,faceMask);
+      // Loose gravel and leaf litter extend beyond the edge of the
+      // apron. The fine breakup and the broader drifts follow the ground.
+      if(vVerge.x<4. || vVerge.y>.01){
+        vec3 grit=texture2D(shoulderMap,vMapUv*4.).rgb;
+        float pocket=smoothstep(.036,.19,turf+patches.r*.29);
+        float mulch=vVerge.y*(1.-faceMask)*smoothstep(.04,.13,patches.r+.05*grit.r);
+        vec3 duff=mix(vec3(.44,.285,.143),vec3(.21,.319,.086),pocket);
+        diffuseColor.rgb=mix(diffuseColor.rgb,duff*grit*(.34+patches*3.1),mulch*.78);
+        float edge=1.-smoothstep(.72,1.48+.79*pocket,vVerge.x+.9*(grit.g-.26));
+        diffuseColor.rgb=mix(diffuseColor.rgb,grit*vec3(.298,.282,.25)*(1.-.49*wetness),edge);
+      }
       float silt=(1.-smoothstep(waterY+.28,waterY+2.65,wp.y+n*2.4));
       diffuseColor.rgb=mix(diffuseColor.rgb,cliff*.56,silt);
       float powder=smoothstep(.46,.938,slope+.083*n);
@@ -151,6 +179,8 @@ export class Materials {
         waterY: this.waterY,
         cutMap: { value: t['quarry-Diffuse'] },
         cutNormal: { value: t['quarry-nor_gl'] },
+        shoulderMap: { value: t.gravel },
+        wetness: this.wet,
         fjord: this.fjord,
         cliffMap: { value: t.rock },
         frost: this.snow,
@@ -159,6 +189,10 @@ export class Materials {
     const rockFace = this.land.onBeforeCompile
     this.land.onBeforeCompile = (s, r) => {
       rockFace.call(this.land, s, r)
+      s.vertexShader =
+        'attribute vec2 verge;varying vec2 vVerge;\n' +
+        s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvVerge=verge;')
+      s.fragmentShader = 'varying vec2 vVerge;\n' + s.fragmentShader
       s.fragmentShader = s.fragmentShader.replace(
         '#include <normal_fragment_maps>',
         `
@@ -183,11 +217,43 @@ export class Materials {
     }
     this.stone.computeVertexNormals()
     this.rock = new T.MeshStandardMaterial({ map: t.rock, color: 0xaba7a5 })
+    frag(
+      this.rock,
+      `
+      vec3 wp=cameraPosition-vViewPosition*mat3(viewMatrix);
+      float top=(vec4(normalize(vNormal),0.)*viewMatrix).y;
+      vec3 lichen=texture2D(mossMap,wp.xz*.5+wp.y*.24).rgb;
+      float m=smoothstep(.31,.91,top+lichen.g*1.83-.21)*smoothstep(.04,.2,lichen.r);
+      float dry=smoothstep(1.24,1.61,vColor.r/max(.01,vColor.g));
+      diffuseColor.rgb=mix(diffuseColor.rgb,lichen*vec3(.71,.89,.36),m*(1.-dry)*.77);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.61,.72,.85),frost*smoothstep(.29,.84,top));
+      `,
+      { mossMap: { value: t.grass }, frost: this.snow },
+    )
+    this.bark = new T.MeshStandardMaterial({
+      map: t.bark,
+      normalMap: t['bark-nor'],
+      normalScale: new T.Vector2(0.79, 0.79),
+      side: T.DoubleSide,
+      vertexColors: true,
+      roughness: 0.95,
+    })
+    frag(
+      this.bark,
+      `
+      vec3 wp=cameraPosition-vViewPosition*mat3(viewMatrix);
+      vec2 patchUv=vec2(wp.x*.63+wp.z*.5,wp.y*.63+wp.z*.25);
+      vec3 grain=texture2D(mossMap,patchUv).rgb;
+      float moss=smoothstep(.093,.21,grain.g)*smoothstep(.83,1.17,vColor.g/max(vColor.r,.01));
+      diffuseColor.rgb*=mix(vec3(.58)+grain*2.3,vec3(.68,.98,.38),moss);
+      `,
+      { mossMap: { value: t.grass } },
+    )
     this.pine.map = t.spruce
     this.blades.map = t.grass_medium_01
     this.blades.alphaTest = 0.34
     this.blades.alphaToCoverage = true
     wind(this.blades, this.time, this.wind, false)
-    wind(this.pine, this.time, this.wind, true, this.firReach)
+    wind(this.pine, this.time, this.wind, true, this.firReach, this.snow, this.leafPass)
   }
 }

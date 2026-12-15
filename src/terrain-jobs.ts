@@ -20,7 +20,7 @@ export function runTerrainJob(job: TerrainJob) {
     result: { i, version, tile, plan, ms: performance.now() - start },
     transfer: [
       plan.roots.buffer,
-      ...[tile.land, tile.pavement, tile.gravel].flatMap((obj) =>
+      ...[tile.land, tile.pavement, tile.gravel, tile.timber].flatMap((obj) =>
         Object.values(obj)
           .filter(Boolean)
           .map((a) => a.buffer),

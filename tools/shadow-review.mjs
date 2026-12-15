@@ -5,7 +5,9 @@ import { preview } from 'vite'
 import { newRun, saveJSON } from './run-output.mjs'
 import assert from 'node:assert/strict'
 
-const dir = newRun('shadows')
+import { surfaceReview } from './surface-review.mjs'
+const surfaces = process.argv.includes('--surfaces')
+const dir = newRun(surfaces ? 'surfaces' : 'shadows')
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'msedge' })
 const server = await preview({
   build: { outDir: '.source/bench-build' },
@@ -91,6 +93,17 @@ try {
       camera.updateMatrixWorld()
     }
   })
+  if (surfaces) {
+    await surfaceReview(page, dir, stage, shots, runs)
+    assert.deepEqual(errors, [])
+  } else await reviewShadows(page, stage)
+} finally {
+  saveJSON(dir + 'report.json', { shots, calibration, runs, errors })
+  await browser.close()
+  await server.close()
+}
+
+async function reviewShadows(page, stage) {
   for (const [name, s, time, weather, d, eye, target, fov, lean = 0] of [
     ['side', 0, 12, 0, 2, [3, 0.4, 1.2], [0, 0.56, 0], 31],
     ['low', 0, 17.7, 0, 2, [2.24, 0.68, 3.26], [0, 0.79, 0], 35],
@@ -234,8 +247,4 @@ try {
     )
     assert.deepEqual(errors, [])
   }
-} finally {
-  saveJSON(dir + 'report.json', { shots, calibration, runs, errors })
-  await browser.close()
-  await server.close()
 }

@@ -4,7 +4,21 @@ import { newRun, saveJSON } from './run-output.mjs'
 import assert from 'node:assert/strict'
 import { defaults, JOURNEY, region } from '../src/config.ts'
 
-const dir = newRun('landscapes')
+import { foliageViews, measureEdges, rideBend } from './foliage-review.mjs'
+const foliage = process.argv.includes('--foliage')
+const verge = process.argv.includes('--verge')
+const dir = newRun(verge ? 'verge' : foliage ? 'foliage' : 'landscapes')
+// Eye height and lateral offsets are relative to the road surface.
+const vergeViews = [
+  ['roots', 586, 15.4, 4.4, 1.7, 8.4, 0.5, 1],
+  ['log', 608, 13.5, -3.9, 1.49, -7.3, 0.36, 2.8],
+  ['wood', 655, 12],
+  ['plains', 1370, 16.5, 3.7, 1.18, 6.6, 0.65, 6],
+  ['mesa', 2110, 15, -3.7, 1.35, -9, 0.49, 6],
+  ['autumn', 3424, 14, 3.68, 1.72, 8.5, 0.6, 3.9],
+  ['ghats', 7370, 14, 3.6, 1.36, 7.7, 0.53, 5],
+  ['moor', 8120, 16.5, -3.85, 1.08, -7, 0.49, 5],
+]
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'msedge' })
 const server = await preview({
   build: { outDir: '.source/bench-build' },
@@ -73,20 +87,47 @@ try {
     )
     await page.waitForTimeout(520)
   }
-  for (const [name, s, time] of [
-    ['pass', 0, 16],
-    ['wood', 655, 12],
-    ['plains', 1370, 16.5],
-    ['mesa', 2110, 15],
-    ['shore', 2720, 17.5],
-    ['autumn', 3420, 14],
-    ['ridge', 4390, 16.3],
-    ['winter', 5040, 14],
-    ['orchard', 5800, 13],
-    ['flowers', 6640, 16.2],
-    ['ghats', 7370, 13],
-    ['moor', 8120, 17],
-  ]) {
+  if (verge)
+    await page.evaluate(() => {
+      const { view, world, ride } = window.aether
+      const update = view.update.bind(view)
+      view.update = (...args) => {
+        update(...args)
+        if (!window.verge) return
+        const [s, d, h, offset, y, ahead] = window.verge
+        const camera = view.camera
+        function point(s, d, h) {
+          const p = ride.road.at(s)
+          return camera.position
+            .clone()
+            .set(p.x + d * p.nx, p.y + d * p.bank + h, world.origin - s + d * p.nz)
+        }
+        camera.position.copy(point(s, d, h))
+        camera.lookAt(point(s + ahead, offset, y))
+        camera.fov = 53
+        camera.updateProjectionMatrix()
+        camera.updateMatrixWorld()
+      }
+    })
+  for (const [name, s, time, ...camera] of verge
+    ? vergeViews
+    : foliage
+      ? foliageViews
+      : [
+          ['pass', 0, 16],
+          ['wood', 655, 12],
+          ['plains', 1370, 16.5],
+          ['mesa', 2110, 15],
+          ['shore', 2720, 17.5],
+          ['autumn', 3420, 14],
+          ['ridge', 4390, 16.3],
+          ['winter', 5040, 14],
+          ['orchard', 5800, 13],
+          ['flowers', 6640, 16.2],
+          ['ghats', 7370, 13],
+          ['moor', 8120, 17],
+        ]) {
+    if (verge) await page.evaluate((p) => (window.verge = p), camera.length ? [s, ...camera] : null)
     await stage(s, time, 0, 0, 1.8, 1.32)
     const pose = await page.evaluate(() => {
       const { view, atm, renderer, world } = window.aether
@@ -99,11 +140,29 @@ try {
       }
     })
     await page.screenshot({ path: dir + name + '.jpg', quality: 93 })
-    shots.push({ name, s, time, pose })
+    const edges = foliage ? await page.evaluate(measureEdges) : undefined
+    shots.push({ name, s, time, pose, edges })
+    if (edges) console.log(name, edges.rms, edges.outliers)
     console.log(name, pose.draws, pose.near)
     assert.deepEqual(errors, [])
   }
-  if (!process.argv.includes('--stills')) {
+  if (verge) await page.evaluate(() => (window.verge = null))
+  if (!process.argv.includes('--stills') && (foliage || verge)) {
+    await stage(657, 16.4, 0, 0)
+    await page.evaluate(() => {
+      const { ride } = window.aether
+      Object.assign(ride.c, { cruise: 102, style: 3 })
+      Object.assign(ride.state, { v: 102 / 3.6, auto: true, gear: 3 })
+    })
+    await page.keyboard.press('Escape')
+    const run = await page.evaluate(rideBend)
+    runs.push(run)
+    console.log('Forest bend', run)
+    assert.ok(run.end >= 837 && !run.missing && !run.collisions && run.rebases === 1)
+    assert.ok(run.maxTexelShift < 0.01 && run.peakTrees > 0 && !run.overflow)
+    assert.deepEqual(errors, [])
+  }
+  if (!process.argv.includes('--stills') && !foliage && !verge) {
     // Cross the centre of every seeded blend, including the block join.
     const settings = { ...defaults, biome: JOURNEY, seed: 8347291 }
     for (let centre = 1; centre <= 8960; centre++) {
@@ -140,7 +199,7 @@ try {
       )
       assert.deepEqual(errors, [])
     }
-    assert.equal(runs.length,12)
+    assert.equal(runs.length, 12)
     console.log('Checked', runs.length, 'moving rides')
     await hidden.evaluate((el) => el.remove())
     await page.locator('[data-do="world"]').click()

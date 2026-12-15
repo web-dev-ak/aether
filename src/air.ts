@@ -1,4 +1,5 @@
 import type { IUniform, Material } from 'three'
+import { leafTest } from './foliage'
 
 // The weather lattice repeats every 32,768 m, exactly the floating-origin
 // wrap. Project from each surface towards the sun rather than scrolling UVs
@@ -58,17 +59,24 @@ vec3 atmosphereAt(vec3 radiance,vec3 pos,vec2 cover,float terrain){
   return mix(radiance,scatter,opacity);
 }`
 
-export function installAir(
-  material: Material,
-  uniforms: Record<string, IUniform>,
-  foliage = false,
-) {
+export function installAir(material: Material, uniforms: Record<string, IUniform>, foliage = false) {
   const base = material.onBeforeCompile
   const key = material.customProgramCacheKey()
   material.customProgramCacheKey = () => key + '-air-' + Number(foliage)
   material.onBeforeCompile = (shader, renderer) => {
     base.call(material, shader, renderer)
     Object.assign(shader.uniforms, uniforms)
+    if (foliage) {
+      shader.fragmentShader =
+        'uniform float leafPass;\n' +
+        shader.fragmentShader.replace('#include <alphatest_fragment>', leafTest).replace(
+          '#include <opaque_fragment>',
+          `
+          #include <opaque_fragment>
+          if(leafPass>0.)gl_FragColor.a=3.+edgeCoverage;
+        `,
+        )
+    }
     const vary = 'varying vec3 airPoint; varying vec2 airField;\n'
     shader.vertexShader =
       vary +

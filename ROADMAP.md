@@ -1,6 +1,6 @@
 # AETHER milestone report
 
-**Active work · Vegetation and landscape variety** — [Compare 12 landscapes](docs/benchmarks/m5-landscapes/compare.html) · [Priority order](REALISM_PLAN.md#priorities-by-visible-impact) · [Measured results](docs/benchmarks/m5-landscapes/README.md). Next, check foliage shimmer at speed, near and far crown transitions and regional species.
+**Active work · Cliffs and verges** — [Inspect roadside vegetation](docs/benchmarks/m5-verge/compare.html) · [Ride checks](docs/benchmarks/m5-verge/README.md) · [Compare 12 landscapes](docs/benchmarks/m5-landscapes/compare.html) · [Priority order](REALISM_PLAN.md#priorities-by-visible-impact). Next, add depth to canyon walls and coastal road cuts with fractured ledges and continuous rock layers.
 
 **Earlier work · M6.3 and M6.4** — [Rider comparison](docs/benchmarks/m6-02/compare.html#rider) · [Bike comparison](docs/benchmarks/m6-02/compare.html) · [Interactive tracker](REALISM_PLAN.html#phase-tracker) · [Task checklist](PROGRESS.md) · [Atlas field tests and measurements](docs/benchmarks/m6-atlas/README.md). M0, the six M1 tasks and M6.2 are complete. The [Atlas streaming pass](docs/benchmarks/m6-stream/README.md) reduced the first crossing upload to 120 KB. [Atlas lines and welds](docs/benchmarks/m6-lines/README.md) include contact checks for every bike through a steering sweep. Shoulder, knee and bodywork clearance checks remain open. The M1 pacing target, longer stalls and off-road auto-ride takeover remain open.
 

@@ -29,6 +29,14 @@ export class GroundShade {
     for (const [x, , z, , h] of tile.props.trees) {
       data.push(x, z, h * 0.185, 0.38, x, z, h * 0.052, 0.67)
     }
+    for (const [x, , z, , h] of tile.props.shrubs ?? []) data.push(x, z, h * 0.88, 0.61)
+    for (const [x, , z, bx, , bz, r] of tile.falls ?? []) {
+      const count = Math.ceil(Math.hypot(bx - x, bz - z) / r)
+      for (let i = 0; i <= count; i++) {
+        const t = i / count
+        data.push(x + (bx - x) * t, z + (bz - z) * t, r * (2.7 - 0.75 * t), 0.8)
+      }
+    }
     for (const [x, , z, , a, b] of tile.props.stones) data.push(x, z, a * (0.94 + 0.47 * b), 0.68)
     for (const [x, , z, yaw] of tile.props.guardrail) {
       // The post sits 69 mm outside the Sculta beam's origin.

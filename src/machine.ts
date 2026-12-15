@@ -15,7 +15,7 @@ import { Rider } from './rider'
 import { rearViewLayer } from './mirrors'
 import { Chain } from './chain'
 import { drawCluster } from './instrument'
-import { markVehicle } from './finishes'
+import { markVehicle, wheelMask } from './finishes'
 import type { Canopy } from './canopy'
 import { loose, elevation, offset as groundOffset } from './ground'
 const Y = new T.Vector3(0, 1, 0)
@@ -37,6 +37,8 @@ export function flexHydraulics(weights: number[], angle: number, fork: number) {
 }
 
 export class Machine {
+  wheelF = 0
+  wheelR = 0
   root = new T.Group()
   chassis = new T.Group()
   reflector!: T.Mesh
@@ -155,7 +157,7 @@ export class Machine {
     this.model.traverse((o) => {
       if (o instanceof T.Mesh) {
         const m = o.material as T.MeshStandardMaterial
-        markVehicle(m)
+        markVehicle(m, wheelMask(o))
         this.canopy.vehicle(m)
         if (m.name === 'mirror' || m.name === 'liveMirror') this.reflector = o
         if (m.name === 'brake') this.brake = m
@@ -194,6 +196,8 @@ export class Machine {
     this.onboard = onboard && !park
     this.stand.visible = park
     this.rider.visible = !park && !hide
+    this.wheelF = m.wheelF
+    this.wheelR = m.wheelR
     this.front.rotation.x = -m.frontAngle
     this.rear.rotation.x = -m.angle
     this.swing.rotation.x = -m.shock / (rear - 0.136)

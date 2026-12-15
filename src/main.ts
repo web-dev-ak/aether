@@ -66,6 +66,7 @@ async function init() {
       warmRide ? 24 : menu.mode === 'ride' ? ride.state.v : 0,
       bike.root.quaternion,
       origin,
+      menu.mode === 'ride' ? bike : undefined,
     )
   const menu = new Interface(c, view),
     cam = view.camera
@@ -893,6 +894,9 @@ async function init() {
       c.shadow > 0 ? atm.u.daylight.value * (1 - atm.clouds * 0.86) : 0,
       film.reduced,
     )
+    // Reflection cameras use the full distant canopy. Detailed branches
+    // only render on the main view layer.
+    world.leafPass.value = -1
     const lakeUpdated = atm.lake.capture(
       renderer,
       scene,
@@ -921,6 +925,7 @@ async function init() {
       film.reduced,
       canopyUpdated || lakeUpdated,
     )
+    world.leafPass.value = 0
     // Render two distinct skeleton frames under the loader. Three updates the
     // bone texture at most once per renderer frame. The second pose exercises
     // the texture update path in addition to the initial allocation.

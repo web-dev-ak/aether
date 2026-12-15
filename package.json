@@ -38,6 +38,9 @@
     "check:pavement": "npm run build:benchmark && node tools/pavement-review.mjs",
     "check:shadows": "npm run build:benchmark && node tools/shadow-review.mjs",
     "check:landscapes": "npm run build:benchmark && node tools/landscape-review.mjs",
+    "check:foliage": "npm run build:benchmark && node tools/landscape-review.mjs --foliage",
+    "check:verge": "npm run build:benchmark && node tools/landscape-review.mjs --verge",
+    "check:surfaces": "npm run build:benchmark && node tools/shadow-review.mjs --surfaces",
     "assets:pavement": "node tools/pavement-map.mjs",
     "test:menu": "node tools/menu.mjs",
     "test:production": "node tools/production.mjs"

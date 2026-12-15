@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { damp, type Settings } from './config'
 import type { Atmosphere } from './atmosphere'
+import { WheelExposure, wheelExposure, type Wheels } from './wheel-exposure'
 
 // Single resolve pass over the linear HDR scene. UI stays in DOM space.
 // Opposite depth samples cancel most of the response on sloping surfaces.
@@ -15,32 +16,65 @@ uniform float wet;
 uniform bool reduced;
 uniform float aperture, focus, exposure, shutter;
 float distanceAt(vec2 p){
- float d=texture2D(depthBuffer,p).r;
+ float d=textureLod(depthBuffer,p,0.).r;
  return planes.x/(1.-d*(1.-planes.x/planes.y));
 }
+${wheelExposure}
 // Screen-space ray march from wet asphalt. Only pavement writes a mask
-// into the HDR alpha channel. The environment probe fills offscreen gaps.
-vec3 reflection(vec3 base,float z,float mask){
- vec4 ray=unproject*vec4(st*2.-1.,1.,1.);
- vec3 start=ray.xyz*(-z/ray.z);
- vec3 direction=reflect(normalize(start),surfaceNormal);
- float strength=pow(1.-abs(dot(normalize(start),surfaceNormal)),2.);
- float stepSize=.12+z*.018;
+// below one in HDR alpha. The environment probe fills offscreen gaps.
+vec3 reflection(vec3 base,vec3 start,vec3 roadNormal,float mask){
+ float z=-start.z;
+ vec3 direction=reflect(normalize(start),roadNormal);
+ float strength=pow(1.-abs(dot(normalize(start),roadNormal)),2.);
+ float stepSize=.15+z*.023;
  vec3 result=base;
+ // Beyond the march, project the reflected direction into the distant
+ // scenery. Keep the environment probe at the screen edges, in front of
+ // the bike and wherever the reflected view would sample the road itself.
+ float mip=1.05+(1.-mask)*1.68;
+ if(mask>.07 && direction.z<-.05){
+   vec4 farPoint=projection*vec4(direction,0.);
+   vec2 sky=farPoint.xy/farPoint.w*.5+.5;
+   vec2 edge=smoothstep(vec2(0.),vec2(.13),min(sky,1.-sky));
+   // Filter visibility over the reflected footprint. One uncovered gap
+   // between leaves must not flash a whole patch of sky onto the road.
+   vec2 radius=pixel*vec2(1.8,1.3);
+   vec4 depths=vec4(distanceAt(sky+radius),distanceAt(sky-radius),
+     distanceAt(sky+vec2(radius.x,-radius.y)),distanceAt(sky+vec2(-radius.x,radius.y)));
+   float weight=dot(smoothstep(vec4(z+9.),vec4(z+48.),depths),vec4(.25))*edge.x*edge.y;
+   weight*=smoothstep(.07,.22,mask)*(1.-smoothstep(24.,38.,z));
+   vec3 hills=textureLod(colorBuffer,sky,mip+1.05).rgb;
+   result=mix(base,hills,weight*mask*strength*.73);
+ }
  for(int i=0;i<15;i++){
   vec3 at=start+direction*stepSize;
   vec4 samplePoint=projection*vec4(at,1.);
   vec2 uv=samplePoint.xy/samplePoint.w*.5+.5;
   if(samplePoint.w<=0.||any(lessThan(uv,vec2(0.)))||any(greaterThan(uv,vec2(1.))))break;
-  float depth=distanceAt(uv);
-  float delta=-at.z-depth;
-  if(delta>=0. && delta<.35+stepSize*.34 && texture2D(colorBuffer,uv).a>.96){
+  float delta=-at.z-distanceAt(uv);
+  float limit=.25+stepSize*.35;
+  if(delta>=0. && delta<limit && textureLod(colorBuffer,uv,0.).a>.98){
+    // Bisect the crossing to keep the reflection from hopping between
+    // successive march steps as the camera moves over a puddle.
+    float lo=stepSize*.69,hi=stepSize;
+    for(int j=0;j<3;j++){
+      float mid=(lo+hi)*.5;
+      vec3 q=start+direction*mid;
+      vec4 projected=projection*vec4(q,1.);
+      vec2 test=projected.xy/projected.w*.5+.5;
+      if(-q.z>=distanceAt(test)&&textureLod(colorBuffer,test,0.).a>.98){
+        hi=mid;
+        uv=test;
+      }else lo=mid;
+    }
     vec2 edge=smoothstep(vec2(0.),vec2(.09),min(uv,1.-uv));
-    vec3 other=textureLod(colorBuffer,uv,1.+(1.-mask)*1.8).rgb;
-    result=mix(base,other,edge.x*edge.y*mask*(.18+.73*strength));
+    float confidence=(1.-smoothstep(.44*limit,limit,delta))*(1.-smoothstep(26.,38.,z));
+    confidence*=1.-smoothstep(8.,30.,hi)*.74;
+    vec3 other=textureLod(colorBuffer,uv,mip+min(1.5,.055*hi)).rgb;
+    result=mix(result,other,confidence*edge.x*edge.y*mask*(.18+.73*strength));
     break;
   }
-  stepSize=stepSize*1.31+.082;
+  stepSize=stepSize*1.41+.082;
  }
  return result;
 }
@@ -73,15 +107,41 @@ void main(){
  float z=distanceAt(st);
  vec4 sampleColor=texture2D(colorBuffer,st);
  vec3 color=sampleColor.rgb;
- if(!reduced&&wet>.08&&z<38.&&sampleColor.a<.98)color=reflection(color,z,1.-sampleColor.a);
  if(!reduced){
- vec3 a=texture2D(colorBuffer,st+pixel*vec2(-1.,0.)).rgb;
- vec3 b=texture2D(colorBuffer,st+pixel*vec2(1.,0.)).rgb;
- vec3 c=texture2D(colorBuffer,st+pixel*vec2(0.,-1.)).rgb;
- vec3 d=texture2D(colorBuffer,st+pixel*vec2(0.,1.)).rgb;
- vec3 local=(a+b+c+d)*.25;
+ vec4 a=texture2D(colorBuffer,st+pixel*vec2(-1.,0.));
+ vec4 b=texture2D(colorBuffer,st+pixel*vec2(1.,0.));
+ vec4 c=texture2D(colorBuffer,st+pixel*vec2(0.,-1.));
+ vec4 d=texture2D(colorBuffer,st+pixel*vec2(0.,1.));
+ vec3 local=(a.rgb+b.rgb+c.rgb+d.rgb)*.25;
  float contrast=abs(luminance(local)-luminance(color))/(.05+luminance(local));
- color=mix(color,local,.34*smoothstep(.18,.87,contrast)-.058);
+ float amount=.34*smoothstep(.18,.87,contrast)-.058;
+ // Resolve fine leaf edges on both sides of the silhouette. Keep the
+ // bike, road and low-contrast bark sharp. Limit sky bleed in linear HDR.
+ float nearestLeaf=max(max(a.a,b.a),max(c.a,d.a));
+ bool rail=sampleColor.a>6.5;
+ bool beside=nearestLeaf>6.5&&!vehicle(sampleColor.a);
+ if(rail||beside){
+   // Resolve both sides of a thin beam, post or reflector without
+   // smearing the rider when it overlaps the barrier.
+   amount=max(amount,.3+.33*smoothstep(.012,.39,contrast));
+ }else if((sampleColor.a>2.5&&sampleColor.a<4.5) || (nearestLeaf>2.5&&nearestLeaf<4.5 && abs(sampleColor.a-1.)<.01)){
+   float edge=sampleColor.a>2.5?clamp(4.-sampleColor.a,0.,1.):0.;
+   amount=max(amount,.58*smoothstep(.035,.52,contrast)+edge*.23);
+   amount/=1.+max(0.,luminance(local)-luminance(color))*.87;
+ }
+ // Suppress isolated wet specular pixels before adding the reflection.
+ if(sampleColor.a<.98&&wet>.08)amount=max(amount,.22+.34*smoothstep(.03,.58,contrast));
+ color=mix(color,local,amount);
+ if(wet>.08){
+   vec3 ray=(unproject*vec4(st*2.-1.,1.,1.)).xyz;
+   vec3 here=ray*(-z/ray.z);
+   // Read grade and banking from the road in front of the bike. Trust
+   // the axle normal instead at silhouettes or imprecise far depths.
+   vec3 slope=cross(dFdx(here),dFdy(here));
+   slope/=max(length(slope),1e-8);
+   float useSlope=smoothstep(.94,.99,dot(slope,surfaceNormal))*(1.-smoothstep(6.,19.,z));
+   if(z<38.&&sampleColor.a<.98)color=reflection(color,here,normalize(mix(surfaceNormal,slope,useSlope)),1.-sampleColor.a);
+ }
  }
  vec2 radial=st-.5;
  float coc=aperture*smoothstep(.09,.85,abs(1.-focus/max(.1,z)));
@@ -95,7 +155,7 @@ void main(){
   }
   color=mix(color,blur/12.,smoothstep(.1,2.,coc));
  }
- if(!reduced && shutter>0. && z>1. && z<50. && sampleColor.a<=1.01){
+ if(!reduced && shutter>0. && z>1. && z<50. && !vehicle(sampleColor.a)){
   // Reconstruct the movement of scenery. Mask moving geometry per pixel,
   // including the gaps through the spokes and between the wheels.
   vec4 ray=unproject*vec4(st*2.-1.,1.,1.);
@@ -112,7 +172,7 @@ void main(){
         vec2 uv=st+delta*(float(i)*.5);
         float gap=abs(distanceAt(uv)-z)/z;
         vec4 tap=textureLod(colorBuffer,uv,0.);
-        float k=tap.a>1.01?0.:1.-smoothstep(.025,.09,gap);
+        float k=vehicle(tap.a)?0.:1.-smoothstep(.025,.09,gap);
         sum+=tap.rgb*k;
         weight+=k;
       }
@@ -120,6 +180,12 @@ void main(){
     }
  }
  if(!reduced){
+  if(frontHub.w>0.||rearHub.w>0.){
+    vec3 ray=(unproject*vec4(st*2.-1.,1.,1.)).xyz;
+    ray/= -ray.z;
+    color=wheelColor(color,ray,z,sampleColor.a,frontHub,frontAxis,5.);
+    color=wheelColor(color,ray,z,sampleColor.a,rearHub,rearAxis,6.);
+  }
   if(z<27.)color*=obscurance(z);
   vec3 bright=textureLod(colorBuffer,st,3.).rgb*.63+textureLod(colorBuffer,st,5.).rgb*.37;
   color+=min(vec3(1.4),max(bright-.62,vec3(0.)))*.105;
@@ -166,6 +232,8 @@ export class Shutter {
 }
 export class Film {
   private motion = new Shutter()
+  private front = new WheelExposure()
+  private rear = new WheelExposure()
   buffer?: T.WebGLRenderTarget
   quad = new T.Scene()
   ortho = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)
@@ -189,6 +257,10 @@ export class Film {
     focus: { value: 0 },
     exposure: { value: 1 },
     shutter: { value: 0 },
+    frontHub: { value: this.front.centre },
+    rearHub: { value: this.rear.centre },
+    frontAxis: { value: this.front.axis },
+    rearAxis: { value: this.rear.axis },
   }
   available: boolean
   constructor(
@@ -216,6 +288,7 @@ export class Film {
     speed: number,
     road: T.Quaternion,
     origin: number,
+    wheels?: Wheels,
   ) {
     const r = this.renderer,
       output = r.getRenderTarget(),
@@ -265,10 +338,7 @@ export class Film {
     u.unproject.value.copy(cam.projectionMatrixInverse)
     u.wet.value = atm.wet
     cam.updateMatrixWorld()
-    u.surfaceNormal.value
-      .set(0, 1, 0)
-      .applyQuaternion(road)
-      .transformDirection(cam.matrixWorldInverse)
+    u.surfaceNormal.value.set(0, 1, 0).applyQuaternion(road).transformDirection(cam.matrixWorldInverse)
     u.pixel.value.set(1 / w, 1 / h)
     u.aperture.value = aperture * h * 0.014
     u.focus.value = focus
@@ -281,15 +351,23 @@ export class Film {
     )
     this.exposure = damp(
       this.exposure,
-      0.72 + 0.32 * atm.clouds + 0.44 * (1 - atm.u.daylight.value) - .105*atm.u.highSun.value*atm.u.daylight.value,
+      0.72 +
+        0.32 * atm.clouds +
+        0.44 * (1 - atm.u.daylight.value) -
+        0.105 * atm.u.highSun.value * atm.u.daylight.value,
       2,
       dt,
     )
     u.exposure.value = r.toneMappingExposure * this.exposure
     try {
       atm.world.writeRoadMask.value = 1
+      atm.world.leafPass.value = samples ? 0 : 1
       r.setRenderTarget(this.buffer)
       r.render(scene, cam)
+      // World matrices now include this frame's suspension and steering.
+      const blur = output || reduced || this.c.reducedMotion ? 0 : this.c.blur
+      this.front.update(cam, wheels?.front, wheels?.wheelF ?? 0, blur)
+      this.rear.update(cam, wheels?.rear, wheels?.wheelR ?? 0, blur)
       this.point.copy(cam.position).addScaledVector(atm.sun, 4000).project(cam)
       const p = this.point
       u.solar.value.set(
@@ -304,6 +382,7 @@ export class Film {
       r.render(this.quad, this.ortho)
     } finally {
       atm.world.writeRoadMask.value = 0
+      atm.world.leafPass.value = 0
       r.info.autoReset = true
       r.setRenderTarget(output)
     }

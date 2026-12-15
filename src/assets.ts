@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
 import { bikes } from './config'
-import { finishBike } from './finishes'
+import { finishBike, markRail, wheelMask } from './finishes'
 export class Assets {
   surfaceWater = new T.Uniform(0)
   atlasResidue = new T.Uniform(new T.Vector2())
@@ -39,6 +39,8 @@ export class Assets {
       'fir',
       'grass_medium_01',
       'island_tree_01',
+      'bark',
+      'bark-nor',
       'massif',
       'gneiss',
       'gneiss-nor',
@@ -53,6 +55,10 @@ export class Assets {
         scene.updateMatrixWorld()
         scene.traverse((obj) => {
           if (obj instanceof T.Mesh) {
+            // GLTFLoader shares e.g. alloy across the frame and both wheels.
+            // A wheel needs its own mask even on bikes without custom paint.
+            if (wheelMask(obj) !== 2) obj.material = obj.material.clone()
+            if (name === 'guardrail') markRail(obj.material)
             obj.castShadow = true
             obj.receiveShadow = true
             const m = obj.material as T.MeshStandardMaterial
@@ -95,8 +101,7 @@ export class Assets {
               if (surface.name === 'brake') surface.color.set(0xd1110a)
               finishBike(obj, this.surfaceWater, name === 'atlas' ? this.atlasResidue : undefined)
             }
-            if (m.name === 'led' || m.name === 'brake' || m.name === 'amber')
-              m.emissive.copy(m.color)
+            if (m.name === 'led' || m.name === 'brake' || m.name === 'amber') m.emissive.copy(m.color)
           }
         })
         ready()
@@ -116,15 +121,20 @@ export class Assets {
           m.flipY = false
           m.minFilter = T.LinearFilter
         } else {
-          m.colorSpace = ['normal', 'rough', 'pavement', 'quarry-nor_gl', 'gneiss-nor'].includes(name)
+          m.colorSpace = [
+            'normal',
+            'rough',
+            'pavement',
+            'quarry-nor_gl',
+            'gneiss-nor',
+            'bark-nor',
+          ].includes(name)
             ? T.NoColorSpace
             : T.SRGBColorSpace
           if (!['spruce', 'fir', 'grass_medium_01', 'island_tree_01'].includes(name))
             m.wrapS = m.wrapT = T.RepeatWrapping
-          m.anisotropy = Math.min(
-            name === 'spruce' ? 2 : 4,
-            renderer.capabilities.getMaxAnisotropy(),
-          )
+          if (name === 'bark' || name === 'bark-nor') m.wrapS = m.wrapT = T.MirroredRepeatWrapping
+          m.anisotropy = Math.min(name === 'spruce' ? 2 : 4, renderer.capabilities.getMaxAnisotropy())
         }
         this.textures[name] = m
         ready()

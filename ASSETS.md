@@ -2,6 +2,8 @@
 
 ## Landscape and vegetation pass
 
+[Roadside vegetation](docs/benchmarks/m5-verge/compare.html) uses original terrain-fitted geometry from `src/forest-floor.ts` and `src/verge.ts`. The two bark maps come from the existing CC0 [Island Tree 01](https://polyhaven.com/a/island_tree_01) colour and OpenGL normal sources. To rebuild, place the original `island_tree_01_diff_1k.jpg` and `island_tree_01_nor_gl_1k.jpg` under `.source/textures`, then run `node tools/bark-maps.mjs` and `node tools/manifest.mjs`. The packaged WebP files ship with the game.
+
 The branched broadleaf mesh, fir variations, fern fans and animated wind turbines are original procedural geometry in `src/broadleaf.ts`, `src/fir.ts`, `src/terrain.ts` and `src/turbine.ts`. The foliage reuses the shipped Poly Haven Island Tree 01 and Fir Tree 01 atlases under CC0. No new external image or model downloads are required. [Landscape inspection](docs/benchmarks/m5-landscapes/compare.html)
 
 ## M0 acquisition register

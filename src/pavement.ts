@@ -96,7 +96,9 @@ const surface = `
   // A band of damp binder persists between puddles. Standing water
   // favors the shallow crossfall and worn wheel channels, away from gravel.
   float depression=.34*basin+.11*wear+.043*polished+.19*mineral+.46*sinking+.13*erosion-.12*infill;
-  float puddle=smoothstep(.805,.925,depression+.42*water)*smoothstep(.05,.74,water)*clearRoad*(1.-vergeMix);
+  float pool=depression+.42*water;
+  float shore=min(.068,fwidth(pool)*.6);
+  float puddle=smoothstep(.805-shore,.925+shore,pool)*smoothstep(.05,.74,water)*clearRoad*(1.-vergeMix);
   asphalt*=1.-water*(.39+.16*mineral)-.11*puddle;
   vec3 stones=edgeStones(gravel,grit);
   diffuseColor.rgb=mix(asphalt,stones,max(loose,vergeMix));
@@ -184,6 +186,11 @@ export function pavement(t: Assets['textures'], state: Surface) {
         float area=dot(dx,tx);
         vec3 grad=dFdx(relief)*tx+dFdy(relief)*ty;
         normal=normalize(normal-sign(area)*grad*nearDetail/max(.000025,abs(area)));
+        // A pixel covering several wet aggregate facets should have a
+        // broader highlight. Preserve the smooth centre of standing water.
+        float variance=dot(dFdx(normal),dFdx(normal))+dot(dFdy(normal),dFdy(normal));
+        float broaden=min(.055,variance*.36+smoothstep(.02,.18,pixel)*.019);
+        roughnessFactor=sqrt(roughnessFactor*roughnessFactor+broaden*water*(1.-.82*puddle));
       `,
         )
         .replace(

@@ -1,10 +1,13 @@
 import * as T from 'three'
 
-// Reserve values above 1 in the half-float camera buffer for moving geometry.
-// Ordinary opaque pixels remain 1 and road reflectivity occupies 0..1. The
-// windscreen keeps its transparency and the final resolve writes opaque alpha.
+// HDR alpha carries surface identity. Road moisture is below one, vehicle
+// bodywork uses 2, foliage 3..4, spinning wheels 5/6 and guardrails 7.
+export function wheelMask(mesh: T.Object3D) {
+  const part = mesh.parent?.name
+  return part === 'frontShell' ? 5 : part === 'rearShell' ? 6 : 2
+}
 const marked = new WeakSet<T.Material>()
-export function markVehicle(material: T.Material) {
+export function markVehicle(material: T.Material, mask = 2) {
   if (marked.has(material) || material.transparent) return
   marked.add(material)
   const previous = material.onBeforeCompile
@@ -12,10 +15,35 @@ export function markVehicle(material: T.Material) {
   material.customProgramCacheKey = () => key
   material.onBeforeCompile = function (shader, renderer) {
     previous.call(this, shader, renderer)
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <opaque_fragment>',
-      '#include <opaque_fragment>\ngl_FragColor.a=2.;',
-    )
+    shader.uniforms.vehicleMask = { value: mask }
+    shader.fragmentShader =
+      'uniform float vehicleMask;\n' +
+      shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        '#include <opaque_fragment>\ngl_FragColor.a=vehicleMask;',
+      )
+  }
+}
+
+export function markRail(material: T.Material) {
+  if (marked.has(material)) return
+  marked.add(material)
+  const base = material.onBeforeCompile
+  const key = material.customProgramCacheKey() + '-guardrail'
+  material.customProgramCacheKey = () => key
+  material.onBeforeCompile = function (shader, renderer) {
+    base.call(this, shader, renderer)
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <normal_fragment_maps>',
+        `
+        #include <normal_fragment_maps>
+        // Broaden the narrow steel highlight where folds occupy a pixel.
+        vec3 change=fwidth(normal);
+        roughnessFactor=max(roughnessFactor,.33+min(.24,dot(change,change)*.24));
+      `,
+      )
+      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a=7.;')
   }
 }
 
@@ -28,7 +56,7 @@ export function finishBike(mesh: T.Mesh, wet: T.Uniform<number>, residue?: T.Uni
   const lens = type === 'shield'
   const coated = type === 'paint' || lens
   const metal = ['metal', 'titanium', 'frame', 'bronze', 'aluminium'].includes(type)
-  const wheel = ['frontShell', 'rearShell'].includes(mesh.parent?.name ?? '')
+  const wheel = wheelMask(mesh) !== 2
   const tyre = type === 'rubber' && wheel
   const rubber = type === 'rubber' || type === 'saddle' || type === 'carbon'
   if (!coated && !metal && !rubber) return

@@ -18,6 +18,7 @@ function mesh(d: Data | PackedGrass, m: T.Material) {
   g.setAttribute('position', attr(d.pos))
   g.setAttribute('color', new T.BufferAttribute(d.col, 3, d.col instanceof Uint16Array))
   g.setAttribute('uv', new T.BufferAttribute(d.uv, 2))
+  if ('verge' in d && d.verge) g.setAttribute('verge', attr(d.verge, 2))
   g.setIndex(new T.BufferAttribute(d.idx, 1))
   if ('normal' in d && d.normal) g.setAttribute('normal', attr(d.normal))
   else if (!(m instanceof T.MeshBasicMaterial)) g.computeVertexNormals()
@@ -161,7 +162,15 @@ export class Landscape extends Materials {
     this.broad.onBeforeCompile = this.pine.onBeforeCompile
     this.broad.customProgramCacheKey = () => 'broadleaf'
     this.canopy = new Canopy(assets)
-    this.firs = new FirStand(assets.textures.fir, this.wind, this.time, this.snow, this.firReach)
+    this.firs = new FirStand(
+      assets.textures.fir,
+      this.wind,
+      this.time,
+      this.snow,
+      this.firReach,
+      false,
+      assets.textures.bark,
+    )
     this.deciduous = new FirStand(
       assets.textures.island_tree_01,
       this.wind,
@@ -169,12 +178,13 @@ export class Landscape extends Materials {
       this.snow,
       this.firReach,
       true,
+      assets.textures.bark,
     )
     scene.add(this.firs, this.deciduous)
     this.canopy.receive(this.deciduous.material, true)
     for (const surface of [this.road, this.side, this.land]) this.groundShade.receive(surface)
     this.canopy.receive(this.firs.material, true)
-    for (const surface of [this.land, this.side, this.road, this.rock, this.blades])
+    for (const surface of [this.land, this.side, this.road, this.rock, this.blades, this.bark])
       this.canopy.receive(surface)
     this.canopy.receive(this.pine, true)
     this.canopy.receive(this.broad, true)
@@ -267,6 +277,13 @@ export class Landscape extends Materials {
     road.layers.enable(rearViewLayer)
     gravel.layers.enable(rearViewLayer)
     group.add(land, road, gravel)
+    if (tile.timber.idx.length) {
+      const wood = mesh(tile.timber, this.bark)
+      wood.name = 'timber'
+      wood.userData.starts = tile.timberStarts
+      group.userData.timber = wood
+      group.add(wood)
+    }
     if (this.loading.settings.quality > 0) {
       if (!this.loading.rearIndex) {
         const rows = tile.pavement.pos.length / 6
@@ -300,7 +317,7 @@ export class Landscape extends Materials {
     ) => {
       if (!rows.length) return
       const inst = new T.InstancedMesh(geo, material, rows.length)
-      if (kind !== 'stones' && kind !== 'stud') inst.layers.enable(rearViewLayer)
+      if (kind !== 'stones' && kind !== 'stud' && kind !== 'chips') inst.layers.enable(rearViewLayer)
       if (kind !== 'trees' && kind !== 'grove' && kind !== 'stud') {
         let depth = this.depths.get(material)
         if (!depth) {
@@ -311,13 +328,13 @@ export class Landscape extends Materials {
       }
       inst.castShadow = kind !== 'stud'
       inst.receiveShadow = true
-      rows.forEach(([x, y, z, yaw, a, b, p, r], i) => {
+      rows.forEach(([x, y, z, yaw, a, b, p, r, shrub], i) => {
         dummy.position.set(x, y, z)
         dummy.rotation.set(p, yaw, r, 'YXZ')
         dummy.scale.set(a, 1, b)
         if (kind === 'windmill') dummy.scale.setScalar(a)
         if (kind === 'chevron') material.side = T.DoubleSide
-        if (kind === 'stones') {
+        if (kind === 'stones' || kind === 'chips') {
           dummy.scale.set(a, a * (0.63 + 0.23 * Math.cos(yaw * 2)), a * b)
           inst.setColorAt(i, col.setHex(p === 7 ? 0xffa175 : p === MOOR ? 0x9f978b : 0xd6d4cc))
           dummy.rotation.set(0, yaw, 0, 'YXZ')
@@ -353,6 +370,16 @@ export class Landscape extends Materials {
             col
               .setHex(r < 0.22 ? 0xffb249 : r < 0.47 ? 0xffef81 : 0xacc285)
               .multiplyScalar(r < 0.47 ? 2.55 : 1.34)
+          if (shrub) {
+            dummy.scale.set(a * (1.7 + r * 0.62), a, a * (2.1 - p * 0.48))
+            const dry = b === MOOR || b === 7
+            const tints = dry
+              ? [0xccad72, 0xb5ae83, 0xc99a51]
+              : b === 5
+                ? [0xd27a28, 0xa8a33c, 0xbc5721]
+                : [0x9ea954, 0x7bac54, 0x749869]
+            col.setHex(tints[Math.floor(p * 3)]).multiplyScalar(1.15 + r * 0.92)
+          }
           inst.setColorAt(i, col)
         }
         dummy.updateMatrix()
@@ -369,6 +396,7 @@ export class Landscape extends Materials {
       group.add(inst)
     }
     for (const [name, rows] of Object.entries(tile.props)) {
+      if (name === 'shrubs') continue
       if (name === 'trees') {
         for (const wide of [false, true]) {
           const subset = rows.filter(
@@ -378,6 +406,7 @@ export class Landscape extends Materials {
                 (row[5] === 5 && row[7] > 0.13) ||
                 (row[5] === 0 && row[7] < 0.19)) === wide,
           )
+          if (wide && tile.props.shrubs) subset.push(...tile.props.shrubs)
           if (!subset.length) continue
           const g = new T.BufferGeometry(),
             pos = [],
@@ -412,6 +441,7 @@ export class Landscape extends Materials {
       } else if (name === 'windmill')
         batch(this.turbine.geometry, this.turbine.material, rows, undefined, name)
       else if (name === 'stones') batch(this.stone, this.rock, rows, undefined, name)
+      else if (name === 'chips') batch(this.chip, this.rock, rows, undefined, name)
       else if (name === 'stud') batch(this.stud, this.reflector, rows, undefined, name)
       else {
         const model = this.assets.models[name]
@@ -439,9 +469,13 @@ export class Landscape extends Materials {
     // at least 768 m of fog and can stay resident without a draw call.
     for (const o of g.children) {
       o.visible = o.name === 'blades' ? distance <= 1 : !o.name || distance <= 3
+      if (o.name === 'timber') {
+        o.visible = distance <= 1
+        o.castShadow = o.visible && !this.economical
+      }
       if (o instanceof T.InstancedMesh) {
         const foliage = o.name === 'trees' || o.name === 'grove'
-        const small = o.name === 'stones' || o.name === 'stud'
+        const small = o.name === 'stones' || o.name === 'stud' || o.name === 'chips'
         if (small) o.visible = distance <= 1
         if (this.economical && distance > 1 && !foliage) o.visible = false
         if (foliage)
@@ -452,6 +486,7 @@ export class Landscape extends Materials {
         o.castShadow =
           distance <= 1 &&
           o.name !== 'stud' &&
+          o.name !== 'chips' &&
           o.name !== 'windmill' &&
           !foliage &&
           (!this.economical || o.name !== 'stones')
@@ -459,11 +494,20 @@ export class Landscape extends Materials {
     }
   }
   private clipGrass(i: number) {
+    const local = this.station - i * CHUNK
+    const wood = this.active.chunks.get(i)?.userData.timber as T.Mesh | undefined
+    if (wood) {
+      const starts = wood.userData.starts as number[]
+      const n = starts.length - 1,
+        radius = this.economical ? 60 : 115
+      const lo = starts[Math.min(n, Math.max(0, Math.floor(((local - radius) * n) / CHUNK)))]
+      const hi = starts[Math.max(0, Math.min(n, Math.ceil(((local + radius) * n) / CHUNK)))]
+      wood.geometry.setDrawRange(lo, Math.max(0, hi - lo))
+    }
     const row = this.active.grass.get(i)
     if (!row) return
     const { strips, starts } = row
     const step = CHUNK / (starts.length - 1)
-    const local = this.station - i * CHUNK
     const radius = this.economical ? 32 : this.c.quality === 0 ? 58 : 105
     const first = Math.max(0, Math.floor((local - radius) / step))
     const last = Math.min(starts.length - 1, Math.ceil((local + radius) / step))

@@ -15,14 +15,17 @@ import {
 } from './config'
 import { Road, CHUNK, point } from './road'
 import { basinAt, roadPeriod } from './road-water'
+import { forestFloor } from './forest-floor'
+import { regionalPlant } from './verge'
 export interface Data {
   pos: Float32Array
   uv: Float32Array
   col: Float32Array
   idx: Uint32Array
   normal?: Float32Array
+  verge?: Float32Array
 }
-class MeshData {
+export class MeshData {
   pos: number[] = []
   uv: number[] = []
   col: number[] = []
@@ -73,6 +76,7 @@ export function prepareTerrain(c: Settings, index: number) {
     width = c.width * 0.5
   const islets = random(c.seed + index * 5099 + 2)
   const saplings = random(c.seed + index * 7351 + 3)
+  const brush = random(c.seed + index * 9281 + 11)
   const land = new MeshData(),
     pavement = new MeshData(),
     gravel = new MeshData()
@@ -84,7 +88,9 @@ export function prepareTerrain(c: Settings, index: number) {
   const grassStarts: number[] = []
   const props: Record<string, number[][]> = {
     trees: [],
+    shrubs: [],
     stones: [],
+    chips: [],
     guardrail: [],
     chevron: [],
     lamp: [],
@@ -112,6 +118,16 @@ export function prepareTerrain(c: Settings, index: number) {
       v[k] + (w[k] - v[k]) * (reverse ? 1 - u : u) + (z[k] - v[k]) * (reverse ? 1 - t : t)
     return { x: coord('x'), y: coord('y'), z: coord('z') }
   }
+  const timber = new MeshData()
+  const verge = new Float32Array((ps.length - 2) * cols.length * 2)
+  const sample = (s: number, d: number) => {
+    const i = Math.floor(s / step)
+    const p = surface(i + 1, s / step - i, d)
+    p.z += base
+    return p
+  }
+  const floor = forestFloor(c, base, sample, timber)
+  const debris = random(c.seed + index * 8791 + 22)
   // Fit an integral number of eight-metre repeats to each arc so the
   // aggregate, edge stripes and dashed centre line agree at shared vertices.
   let arc = 0
@@ -161,6 +177,10 @@ export function prepareTerrain(c: Settings, index: number) {
         nz = xx * yy - xy * yx,
         mag = Math.hypot(nx, ny, nz)
       land.norm.push(nx / mag, ny / mag, nz / mag)
+      const k = 2 * ((i - 1) * cols.length + j)
+      verge[k] = Math.abs(d) - width
+      verge[k + 1] =
+        wood + 0.73 * coverage(view, 2) + 0.54 * coverage(view, 5) + 0.24 * coverage(view, 0)
       const island = d >= 335 && d <= 820 ? 1 - 0.815 * islands : 1
       const crop = plain
         ? plain *
@@ -203,6 +223,7 @@ export function prepareTerrain(c: Settings, index: number) {
       gravel.quad((i - 1) * 4 + 2, 4)
     }
     grassStarts.push(roots.length)
+    floor.row()
     if (s === base + CHUNK) continue
     if (islands > 0.5) {
       const count = Math.round(c.density * step * (c.quality === 0 ? 1.3 : 3.6))
@@ -256,6 +277,7 @@ export function prepareTerrain(c: Settings, index: number) {
         if (span && s % 16 === 8) prop('bridge', side * width * 0.5, 0, 0, width / 5.5, p.k)
       }
     if (bridge(s) || tunnel(s + step)) continue
+    floor.windfall(s - base, b, grove)
     // Plant wind farms in exposed stretches. Keep the approaches clear.
     if ((plain > 0.46 || prairie > 0.62) && s % 96 === 0 && Math.abs(s) > 60 && grove > -0.58) {
       const d = (noise(s * 0.021, 8) > 0 ? 1 : -1) * (83 + 52 * (1 + noise(8, s * 0.009)))
@@ -308,10 +330,12 @@ export function prepareTerrain(c: Settings, index: number) {
         if (pocket < (b === WOODS ? -0.46 : 0.03) || saplings() > c.density) continue
         const adult = saplings() < (b === WOODS ? 0.41 : 0.16)
         const d = side * (width + (adult ? 4.7 : 2.6) + 3.6 * saplings())
-        const root = surface(i, saplings(), d)
+        const t = saplings()
+        const root = surface(i, t, d)
         if (root.y < waterLevel(c) + 0.7) continue
         const h = adult ? 10 + 14 * saplings() : 1.7 + 4.6 * saplings()
         const species = b === WOODS && !adult && saplings() < 0.63 ? 2 : b
+        floor.roots(s - base + t * step, d, h, species)
         props.trees.push([
           root.x,
           root.y - 0.14 - h * 0.018,
@@ -324,6 +348,42 @@ export function prepareTerrain(c: Settings, index: number) {
         ])
       }
     }
+    // Clonal pockets of low growth follow damp hollows along the verge.
+    // Keep their random stream and their footprints separate from solid
+    // obstacles. A rider can still cross the shoulder through a thicket.
+    if (
+      s % 4 === 0 &&
+      (b === WOODS || b === 2 || b === 5 || b === 0 || b === 6 || b === 4 || b === MOOR || b === 7)
+    ) {
+      const lush = b === WOODS || b === 2
+      const dry = b === MOOR || b === 7
+      for (const side of [-1, 1]) {
+        if ((b === 4 && side > 0) || Math.abs(s) < 45) continue
+        const shelter = noise(s * 0.024, side * 11.3) + 0.42 * noise(s * 0.084, side * 3.8)
+        if (shelter < (lush ? -0.29 : 0.13) || brush() > 0.85 * c.density) continue
+        const edge = 3.2 + brush() ** 2 * (dry ? 18 : 9)
+        const height = (0.68 + 0.85 * brush()) * (dry ? 0.72 : 1)
+        const hue = brush()
+        const count = lush ? 3 : 2
+        for (let k = 0; k < count; k++) {
+          const d = side * (width + edge + 2.9 * brush() - 1.38)
+          const root = surface(i, brush(), d)
+          if (root.y < waterLevel(c) + 0.25) continue
+          const h = height * (k === 0 ? 1 : 0.46 + 0.45 * brush())
+          props.shrubs.push([
+            root.x,
+            root.y - h * 0.23,
+            root.z + base,
+            brush() * 6.28,
+            h,
+            b,
+            hue,
+            brush(),
+            1,
+          ])
+        }
+      }
+    }
     // Mature woodland crowns are much larger and overlap at meadow
     // spacing. Leave space between trunks and spend that budget on saplings.
     const cnt = Math.ceil(step * c.density * (b === FJORD ? 6 : 9 - 3.5 * wood))
@@ -331,7 +391,8 @@ export function prepareTerrain(c: Settings, index: number) {
       const d =
         (width + 1.9 + rnd() ** (1.28 + wood * 0.29) * (b === FJORD ? 94 : 320)) * (rnd() < 0.5 ? -1 : 1)
       if (b === FJORD && (d > 0 || d < -95)) continue
-      const v = surface(i, rnd(), d),
+      const tInRow = rnd()
+      const v = surface(i, tInRow, d),
         mask = noise(v.x * 0.017, v.z * 0.017) * 0.38 + noise(v.x * 0.065, v.z * 0.065) * 0.17
       if (
         (b === 7 && Math.abs(d) > 43) ||
@@ -346,7 +407,7 @@ export function prepareTerrain(c: Settings, index: number) {
         rnd() < (b === 7 ? 0.41 : b === 1 ? 0.35 : b === MOOR ? 0.28 : b === PLAINS ? 0.018 : 0.14) &&
         (b !== FJORD || Math.abs(d) < width + 2.6)
       ) {
-        props.stones.push([
+        const stone = [
           v.x,
           v.y - 0.28,
           v.z + base,
@@ -357,7 +418,29 @@ export function prepareTerrain(c: Settings, index: number) {
           0.68 + rnd(),
           b,
           0,
-        ])
+        ]
+        props.stones.push(stone)
+        // Fallen chips cluster around the parent outcrop. Stay below
+        // the collision threshold and out of the riding lane.
+        const local = s - base + step * tInRow
+        if (c.quality && stone[4] > 0.72 && Math.abs(d) < width + 14 && local > 2 && local < CHUNK - 2) {
+          const n = b === 7 || b === 1 || b === 4 ? 9 : 5
+          for (let k = 0; k < n; k++) {
+            const offset = Math.sign(d) * Math.max(width + 1.23, Math.abs(d) + debris() * 2.6 - 1.7)
+            const q = sample(local + (debris() - 0.5) * 3.8, offset)
+            const size = 0.061 + debris() ** 2 * 0.32
+            props.chips.push([
+              q.x,
+              q.y - size * 0.19,
+              q.z,
+              stone[3] + debris() - 0.5,
+              size,
+              0.59 + debris(),
+              b,
+              0,
+            ])
+          }
+        }
       } else if (
         density > 0 &&
         mask * (1 - plain) + density * (0.57 + grove * 0.56) + wood * 0.21 > rnd() &&
@@ -370,6 +453,7 @@ export function prepareTerrain(c: Settings, index: number) {
           (Math.abs(d) < 18 ? 0.74 : 1) *
           (1 + 0.17 * grove + wood * 0.68) *
           (b === 6 ? 0.54 : 1)
+        floor.roots(s - base + step * tInRow, d, h, species)
         props.trees.push([v.x, v.y - 0.24 - h * 0.022, v.z + base, rnd() * 6, h, species, rnd(), rnd()])
       }
     }
@@ -402,12 +486,16 @@ export function prepareTerrain(c: Settings, index: number) {
       roots.push(x, y, z, d, h, shade, +flower, theta, b)
     }
   }
+  const timberStarts = floor.finish(props.trees)
   return {
     tile: {
       index,
-      land: land.build(),
+      land: { ...land.build(), verge },
       pavement: pavement.build(),
       gravel: gravel.build(),
+      timber: timber.build(),
+      timberStarts,
+      falls: floor.falls,
       props,
       ms: performance.now() - start,
     },
@@ -464,6 +552,7 @@ function grassMesh({ index, c, roots, starts }: GrassPlan) {
   const { noise } = surfaceGrid(c)
   const width = c.width * 0.5
   const tufts = random(c.seed + index * 5503 + 1)
+  const pockets = random(c.seed + index * 3299 + 31)
   for (let row = 0; row < starts.length; row++) {
     grassStarts.push(grass.idx.length)
     vertices.push(grass.pos.length / 3)
@@ -479,8 +568,26 @@ function grassMesh({ index, c, roots, starts }: GrassPlan) {
         theta = roots[i + 7],
         b = roots[i + 8]
       const size = grass.pos.length / 3
+      if (
+        c.quality > 0 &&
+        Math.abs(d) - width > 1.18 &&
+        Math.abs(d) - width < 14 &&
+        regionalPlant(
+          grass,
+          x,
+          y,
+          z,
+          h,
+          theta,
+          shade,
+          b,
+          noise(x * 0.29, (z - index * CHUNK) * 0.23),
+          pockets(),
+        )
+      )
+        continue
       const gold = b === PLAINS || b === 7
-      const spread = b === PLAINS ? 1.48 : b === WOODS ? 1.24 : 1
+      const spread = b === PLAINS ? 1.48 : b === WOODS || b === 2 ? 1.68 : 1
       for (let k = 0; k < 2; k++) {
         const dx = Math.sin(theta + k * 1.57) * h * spread,
           dz = Math.cos(theta + k * 1.57) * h * spread
@@ -560,7 +667,7 @@ export function growGrass(plan: GrassPlan) {
 }
 
 // One transferable allocation. Roots and blade tips retain full precision.
-// UVs are integer atlas flags (-2..1). Linear leaf and flower colors reach
+// UVs are integer atlas flags (-6..1). Linear leaf and flower colors reach
 // 3.71 in the desert, so store 0..4 with the matching scale in wind().
 export function packGrass(plan: GrassPlan) {
   const { grass, grassStarts, vertices } = grassMesh(plan)

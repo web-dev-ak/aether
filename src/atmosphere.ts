@@ -77,6 +77,7 @@ export class Atmosphere {
     const tex = world.assets.textures
     const weather = { value: weatherNoise() }
     const air = {
+      leafPass: world.leafPass,
       skyNoise: weather,
       lightDir: { value: this.sun },
       airColor: { value: this.fog.color },
@@ -87,7 +88,14 @@ export class Atmosphere {
       airCloud: { value: 0 },
       airHaze: { value: 0 },
     }
-    for (const mat of [world.road, world.side, world.land, world.rock, world.turbine.material])
+    for (const mat of [
+      world.road,
+      world.side,
+      world.land,
+      world.rock,
+      world.bark,
+      world.turbine.material,
+    ])
       installAir(mat, air)
     for (const mat of [
       world.pine,

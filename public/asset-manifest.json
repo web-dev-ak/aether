@@ -189,6 +189,24 @@
     "sha256": "699ad7d7b5fc70501ebc9b4d08b3e4475cf3f3b8a1ddc712e884b4a253ebc408"
   },
   {
+    "file": "assets/bark.webp",
+    "author": "Rob Tuytel, Rico Cilliers",
+    "source": "https://polyhaven.com/a/island_tree_01",
+    "license": "CC0-1.0",
+    "attribution": false,
+    "bytes": 19762,
+    "sha256": "48aed9f0320a0b9ef74e6af8fe6d5f0f5eebf5baf9e592b0bd1137280227da9f"
+  },
+  {
+    "file": "assets/bark-nor.webp",
+    "author": "Rob Tuytel, Rico Cilliers",
+    "source": "https://polyhaven.com/a/island_tree_01",
+    "license": "CC0-1.0",
+    "attribution": false,
+    "bytes": 27860,
+    "sha256": "b4a625ef8ca93ae46774c9903baf88aab2a790ac0a0d99583d2e0c1401265c04"
+  },
+  {
     "file": "assets/armour.glb",
     "author": "AETHER",
     "source": "models/armour.pipe",
