@@ -1,5 +1,70 @@
 # Performance and validation
 
+## M5.4 · Sustained frame pacing · 16 December 2026
+
+[Benchmark method](docs/benchmarks/m5-bridge/README.md#sustained-riding) · [First pair](docs/benchmarks/m5-bridge/sustained.json) · [Reversed route order](docs/benchmarks/m5-bridge/repeat.json)
+
+Headless Edge on AMD Radeon Graphics, fixed 1920 × 1080 at a 60 FPS cap. Each 60 s replay includes the bridge, tunnel and following bend. Timing excludes the first five seconds. These are intervals between submitted game frames, measured at animation callback start. All runs crossed six origin changes without a missing draw or collision. Every shared one-second physics checkpoint matched.
+
+| Route and run | FPS | p99 ms | Max ms | Over 33.4 ms | Main GPU p95 ms | Water capture GPU p95 ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Pacific Coast baseline | 59.0 | 27.8 | 55.1 | 25 | 16.79 | 2.53 |
+| Pacific Coast updated | 60.0 | 21.0 | 21.2 | 0 | 12.25 | 1.72 |
+| Pacific Coast repeat | 59.8 | 21.0 | 90.3 | 3 | 14.71 | 1.61 |
+| Himalayan Ridge baseline | 57.4 | 34.7 | 49.0 | 36 | 17.06 | 2.68 |
+| Himalayan Ridge updated | 60.0 | 21.0 | 21.2 | 0 | 13.88 | 2.07 |
+| Himalayan Ridge repeat | 59.9 | 21.0 | 27.9 | 0 | 15.07 | 1.77 |
+
+Median geometry per frame with a water capture fell from 1.65 M to 1.50 M triangles on the coast and from 2.13 M to 1.80 M on the ridge. The renderer draws mountain patches near to far and skips inland height lookups on fully coastal terrain. Only the reflected mountain grid loses detail. CPU submission time varied between runs, so these timings cannot isolate how much each change contributed.
+
+The earlier coastal cluster around 2,150–2,200 m did not recur. The repeat recorded pauses at 1,650, 1,823 and 1,839 m. The 90.3 ms pause at 1,823 m followed a 7.5 ms CPU frame with 10.1 ms main GPU time, no terrain build and no buffer upload. No browser long task was recorded there. The cause is unresolved. Check browser scheduling and GPU traces around the tunnel approach during subsequent performance reviews.
+
+## M5.4 · Arch crossings · 16 December 2026
+
+[Timing report](docs/benchmarks/m5-bridge/timing.json) · [Matched views and ride checks](docs/benchmarks/m5-bridge/README.md)
+
+Run `node tools/benchmark.mjs coast-fixed-bridge spiti-fixed-bridge`. Headless Edge on AMD Radeon Graphics, fixed 1920 × 1080, cruise setting 132 km/h. Each 24 s ride starts at 930 m and includes the approach, crossing and exit. Interval statistics exclude 5 s of warmup. Each run logged 447 samples on the deck.
+
+| Region | FPS | p95 ms | p99 ms | Max ms | Frames over 33 ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Pacific Coast | 59.9 | 20.9 | 21.0 | 48.6 | 1 / 1,138 |
+| Himalayan Ridge | 59.7 | 20.9 | 27.8 | 28.2 | 0 / 1,134 |
+
+Both rides cleared the deck without collisions or missing samples. The coast report recorded 16.9 ms of clamped time and one 48.6 ms interval. An [earlier run before the shoulder correction](docs/benchmarks/m5-bridge/timing-before-clearance.json) recorded five intervals over 33 ms on Himalayan Ridge and none on Pacific Coast. Profile both routes over longer rides to isolate the spikes.
+
+## M5.2 · Cliff geometry · 15 December 2026
+
+The [two-region review](docs/benchmarks/m5-crags/README.md) reports the geometry and draw call changes across 16 views. In [two 24-second rides](docs/benchmarks/m5-crags/timing.json) in headless Edge on AMD Radeon graphics, both regions held fixed 1920 × 1080 resolution. After five seconds of warmup, Pacific Coast averaged 59.9 FPS with a 20.9 ms p95 interval, one interval over 33 ms and a 34.7 ms maximum. Himalayan Ridge averaged 56.8 FPS with a 27.7 ms p95, 11 intervals over 33 ms and a 34.9 ms maximum. The earlier long pauses did not recur in this sample. Their cause remains open.
+
+## M4.1 and M5.2 · Himalayan Ridge · 15 December 2026
+
+The [Spiti study](docs/benchmarks/m5-spiti/README.md) uses a tighter range of heights for culling when the entire mountain range uses the Spiti survey. In eight matched views this saved 0–24,576 submitted triangles per view compared with the first Spiti renderer. The vertex shader also bypasses three unrelated height samples per vertex. During blends the full bounds remain in use.
+
+Each run used headless Edge on AMD Radeon graphics with a 1920 × 1080 target, a 132 km/h cruise setting and five seconds of warmup in 24 seconds. Values below exclude warmup.
+
+| Run | Average FPS | p95 frame interval | Longest frame | Frames over 33 ms | Lowest resolution |
+| --- | ---: | ---: | ---: | ---: | --- |
+| [Initial fixed](docs/benchmarks/m5-spiti/timing.json) | 58.4 | 20.9 ms | 41.7 ms | 8 | 1920 × 1080 |
+| [Initial adaptive](docs/benchmarks/m5-spiti/timing.json) | 59.1 | 20.9 ms | 34.8 ms | 6 | 1920 × 1080 |
+| [Revised fixed](docs/benchmarks/m5-spiti/optimized.json) | 59.6 | 20.9 ms | 131.9 ms | 1 | 1920 × 1080 |
+| [Revised adaptive](docs/benchmarks/m5-spiti/optimized.json) | 58.1 | 20.9 ms | 34.9 ms | 9 | 1536 × 864 |
+| [Repeat fixed](docs/benchmarks/m5-spiti/repeat.json) | 56.3 | 27.7 ms | 69.5 ms | 14 | 1920 × 1080 |
+| [Repeat adaptive](docs/benchmarks/m5-spiti/repeat.json) | 58.0 | 20.9 ms | 138.9 ms | 12 | 1440 × 810 |
+
+Frame pacing remains open. The 131.9 ms interval had no terrain build or buffer upload on the preceding frame. Repeating both modes without concurrent project checks still produced a long pause. The measurements establish a reduction in submitted geometry but do not establish a consistent speedup. Profile browser scheduling and GPU time alongside water reflections before raising detail further.
+
+## M4.1 and M5.2 · Pacific Coast · 15 December 2026
+
+The [Big Sur study](docs/benchmarks/m5-coast/README.md) includes eight camera pairs and a moving check. Skipping the submerged eastern half of the distant grid saved between 81,920 and 311,296 submitted triangles per view compared with the first version of the coastal renderer. Journey keeps both sides during blends.
+
+In [two 24-second runs](docs/benchmarks/m5-coast/timing.json) on AMD Radeon graphics in headless Edge, both modes held 1920 × 1080. After five seconds of warmup, fixed resolution averaged 60.0 FPS and adaptive averaged 59.9 FPS. Both had a 20.9 ms p95 interval. The fixed run peaked at 21.1 ms. The adaptive run had a single 55.3 ms interval at 21.52 s, with no recorded terrain build or buffer upload on the preceding frame. A [repeat with the same adaptive settings](docs/benchmarks/m5-coast/adaptive-repeat.json) averaged 60.0 FPS with a 21.1 ms maximum. The isolated spike remains unexplained.
+
+## M4.1 and M5.2 · Colorado River terrain · 15 December 2026
+
+The [Red Canyon study](docs/benchmarks/m5-canyon/README.md) includes eight matched views and a moving check. The first guardrail streamed into view at the 256 m origin change. A trace identified a new instanced guardrail shader at 256.4 m. The loader now draws the guardrail materials once and also prepares the sandstone shader for Endless Journey.
+
+On AMD Radeon integrated graphics in headless Edge, the [fixed 1080p run before warmup](docs/benchmarks/m5-canyon/before-warmup.json) had a 69.5 ms maximum frame interval. The [repeat runs](docs/benchmarks/m5-canyon/timing.json) averaged 60 FPS in both fixed and adaptive modes. Both stayed at 1920 × 1080 with p95 20.9 ms, p99 21.0 ms and maximum 21.1 ms. These are 24-second runs with five seconds excluded. They cover the first origin change. Long rides and other devices remain open.
+
 ## M5.2 and M5.3 · Roadside vegetation · 15 December 2026
 
 [Eight camera pairs](docs/benchmarks/m5-verge/README.md) added 1–5 draw calls per view. The [Journey and forest benchmarks](docs/benchmarks/m5-verge/timing.json) held 60 FPS at 1080p with a 20.9 ms p95 and no intervals over 33 ms, matching the previous foliage runs on those measures. Main GPU p95 was 13.00 ms and 12.94 ms respectively. Frame pacing still exceeds the 18 ms p95 goal. [Compare the roadside views](docs/benchmarks/m5-verge/compare.html).

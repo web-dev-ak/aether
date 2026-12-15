@@ -19,6 +19,7 @@ export class Assets {
       'rider',
       'chainlink',
       'bridge',
+      'viaduct',
       'guardrail',
       'lamp',
       'chalet',
@@ -42,6 +43,9 @@ export class Assets {
       'bark',
       'bark-nor',
       'massif',
+      'colorado',
+      'big-sur',
+      'spiti',
       'gneiss',
       'gneiss-nor',
       'dusk',
@@ -114,9 +118,10 @@ export class Assets {
         if (sky) {
           m.mapping = T.EquirectangularReflectionMapping
           m.wrapS = T.RepeatWrapping
-        } else if (name === 'massif') {
+        } else if (['massif', 'colorado', 'big-sur', 'spiti'].includes(name)) {
           m.colorSpace = T.NoColorSpace
           m.wrapS = m.wrapT = T.MirroredRepeatWrapping
+          if (name === 'big-sur') m.wrapS = T.ClampToEdgeWrapping
           m.generateMipmaps = false
           m.flipY = false
           m.minFilter = T.LinearFilter

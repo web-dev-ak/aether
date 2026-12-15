@@ -1,4 +1,8 @@
 import { createNoise2D } from 'simplex-noise'
+import { canyonFloor } from './canyon'
+import { isViaduct, viaductBank } from './viaduct'
+import { coastHeight, coastProfile } from './coast'
+import { spitiHeight, spitiSection } from './spiti'
 import {
   FJORD,
   JOURNEY,
@@ -67,6 +71,9 @@ export function surfaceGrid(c: Settings) {
     width = c.width * 0.5
   // Reuse the profile for placement, normals and tire samples across a row.
   const profiles = new WeakMap<Sample, ReturnType<typeof scenery>>()
+  const relief = canyonFloor(c.seed, noise)
+  const coastRows = new WeakMap<Sample, ReturnType<typeof coastProfile>>()
+  const spitiRows = new WeakMap<Sample, ReturnType<typeof spitiSection>>()
   function ground(p: Sample, d: number) {
     let view = profiles.get(p)
     if (!view) {
@@ -81,15 +88,18 @@ export function surfaceGrid(c: Settings) {
       h = noise(x * 0.006 + n * 0.5, z * 0.006),
       civil = c.biome
     const gallery = tunnelDistance(p.s)
-    const shore = sign > 0 ? coverage(view, 4) : 0
+    const coast = coverage(view, 4)
+    const shore = sign > 0 ? coast : 0
     const canyon = coverage(view, 7),
       plain = coverage(view, PLAINS),
       moor = coverage(view, MOOR)
     const valleyFloor = coverage(view, 3),
       ridge = coverage(view, 1),
       forest = coverage(view, WOODS)
-    const span = Math.abs(deckOffset(p.s))
-    const valley = 1 - smooth((span - 57) / 23)
+    const offset = deckOffset(p.s)
+    const span = Math.abs(offset)
+    const arch = span < 112 && isViaduct(p.s, c)
+    const valley = arch ? 0 : 1 - smooth((span - 57) / 23)
     const rock = Math.max(0, Math.abs(d) - 10)
     // Use broad folds on the valley floor and shorter wavelengths near
     // the road. A narrow noise octave must never grow with distance from
@@ -148,19 +158,8 @@ export function surfaceGrid(c: Settings) {
       }
     }
     if (canyon) {
-      // Isolated, flat-topped outcrops with a steep cap above eroded slopes.
-      const mass = noise(x * 0.0031, z * 0.0034) + noise(x * 0.019, z * 0.014) * 0.079
-      const mesa =
-        (smooth((mass - 0.18) / 0.45) * 14 + smooth((mass - 0.48) / 0.103) * 43) * smooth((t - 52) / 112)
-      const edge = t - 56 - 24 * h - 4 * ripple
-      const walls =
-        (0.27 * smooth((edge + 15) / 22) +
-          0.63 * smooth((edge - 5) / 9) +
-          0.1 * smooth((edge - 22) / 5)) *
-        smooth((mass + 0.56) / 0.61)
-      const strata = walls * (17 + 32 * smooth((mass + 0.28) / 0.61) + 2 * ripple)
-      const sandstone = (mesa * 0.64 + strata) * (1 - smooth((t - 144) / 190))
-      delta = mix(delta, 0.085 * delta + sandstone + n * rock * 0.021, canyon)
+      const walls = relief(x, z, t, sign > 0)
+      delta = mix(delta, 0.085 * delta + walls + n * rock * 0.021, canyon)
     }
     // Vary the valley cross-section outside the rideable shoulder.
     const apron = smooth((t - 2) / 23)
@@ -173,16 +172,7 @@ export function surfaceGrid(c: Settings) {
         moor,
       )
     }
-    if (ridge)
-      delta = mix(
-        delta,
-        ripple +
-          apron * ((sign < 0 ? 1 : -0.51) * (17 + 15 * h) + 0.19 * rock + Math.abs(n) * rock * 0.23),
-        ridge,
-      )
     if (forest) delta += apron * (4 + 6 * h + rock * 0.055) * forest
-    if (shore) delta = mix(delta, -smooth((t - 2) / 86) * (68 + 20 * h), shore)
-    if (sign < 0) delta += coverage(view, 4) * smooth((t - 3) / 14) * (14 + 11 * h)
     delta *= c.peaks * (1 - 0.61 * valleyFloor)
     // The turnout opens onto a gently graded meadow. Ease it back into
     // the original hills before reaching the first wooded section.
@@ -203,17 +193,68 @@ export function surfaceGrid(c: Settings) {
     // Hand off to the surveyed mountain grid below the waterline. Far
     // columns are hundreds of metres apart and cannot carry sharp relief.
     delta = mix(delta, -52, smooth((rock - 290) / 630))
-    const y =
+    let y =
       p.y * (1 - flank) +
       p.bank * sat * detail -
       0.092 +
       smooth((t - 0.6) / 8) * (delta + 0.34) +
       noise(x * 0.28, z * 0.35) * 0.025 * detail * smooth((t - 0.45) / 2) -
       valley * 45 * (1 - smooth((t - 32) / 66))
+    if (ridge && t > 5) {
+      let section = spitiRows.get(p)
+      if (!section) {
+        section = spitiSection(c.seed, p.s)
+        spitiRows.set(p, section)
+      }
+      const slope = spitiHeight(
+        section,
+        t,
+        sign > 0,
+        p.y,
+        waterLevel(c),
+        c.peaks,
+        h,
+        ripple,
+        noise(x * 0.061 + z * 0.028, z * 0.045),
+        noise(p.s * 0.0022, 28),
+        noise(p.s * 0.005, 19),
+      )
+      const gulch = valley * 45 * (1 - smooth((t - 32) / 66))
+      // Carry the side stream under the bridge and into the main channel.
+      const join = sign > 0 ? 1 - smooth((t - 214) / 55) : 1 - smooth((t - 24) / 65)
+      const strip = join * (1 - smooth((span - 12 - 16 * h) / 38))
+      const channel = mix(slope - gulch, Math.min(slope - gulch, waterLevel(c) - 4 + ripple), strip)
+      y = mix(y, channel, ridge * smooth((t - 5) / 9))
+    }
+    if (coast && t > 4) {
+      let profile = coastRows.get(p)
+      if (!profile) {
+        profile = coastProfile(c.seed, p.s)
+        coastRows.set(p, profile)
+      }
+      const cut = coastHeight(
+        profile,
+        t,
+        sign > 0,
+        p.y,
+        waterLevel(c),
+        c.peaks,
+        h,
+        ripple,
+        noise(x * 0.061 + z * 0.028, z * 0.045),
+      )
+      // Broaden the drainage below the bridge inland. Fade into the
+      // abutments above the water while keeping the lane height unchanged.
+      const inlet = (1 - smooth((span - 30 - 9 * h) / 63)) * (1 - smooth((t - 35) / 132))
+      const cleft = valley * 45 * (1 - smooth((t - 32) / 66))
+      const bank = mix(cut - cleft, Math.min(cut - cleft, waterLevel(c) - 6 + 5 * h), inlet)
+      y = mix(y, bank, coast * smooth((t - 4) / 6))
+    }
+    if (arch && t < 139) y = viaductBank(y, p.y + p.bank * sat, t, offset, ripple, h, sign)
     if (islet) return { x, y: mix(island, y, inland), z }
     return { x, y: mix(y, Math.max(y, p.y + 12 + 2 * h), cover), z }
   }
-  const mesas = c.biome === 7 || c.biome === JOURNEY
+  const mesas = c.biome === 7 || c.biome === 4 || c.biome === 1 || c.biome === JOURNEY
   const offsets = [
     0,
     width - 0.16,
@@ -250,6 +291,7 @@ export function surfaceGrid(c: Settings) {
     206,
     ...(mesas ? [221, 237, 246] : [224, 242]),
     260,
+    ...(c.biome === 1 || c.biome === JOURNEY ? [270, 292, 320, 355] : []),
     280,
     305,
     335,
@@ -278,7 +320,7 @@ export function surfaceGrid(c: Settings) {
   return { ground, noise, cols, step }
 }
 
-export function waterLevel(c: Settings) {
+export function waterLevel(c: Pick<Settings, 'biome' | 'hills'>) {
   return c.biome === FJORD ? -3.2 - c.hills * 8.65 : -32
 }
 

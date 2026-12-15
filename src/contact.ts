@@ -14,17 +14,38 @@ export class Obstacles {
     return Math.floor(z / 12) * 4096 + Math.floor(x / 12)
   }
   constructor(tile: Pick<Tile, 'index' | 'props'> & Partial<Pick<Tile, 'falls'>>) {
-    for (const kind of ['trees', 'stones', 'chalet', 'lamp', 'chevron', 'windmill']) {
-      for (const [x, , localZ, , size] of tile.props[kind] ?? []) {
+    for (const kind of [
+      'trees',
+      'stones',
+      'riprap',
+      'ledges',
+      'crags',
+      'chalet',
+      'lamp',
+      'chevron',
+      'windmill',
+    ]) {
+      for (const [x, , localZ, yaw, size, , aspect] of tile.props[kind] ?? []) {
         if (kind === 'stones' && size < 0.62) continue
         const z = localZ - tile.index * CHUNK
+        if (kind === 'crags') {
+          // Approximate the rotated foot of a slab with a capsule aligned
+          // to its longer axis. Include the bike radius on the short axis.
+          const across = size * 0.81
+          const along = across * aspect
+          const half = Math.abs(across - along)
+          const dx = half * (across > along ? Math.cos(yaw) : Math.sin(yaw))
+          const dz = half * (across > along ? -Math.sin(yaw) : Math.cos(yaw))
+          this.add(x - dx, z - dz, Math.min(across, along) + 0.32, dx * 2, dz * 2)
+          continue
+        }
         const r =
           0.32 +
           (kind === 'trees'
             ? size * 0.015
             : kind === 'windmill'
               ? size * 2.3
-              : kind === 'stones'
+              : kind === 'stones' || kind === 'ledges' || kind === 'riprap'
                 ? 0.79 * size
                 : kind === 'chalet'
                   ? 3.1
@@ -63,7 +84,7 @@ export class Obstacles {
     for (const o of cell) {
       let x = q.x - o.x,
         z = q.z - o.z
-      // Closest point on the fallen trunk, including both rounded ends.
+      // Closest point on the trunk or rock, including rounded ends.
       if (o.dx || o.dz) {
         const t = Math.max(0, Math.min(1, (x * o.dx + z * o.dz) / (o.dx * o.dx + o.dz * o.dz)))
         x -= t * o.dx

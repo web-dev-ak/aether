@@ -81,6 +81,7 @@ export function installAir(material: Material, uniforms: Record<string, IUniform
     shader.vertexShader =
       vary +
       cloudField +
+      '\n' +
       shader.vertexShader.replace(
         '#include <project_vertex>',
         `

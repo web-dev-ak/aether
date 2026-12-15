@@ -44,8 +44,7 @@ const variants = process.argv.slice(2).filter((arg) => arg !== '--control' && ar
 if (caps && !variants.length)
   for (const limit of [60, 120, 30, 45, 75, 90, 105])
     variants.push('alpine-fixed-' + limit, 'alpine-adaptive-' + limit)
-if (!variants.length)
-  variants.push('alpine-fixed', 'fjord-adaptive', 'fjord-fixed', 'alpine-adaptive')
+if (!variants.length) variants.push('alpine-fixed', 'fjord-adaptive', 'fjord-fixed', 'alpine-adaptive')
 const results = {}
 let reference
 try {
@@ -63,7 +62,7 @@ try {
     const limit = caps ? Number(variant.split('-')[2]) : 60
     const valid = caps
       ? /^alpine-(fixed|adaptive)-(30|45|60|75|90|105|120)$/
-      : /^(alpine|fjord|journey|forest|atlas|atlasCockpit)-(fixed|adaptive)(-(light|lake|mirrors|cloth|canopy|film|shadows|foliage|prefetch|visibility|rain))?$/
+      : /^(alpine|fjord|journey|forest|canyon|coast|spiti|atlas|atlasCockpit)-(fixed|adaptive)(-(light|lake|mirrors|cloth|canopy|film|shadows|foliage|prefetch|visibility|rain|bridge))?$/
     if (!valid.test(variant) || results[variant]) throw Error(variant)
     const [route, quality, option] = variant.split('-')
     const omit = caps ? undefined : option
@@ -86,7 +85,7 @@ try {
             'aether-1',
             JSON.stringify({
               quality: 2,
-              biome: route === 'journey' ? 10 : route === 'forest' ? 13 : 0,
+              biome: { journey: 10, forest: 13, canyon: 7, coast: 4, spiti: 1 }[route] ?? 0,
               shadow: 2,
               dynamic,
               scale: 1,
@@ -106,20 +105,22 @@ try {
         null,
         { timeout: 15000 },
       )
-      const start = omit === 'rain' ? 1670 : 0
+      const start = omit === 'rain' ? 1670 : omit === 'bridge' ? 930 : 0
       let tape = replay
       if (start) {
-        if (recording || process.env.TAPE) throw Error('Rain scenario uses its own built-in tape')
-        tape = [replay[0], { ...replay[0], tick: 360, weather: 5 }]
+        if (recording || process.env.TAPE) throw Error('This scenario uses its own built-in tape')
+        if (omit === 'rain') tape = [replay[0], { ...replay[0], tick: 360, weather: 5 }]
         await page.evaluate((s) => {
           window.aether.ride.state.s = s
         }, start)
         await page.waitForFunction(
-          () => {
+          (station) => {
             const { world } = window.aether
-            return world.last === 6 && world.nearDetailReady() && !world.pending.size
+            return (
+              world.last === Math.floor(station / 256) && world.nearDetailReady() && !world.pending.size
+            )
           },
-          null,
+          start,
           { timeout: 30000 },
         )
       }
@@ -132,13 +133,18 @@ try {
       saveJSON(folder + variant + '-input.json', raw.controls)
       const result = summarize(raw, warmup)
       if (
-        start &&
+        omit === 'rain' &&
         seconds >= 24 &&
         (!raw.frames.some((f) => f.raining) ||
           !raw.frames.some((f) => f.s > 1864 && f.s < 2008 && !f.raining) ||
           !raw.frames.some((f) => f.s >= 2008 && f.raining))
       )
         errors.push('Incomplete rain/tunnel ride')
+      if (omit === 'bridge') {
+        const deck = raw.frames.filter((f) => f.s >= 1152 && f.s < 1312)
+        result.crossing = { start, end: raw.frames.at(-1).s, deckSamples: deck.length }
+        if (!deck.length || result.crossing.end < 1312) errors.push('Incomplete bridge ride')
+      }
       results[variant] = result
       if (raw.info.end.mode !== 'worklet' || raw.info.end.audioState !== 'running')
         errors.push('No live worklet')

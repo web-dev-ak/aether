@@ -1,9 +1,11 @@
 import * as T from 'three'
 import { expect, test, vi } from 'vitest'
 import { Lake } from '../src/lake'
+import { Range } from '../src/range'
+import { defaults } from '../src/config'
 
-function createScene() {
-  const lake = new Lake({})
+function createScene(peaks?: Range) {
+  const lake = new Lake({}, peaks)
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera()
   const gl = {
@@ -36,8 +38,29 @@ function createScene() {
     lake.onBeforeRender(renderer, scene, eye, lake.geometry, lake.material, group)
     lake.onAfterRender(renderer, scene, eye, lake.geometry, lake.material, group)
   }
-  return { gl, capture, draw, camera, lake }
+  return { gl, capture, draw, camera, lake, renderer }
 }
+
+test('water borrows the coarse mountain grid only during capture, including a failed draw', () => {
+  const peaks = new Range({}, defaults)
+  const { renderer, capture } = createScene(peaks)
+  const seen: T.BufferGeometry[] = []
+  renderer.render = () => {
+    seen.push(peaks.batch.geometry)
+    if (seen.length === 2) throw Error('Interrupted reflection')
+  }
+  expect(capture(0)).toBe(true)
+  expect(peaks.batch.geometry).toBe(peaks.fine)
+  expect(capture(10)).toBe(false)
+  expect(() => capture(50)).toThrow('Interrupted reflection')
+  expect(peaks.batch.geometry).toBe(peaks.fine)
+  expect(renderer.shadowMap.autoUpdate).toBe(true)
+  peaks.batch.geometry = peaks.coarse
+  expect(capture(100)).toBe(true)
+  expect(peaks.batch.geometry).toBe(peaks.coarse)
+  expect(seen).toHaveLength(3)
+  expect(seen.every((geometry) => geometry === peaks.coarse)).toBe(true)
+})
 
 test('bounds reduced water refresh and reacts to a visible result and camera cuts', () => {
   const { capture, gl, draw, camera } = createScene()

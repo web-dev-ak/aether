@@ -94,6 +94,9 @@ export class Atmosphere {
       world.land,
       world.rock,
       world.bark,
+      world.sediment,
+      world.granite,
+      world.concrete,
       world.turbine.material,
     ])
       installAir(mat, air)
@@ -108,6 +111,11 @@ export class Atmosphere {
     const u = (this.u = {
       ...air,
       massif: { value: tex.massif },
+      colorado: { value: tex.colorado },
+      bigSur: { value: tex['big-sur'] },
+      spiti: { value: tex.spiti },
+      ridge: world.ridge,
+      coast: world.coast,
       crag: { value: tex.gneiss },
       rockNormal: { value: tex['gneiss-nor'] },
       weather,
@@ -185,7 +193,7 @@ export class Atmosphere {
      `,
         )
     }
-    this.lake = new Lake(u)
+    this.lake = new Lake(u, this.peaks)
     for (const o of [this.key, this.fill, this.sky, this.peaks.batch, this.lake])
       o.layers.enable(rearViewLayer)
     this.key.castShadow = true
@@ -250,6 +258,10 @@ export class Atmosphere {
     u.storm.value = this.clouds
     const ice = (r: number) => ([0, 1, 8].includes(r) ? 1 : r === FJORD ? 0.35 : 0)
     const desert = coverage(view, 7)
+    w.coast.value = coverage(view, 4)
+    w.ridge.value = coverage(view, 1)
+    this.peaks.riderZ.value = w.origin - s
+    w.seaLight.value = daylight * (1 - 0.55 * this.clouds)
     u.ice.value = mix(ice(view.from), ice(view.to), view.t)
     this.sky.position.copy(cam.position)
     this.peaks.update(
@@ -267,7 +279,8 @@ export class Atmosphere {
       .lerp(this.condition === 11 ? dust : overcast, this.clouds)
     this.fog.color.lerp(canyonAir, desert)
     this.fog.color.multiplyScalar(0.03 + (fjord ? 0.53 : 0.77) * daylight)
-    this.fog.density = (low ? 0.00174 : fjord ? 0.00084 : 0.00093) + this.haze ** 2 * 0.031
+    const clearDensity = low ? 0.00174 : fjord ? 0.00084 : 0.00093
+    this.fog.density = clearDensity * (1 - 0.58 * w.ridge.value) + this.haze ** 2 * 0.031
     const flash = c.flash && !snap && this.condition === 6 && this.time >= this.nextFlash
     if (flash) {
       this.flash = 2

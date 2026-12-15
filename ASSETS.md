@@ -1,5 +1,15 @@
 # Asset library
 
+## Surveyed terrain
+
+[Red Canyon](docs/benchmarks/m5-canyon/README.md) uses USGS elevation data distributed by Mapzen. The [terrain credits](public/notices/terrain.txt) identify the survey areas. Run `npm run relief:canyon` for the Colorado River elevation texture and bank profiles, or `npm run relief` for the existing Mont Blanc relief. The game ships derived assets, and regeneration downloads only uncached input tiles. See the [location studies](docs/GEOGRAPHY.md) for other planned regions.
+
+[Pacific Coast](docs/benchmarks/m5-coast/README.md) uses the same [Mapzen source](https://registry.opendata.aws/terrain-tiles/) and offline [tile reader](tools/terrarium.mjs). Run `npm run relief:coast` to regenerate `public/assets/big-sur.webp` and `src/coast-sections.json` from 20 Big Sur tiles. The bundled files provide the distant ridge elevations and near terrain profiles. The island rocks, surf and fictional road are generated in the game. See the [terrain credits](public/notices/terrain.txt).
+
+[Himalayan Ridge](docs/benchmarks/m5-spiti/README.md) uses 25 [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) near Kaza in the Spiti Valley. Run `npm run relief:spiti` to generate `public/assets/spiti.webp`, `src/spiti-sections.json` and the asset manifest. Both terrain layers use the same diagonal transects. The riding line and water channels are fictional. See the [terrain credits](public/notices/terrain.txt).
+
+The [viaduct](public/assets/viaduct.glb) is an original 160 m Sculta model with 12,768 triangles. Run `npm run assets:viaduct` to regenerate the [Pipe source](models/viaduct.pipe), [model preview](previews/viaduct.png), GLB and asset manifest. [Design dimensions and geometry](tools/viaduct.mjs) use millimetres. The [terrain worker](src/viaduct.ts) fits the decoded model to a banked road at runtime. [Compare the crossings](docs/benchmarks/m5-bridge/compare.html).
+
 ## Landscape and vegetation pass
 
 [Roadside vegetation](docs/benchmarks/m5-verge/compare.html) uses original terrain-fitted geometry from `src/forest-floor.ts` and `src/verge.ts`. The two bark maps come from the existing CC0 [Island Tree 01](https://polyhaven.com/a/island_tree_01) colour and OpenGL normal sources. To rebuild, place the original `island_tree_01_diff_1k.jpg` and `island_tree_01_nor_gl_1k.jpg` under `.source/textures`, then run `node tools/bark-maps.mjs` and `node tools/manifest.mjs`. The packaged WebP files ship with the game.

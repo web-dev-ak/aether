@@ -18,6 +18,33 @@
     "sha256": "dd30276485ed0231f48fe86c4f13dcb47c67e41d25eb36c28e377a91fd732b1c"
   },
   {
+    "file": "assets/spiti.webp",
+    "author": "Mapzen / U.S. Geological Survey / NASA",
+    "source": "https://registry.opendata.aws/terrain-tiles/",
+    "license": "Adapted global terrain elevation and horizon data",
+    "attribution": "notices/terrain.txt",
+    "bytes": 377646,
+    "sha256": "2f1d2a9665845acc9b68d1734f871a3a8c6be895dd41a1ba87185ab0cf7ce23a"
+  },
+  {
+    "file": "assets/big-sur.webp",
+    "author": "Mapzen / U.S. Geological Survey",
+    "source": "https://registry.opendata.aws/terrain-tiles/",
+    "license": "USGS 3DEP, adapted coastal transects and horizon data",
+    "attribution": "notices/terrain.txt",
+    "bytes": 177014,
+    "sha256": "a70263eb396c7efb10fc0b384171c1f049b41f111fffaddc99e0007485b4be7b"
+  },
+  {
+    "file": "assets/colorado.webp",
+    "author": "Mapzen / U.S. Geological Survey",
+    "source": "https://registry.opendata.aws/terrain-tiles/",
+    "license": "USGS 3DEP, adapted elevation and horizon data",
+    "attribution": "notices/terrain.txt",
+    "bytes": 440362,
+    "sha256": "4ed6e4d8f21153d4b845ca9a6371c0e117f5676966f3e2b10502a94a788f481d"
+  },
+  {
     "file": "assets/massif.webp",
     "author": "Mapzen / European Union, Copernicus EU-DEM",
     "source": "https://registry.opendata.aws/terrain-tiles/",
@@ -340,6 +367,15 @@
     "attribution": false,
     "bytes": 581120,
     "sha256": "f344d62a83418cfd71b44fd72a15e778a72ac4865b76a67780dea015ba0351b2"
+  },
+  {
+    "file": "assets/viaduct.glb",
+    "author": "AETHER",
+    "source": "models/viaduct.pipe",
+    "license": "Original project work",
+    "attribution": false,
+    "bytes": 125804,
+    "sha256": "9a3ac8a8a85a60446c8b0e9a6b7d02917765cc13c6173b901bcbbde42ad4e809"
   },
   {
     "file": "assets/vortex.glb",

@@ -31,6 +31,27 @@ const items = [
     ),
   ),
   open(
+    'spiti.webp',
+    'Mapzen / U.S. Geological Survey / NASA',
+    'https://registry.opendata.aws/terrain-tiles/',
+    'Adapted global terrain elevation and horizon data',
+    'notices/terrain.txt',
+  ),
+  open(
+    'big-sur.webp',
+    'Mapzen / U.S. Geological Survey',
+    'https://registry.opendata.aws/terrain-tiles/',
+    'USGS 3DEP, adapted coastal transects and horizon data',
+    'notices/terrain.txt',
+  ),
+  open(
+    'colorado.webp',
+    'Mapzen / U.S. Geological Survey',
+    'https://registry.opendata.aws/terrain-tiles/',
+    'USGS 3DEP, adapted elevation and horizon data',
+    'notices/terrain.txt',
+  ),
+  open(
     'massif.webp',
     'Mapzen / European Union, Copernicus EU-DEM',
     'https://registry.opendata.aws/terrain-tiles/',

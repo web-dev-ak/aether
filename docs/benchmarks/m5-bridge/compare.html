@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AETHER · Arch crossings</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101314;color:#f6f6ee;font:15px/1.45 system-ui,sans-serif}
+main{width:min(94vw,1480px,143vh);margin:3vh auto}
+header,footer,.tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+a{color:#d2fc75;text-decoration:none}a:hover{text-decoration:underline}
+header{border-bottom:1px solid #383e3f;padding-bottom:13px}
+header b{letter-spacing:.23em}
+h1{font-size:clamp(21px,2vw,32px);font-weight:550;margin:0;letter-spacing:-.04em}
+.tools{margin:17px 0}
+select,button{font:inherit;background:#202527;color:inherit;border:1px solid #464d4c;border-radius:8px;padding:.54em .85em;cursor:pointer}
+button:hover,select:hover{border-color:#d2fc75}
+figure{margin:0;position:relative;aspect-ratio:16/9;background:#1c2021;overflow:hidden;border-radius:10px;--x:43%}
+figure.zoom img{width:250%;height:250%;left:var(--left);top:var(--top)}
+figure.zoom #after{clip-path:inset(0 0 0 calc((var(--x) - var(--left)) * .4))}
+figure img{position:absolute;width:100%;height:100%;inset:0;object-fit:contain}
+#after{clip-path:inset(0 0 0 var(--x))}
+figure span{position:absolute;top:4%;left:2%;background:#080b0dcc;font-size:12px;padding:.4em .75em;border-radius:5px;letter-spacing:.05em}
+figure span:last-of-type{left:auto;right:2%;color:#d2fc75}
+figure i{position:absolute;left:var(--x);width:2px;height:100%;background:#f8ffe9;box-shadow:0 0 6px #0006}
+figure i:after{content:'‹ ›';position:absolute;top:50%;transform:translate(-50%,-50%);background:#e1ffa9;border-radius:50%;width:35px;text-align:center;font:700 20px/35px system-ui;color:#15230d}
+input{position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0;cursor:ew-resize}
+figure:focus-within{outline:2px solid #d2fc75;outline-offset:4px}
+footer,p{color:#afb8b9}p{margin:14px 0 19px}footer{font-size:13px}
+@media(max-width:610px){main{width:94vw}.tools{align-items:stretch}select{width:100%}footer{display:grid}figure span{font-size:10px}}
+</style>
+</head>
+<body>
+<main>
+<header><b>AETHER</b><a href="../../../REALISM_PLAN.html#phase-tracker">Phase tracker ↗</a></header>
+<div class="tools"><h1>Arch crossings</h1><select id="scene" aria-label="View"></select><button id="zoom" aria-pressed="false">Inspect detail</button></div>
+<figure>
+<img id="before" alt="Original terrain"><img id="after" alt="Revised terrain">
+<span>Before</span><span>After</span><i></i>
+<input aria-label="Before and after divider" type="range" min="0" max="100" value="43">
+</figure>
+<p id="detail" aria-live="polite"></p>
+<footer><div>Drag the divider or use the arrow keys. Each pair uses the same seed, route station and camera settings.</div>
+<div><a id="old">Original frame ↗</a> &nbsp; <a id="updated">Updated frame ↗</a></div></footer>
+</main>
+<script>
+const views = {
+ coastprofile:['Big Sur · Full span','Follow the twin ribs from the rock at each springing up to the crown. The open centre replaces the row of piers in the water.',48,42],
+ coastdeck:['Big Sur · Riding the curve','The concrete parapets follow the lane around the bend. Check the shadows through the openings.',74,52],
+ coastreverse:['Big Sur · Looking back','Compare the crossing, the bank below the exit and the view through the arch from the far side.',56,51],
+ coastbank:['Big Sur · Far bank','Check the foundation, the small side span, drainage outlets and the return to steel rails.',52,39],
+ spitiapproach:['Spiti · Approach','Follow the channel under the crossing to its junction with the main river.',52,46],
+ spitientry:['Spiti · Entrance','Inspect the transition from steel rails to concrete, the flush expansion joint and the uninterrupted road markings.',28,45],
+ spitiarch:['Spiti · Below deck','Inspect the separate arch ribs, cross ties and vertical supports above them.',50,35],
+ spitiprofile:['Spiti · River crossing','Look across the stream at the entire crossing. The tower bases meet the banks on both sides.',48,37]
+}
+const $=s=>document.querySelector(s), select=$('select')
+for(const [id,[title]] of Object.entries(views))select.add(new Option(title,id))
+function show(){
+ const id=select.value
+ $('#before').src=$('#old').href='before/'+id+'.jpg'
+ $('#after').src=$('#updated').href='after/'+id+'.jpg'
+ $('#detail').textContent=views[id][1]
+ $('figure').style.setProperty('--left',(-1.5*views[id][2])+'%')
+ $('figure').style.setProperty('--top',(-1.5*views[id][3])+'%')
+}
+function openView(){
+ select.value=Object.hasOwn(views,location.hash.slice(1))?location.hash.slice(1):'coastprofile'
+ show()
+}
+select.onchange=()=>{location.hash=select.value;show()}
+window.onhashchange=openView
+$('#zoom').onclick=()=>{
+ const detail=$('figure').classList.toggle('zoom')
+ $('#zoom').setAttribute('aria-pressed',String(detail))
+ $('#zoom').textContent=detail?'Full view':'Inspect detail'
+}
+$('input').oninput=e=>$('figure').style.setProperty('--x',e.target.value+'%')
+openView()
+</script>
+</body>
+</html>

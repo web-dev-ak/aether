@@ -118,7 +118,17 @@ try {
       'm5-foliage',
       'm4-motion',
       'm5-verge',
+      'm5-canyon',
+      'm5-coast',
+      'm5-spiti',
+      'm5-crags',
+      'm5-bridge',
     ]) {
+      const canyon = folderName === 'm5-canyon'
+      const coast = folderName === 'm5-coast'
+      const spiti = folderName === 'm5-spiti'
+      const crags = folderName === 'm5-crags'
+      const bridges = folderName === 'm5-bridge'
       const verge = folderName === 'm5-verge'
       const motion = folderName === 'm4-motion'
       const shadowStudy = folderName === 'm4-shadows'
@@ -132,7 +142,13 @@ try {
         for (const side of ['before', 'after']) {
           const frame = page.locator('#' + side)
           const ext = shadowStudy && ['noon', 'cloud', 'sunset'].includes(shot) ? '.png' : '.jpg'
-          assert.equal(await frame.getAttribute('src'), side + '/' + shot + ext)
+          const path =
+            crags && side === 'before'
+              ? '../m5-' +
+                (['scree', 'start', 'ridge', 'pass'].includes(shot) ? 'spiti' : 'coast') +
+                '/after'
+              : side
+          assert.equal(await frame.getAttribute('src'), path + '/' + shot + ext)
           await frame.evaluate((el) => el.decode())
         }
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
@@ -140,19 +156,29 @@ try {
       await page
         .locator('#scene')
         .selectOption(
-          verge
-            ? 'log'
-            : motion
-              ? 'front'
-              : shadowStudy
-                ? 'rail'
-                : landscapes
-                  ? 'plains'
-                  : foliage
-                    ? 'wood'
-                    : 'alpine',
+          bridges
+            ? 'spitientry'
+            : crags
+              ? 'cut'
+              : spiti
+                ? 'river'
+                : coast
+                  ? 'bridge'
+                  : canyon
+                    ? 'valley'
+                    : verge
+                      ? 'log'
+                      : motion
+                        ? 'front'
+                        : shadowStudy
+                          ? 'rail'
+                          : landscapes
+                            ? 'plains'
+                            : foliage
+                              ? 'wood'
+                              : 'alpine',
         )
-      if (foliage || motion || verge) {
+      if (foliage || motion || verge || canyon || coast || spiti || crags || bridges) {
         await page.locator('#zoom').click()
         assert.equal(await page.locator('#zoom').getAttribute('aria-pressed'), 'true')
         assert.ok(

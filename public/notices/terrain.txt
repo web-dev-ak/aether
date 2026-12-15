@@ -6,3 +6,16 @@ https://registry.opendata.aws/terrain-tiles/
 https://github.com/tilezen/joerd/blob/master/docs/attribution.md
 
 AETHER mosaics, re-encodes and shades a 6 by 6 block of zoom 12 Terrarium elevation tiles in the Mont Blanc region. Distances, relief, vegetation, roads, drainage and lighting are modified for the ride. This is a fictional landscape.
+
+United States 3DEP (formerly NED) data courtesy of the U.S. Geological Survey.
+Distributed by Mapzen via the AWS Open Data Terrain Tiles program.
+https://registry.opendata.aws/terrain-tiles/
+https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+
+Red Canyon uses adapted terrain near the Colorado River in Grand Canyon National Park, Arizona. The game uses 16 Terrarium tiles at zoom 12, columns 771 through 774 and rows 1605 through 1608. The height texture and bank sections are derived from the same mosaic. AETHER compresses the relief, changes the spacing, adds rock layers and generates a fictional road. This is not a map for navigation.
+
+Pacific Coast uses elevation data from Big Sur, California. Terrain Tiles was accessed on 15 December 2026 from https://registry.opendata.aws/terrain-tiles/. The source mosaic covers 20 Terrarium tiles at zoom 12, columns 661 through 665 and rows 1604 through 1607. AETHER samples diagonal transects inland, remaps elevation, and generates the road, cliff faces, sea stacks, water and seabed. The resulting coastline is fictional.
+Global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration.
+Global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey.
+
+Himalayan Ridge uses elevation data near Kaza in Spiti Valley, Himachal Pradesh, India. Terrain Tiles was accessed on 15 December 2026 from https://registry.opendata.aws/terrain-tiles/. This work adapts 25 Terrarium tiles at zoom 12, columns 2934 through 2938 and rows 1658 through 1662. Global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey. AETHER measures cross sections and valley relief, changes scale and generates a fictional road, river channels and slopes.

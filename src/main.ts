@@ -965,17 +965,51 @@ async function init() {
       // loader is opaque. Release the glass again for the parked view.
       // A later camera switch still captures both sides at the new pose.
       if (c.quality > 0) mirrors.draw(now, true, bike, scene, renderer)
-      // Wind farms first enter the view several hundred metres into a
-      // Journey. Warm this instanced variant before the ride starts.
-      const farm = new T.InstancedMesh(world.turbine.geometry, world.turbine.material, 1)
-      farm.receiveShadow = true
-      farm.frustumCulled = false
-      farm.position.copy(cam.position)
-      farm.position.y -= 100
-      scene.add(farm)
+      // The first canyon guardrail can stream in at the 256 m rebase.
+      // Compile its instanced shader and later scenery under the loader.
+      const samples = new Map<T.Material, T.InstancedMesh>()
+      const warm = (geometry: T.BufferGeometry, material: T.Material) => {
+        if (samples.has(material)) return
+        const sample = new T.InstancedMesh(geometry, material, 1)
+        sample.receiveShadow = true
+        sample.frustumCulled = false
+        sample.position.copy(cam.position)
+        sample.position.y -= 100
+        samples.set(material, sample)
+        scene.add(sample)
+      }
+      warm(world.turbine.geometry, world.turbine.material)
+      assets.models.guardrail.traverse((o) => {
+        if (o instanceof T.Mesh) warm(o.geometry, o.material)
+      })
+      // Precompile the non-instanced viaduct shader before the first
+      // bridge enters the frustum, including on lower streaming distances.
+      const archSample = new T.Mesh(world.cliff, world.concrete)
+      if (c.biome === 1 || c.biome === 4 || c.biome === JOURNEY) {
+        archSample.position.copy(cam.position)
+        archSample.position.y -= 100
+        archSample.frustumCulled = false
+        archSample.receiveShadow = true
+        scene.add(archSample)
+      }
+      const wash = new T.Mesh(world.cliff, world.wash)
+      if (c.biome === JOURNEY) {
+        warm(world.shelf, world.sediment)
+        samples.get(world.sediment)!.setColorAt(0, new T.Color())
+        warm(world.cliff, world.granite)
+        samples.get(world.granite)!.setColorAt(0, new T.Color())
+        wash.frustumCulled = false
+        wash.position.copy(cam.position)
+        wash.position.y -= 100
+        scene.add(wash)
+      }
       draw(0, true)
-      scene.remove(farm)
-      farm.dispose()
+      wash.removeFromParent()
+      archSample.removeFromParent()
+      for (const sample of samples.values()) {
+        scene.remove(sample)
+        sample.dispose()
+      }
       if (c.quality > 0) mirrors.draw(now, false, bike, scene, renderer)
       for (const o of casters) o.frustumCulled = true
       atm.drops.visible = rain

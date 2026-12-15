@@ -55,11 +55,11 @@ export function measureEdges(area) {
 
 // Track a fixed point on the forest bend in the canopy depth map. The
 // frustum may translate by whole texels as it follows the player.
-export async function rideBend() {
+export async function rideBend(boundary = 768) {
   const { ride, world } = window.aether
   const start = performance.now()
   const point = world.scene.position.clone()
-  const target = ride.road.at(768)
+  const target = ride.road.at(boundary)
   let previous,
     origin = world.origin,
     rebases = 0,
@@ -68,7 +68,7 @@ export async function rideBend() {
     maxTexelShift = 0,
     peakTrees = 0,
     samples = 0
-  while (ride.state.s < 837 && performance.now() - start < 18000) {
+  while (ride.state.s < boundary + 69 && performance.now() - start < 24000) {
     await new Promise(requestAnimationFrame)
     if (origin !== world.origin) rebases++
     origin = world.origin
@@ -77,7 +77,7 @@ export async function rideBend() {
       if (stand.count >= stand.instanceMatrix.count) overflow++
       peakTrees = Math.max(peakTrees, stand.count)
     }
-    point.set(target.x, target.y, origin - 768).applyMatrix4(world.canopy.matrix.value)
+    point.set(target.x, target.y, origin - boundary).applyMatrix4(world.canopy.matrix.value)
     const texel = [point.x, point.y].map((v) => v * 0.5 * world.canopy.buffer.width)
     if (previous)
       for (let i = 0; i < 2; i++) {

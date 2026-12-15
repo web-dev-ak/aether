@@ -7,7 +7,64 @@ import { defaults, JOURNEY, region } from '../src/config.ts'
 import { foliageViews, measureEdges, rideBend } from './foliage-review.mjs'
 const foliage = process.argv.includes('--foliage')
 const verge = process.argv.includes('--verge')
-const dir = newRun(verge ? 'verge' : foliage ? 'foliage' : 'landscapes')
+const canyon = process.argv.includes('--canyon')
+const coast = process.argv.includes('--coast')
+const spiti = process.argv.includes('--spiti')
+const crossing = process.argv.includes('--bridge')
+const study = spiti || coast || canyon || verge
+const bridgeViews = [
+  ['approach', 1112, 16.9, -1, 14, 23, -6, 123],
+  ['entry', 1144, 16.5],
+  ['profile', 1232, 16.7, 107, 9, 0, -10, 0],
+  ['arch', 1232, 15.8, 43, -8, 0, -9, -12],
+  ['deck', 1212, 16.1],
+  ['exit', 1302, 14.7],
+  ['reverse', 1350, 15.5, 16, 12, 4, -6, -120],
+  ['bank', 1287, 16.4, 34, 7, 0, -6, 18],
+]
+const dir = newRun(
+  spiti
+    ? 'spiti'
+    : coast
+      ? 'coast'
+      : canyon
+        ? 'canyon'
+        : verge
+          ? 'verge'
+          : foliage
+            ? 'foliage'
+            : 'landscapes',
+)
+const spitiViews = [
+  ['start', 0, 15.5],
+  ['bend', 475, 16.2],
+  ['river', 740, 10.4, 3, 12, 105, -8, 45],
+  ['bridge', 1100, 16.6, -1, 14, 22, -7, 130],
+  ['scree', 1472, 9.1, 1, 3, -30, 10, 33],
+  ['pass', 1660, 14.3],
+  ['valley', 2132, 16.8, 0, 78, 96, -2, 185],
+  ['ridge', 2880, 10.6],
+]
+const coastViews = [
+  ['start', 0, 16.5],
+  ['curve', 475, 16.1],
+  ['point', 740, 15.5, -2, 6, 53, -5, 40],
+  ['bridge', 1112, 17.2, -3, 14, 19, -6, 125],
+  ['cut', 1472, 14.3, 2, 3, -20, 6, 26],
+  ['cove', 1660, 15.4],
+  ['ridge', 2132, 16.9, -2, 58, 62, -4, 142],
+  ['bend', 2880, 13.5],
+]
+const canyonViews = [
+  ['start', 0, 15.8],
+  ['bend', 475, 16.1],
+  ['east', 740, 8.3, 1, 5, 42, 16, 24],
+  ['wash', 1041, 14.6],
+  ['shelf', 1472, 16.3, -2, 3, -32, 11, 32],
+  ['turnout', 1660, 15.4],
+  ['valley', 2132, 16.9, 0, 55, 0, 16, 145],
+  ['rim', 2880, 10.5],
+]
 // Eye height and lateral offsets are relative to the road surface.
 const vergeViews = [
   ['roots', 586, 15.4, 4.4, 1.7, 8.4, 0.5, 1],
@@ -33,24 +90,26 @@ try {
   page.on('console', (m) => {
     if (m.type() === 'error' && errors.length < 5) errors.push(m.text().slice(-1150))
   })
-  await page.addInitScript(() =>
-    localStorage.setItem(
-      'aether-1',
-      JSON.stringify({
-        biome: 10,
-        seed: 8347291,
-        quality: 2,
-        shadow: 2,
-        scale: 1,
-        dynamic: false,
-        time: 17.7,
-        weather: 0,
-        rate: 0,
-        limit: 60,
-        bike: 2,
-        camera: 1,
-      }),
-    ),
+  await page.addInitScript(
+    (biome) =>
+      localStorage.setItem(
+        'aether-1',
+        JSON.stringify({
+          biome,
+          seed: 8347291,
+          quality: 2,
+          shadow: 2,
+          scale: 1,
+          dynamic: false,
+          time: 17.7,
+          weather: 0,
+          rate: 0,
+          limit: 60,
+          bike: 2,
+          camera: 1,
+        }),
+      ),
+    spiti ? 1 : coast ? 4 : canyon ? 7 : JOURNEY,
   )
   await page.goto(server.resolvedUrls.local[0])
   await page.locator('#loading').waitFor({ state: 'detached', timeout: 60000 })
@@ -87,7 +146,7 @@ try {
     )
     await page.waitForTimeout(520)
   }
-  if (verge)
+  if (study)
     await page.evaluate(() => {
       const { view, world, ride } = window.aether
       const update = view.update.bind(view)
@@ -109,25 +168,33 @@ try {
         camera.updateMatrixWorld()
       }
     })
-  for (const [name, s, time, ...camera] of verge
-    ? vergeViews
-    : foliage
-      ? foliageViews
-      : [
-          ['pass', 0, 16],
-          ['wood', 655, 12],
-          ['plains', 1370, 16.5],
-          ['mesa', 2110, 15],
-          ['shore', 2720, 17.5],
-          ['autumn', 3420, 14],
-          ['ridge', 4390, 16.3],
-          ['winter', 5040, 14],
-          ['orchard', 5800, 13],
-          ['flowers', 6640, 16.2],
-          ['ghats', 7370, 13],
-          ['moor', 8120, 17],
-        ]) {
-    if (verge) await page.evaluate((p) => (window.verge = p), camera.length ? [s, ...camera] : null)
+  for (const [name, s, time, ...camera] of crossing
+    ? bridgeViews
+    : spiti
+      ? spitiViews
+      : coast
+        ? coastViews
+        : canyon
+          ? canyonViews
+          : verge
+            ? vergeViews
+            : foliage
+              ? foliageViews
+              : [
+                  ['pass', 0, 16],
+                  ['wood', 655, 12],
+                  ['plains', 1370, 16.5],
+                  ['mesa', 2110, 15],
+                  ['shore', 2720, 17.5],
+                  ['autumn', 3420, 14],
+                  ['ridge', 4390, 16.3],
+                  ['winter', 5040, 14],
+                  ['orchard', 5800, 13],
+                  ['flowers', 6640, 16.2],
+                  ['ghats', 7370, 13],
+                  ['moor', 8120, 17],
+                ]) {
+    if (study) await page.evaluate((p) => (window.verge = p), camera.length ? [s, ...camera] : null)
     await stage(s, time, 0, 0, 1.8, 1.32)
     const pose = await page.evaluate(() => {
       const { view, atm, renderer, world } = window.aether
@@ -146,23 +213,28 @@ try {
     console.log(name, pose.draws, pose.near)
     assert.deepEqual(errors, [])
   }
-  if (verge) await page.evaluate(() => (window.verge = null))
-  if (!process.argv.includes('--stills') && (foliage || verge)) {
-    await stage(657, 16.4, 0, 0)
+  if (study) await page.evaluate(() => (window.verge = null))
+  if (!process.argv.includes('--stills') && (foliage || study)) {
+    await stage(crossing ? 1114 : 657, 16.4, 0, 0)
     await page.evaluate(() => {
       const { ride } = window.aether
       Object.assign(ride.c, { cruise: 102, style: 3 })
       Object.assign(ride.state, { v: 102 / 3.6, auto: true, gear: 3 })
     })
     await page.keyboard.press('Escape')
-    const run = await page.evaluate(rideBend)
+    const run = await page.evaluate(rideBend, crossing ? 1280 : 768)
     runs.push(run)
-    console.log('Forest bend', run)
-    assert.ok(run.end >= 837 && !run.missing && !run.collisions && run.rebases === 1)
-    assert.ok(run.maxTexelShift < 0.01 && run.peakTrees > 0 && !run.overflow)
+    console.log(
+      spiti ? 'Spiti bend' : coast ? 'Coastal bend' : canyon ? 'Canyon bend' : 'Forest bend',
+      run,
+    )
+    assert.ok(run.end >= (crossing ? 1349 : 837) && !run.missing && !run.collisions && run.rebases === 1)
+    assert.ok(
+      run.maxTexelShift < 0.01 && (crossing || canyon || spiti || run.peakTrees > 0) && !run.overflow,
+    )
     assert.deepEqual(errors, [])
   }
-  if (!process.argv.includes('--stills') && !foliage && !verge) {
+  if (!process.argv.includes('--stills') && !foliage && !study) {
     // Cross the centre of every seeded blend, including the block join.
     const settings = { ...defaults, biome: JOURNEY, seed: 8347291 }
     for (let centre = 1; centre <= 8960; centre++) {

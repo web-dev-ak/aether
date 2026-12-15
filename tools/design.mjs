@@ -2,6 +2,7 @@
 import { writeFileSync } from 'node:fs'
 import { buildMotorcycleDetails } from './motorcycle.mjs'
 import { atlasWheels } from './atlas.mjs'
+import { buildViaduct } from './viaduct.mjs'
 const palette = {
   paint: ['ed3918', 0.4, 0.19],
   accent: ['eee8d7', 0.45, 0.22],
@@ -82,6 +83,7 @@ function add(part, mat, geo, smooth = 48) {
   )
 }
 function save(name) {
+  if (process.argv.includes('--viaduct') && name !== 'viaduct') return
   writeFileSync('models/' + name + '.pipe', lines.join('\n') + '\n')
 }
 const axle = rot(0, 90, 0)
@@ -1027,6 +1029,9 @@ for (const d of sides) {
   add('bearing', 'alloy', box(632, 812, 211) + move(d * 1283, 0, -596))
 }
 save('bridge')
+start()
+buildViaduct({add,box,side,move,sides})
+save('viaduct')
 start()
 add('base', 'iron', cyl(168, 820, 12) + move(0, 0, 410))
 add(

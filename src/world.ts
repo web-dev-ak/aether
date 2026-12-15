@@ -11,6 +11,11 @@ import { Canopy } from './canopy'
 import { GroundShade } from './ground-shade'
 import { turbine } from './turbine'
 import { FirStand } from './fir'
+import { sandstone } from './sandstone'
+import { crag, cragBatches, cragCount, shoreline, surf } from './pacific'
+import { waterLevel } from './ground'
+import { viaductModel } from './viaduct-model'
+import type { ArchTemplate } from './viaduct'
 import { rearViewLayer } from './mirrors'
 const attr = (a: Float32Array, n = 3) => new T.BufferAttribute(a, n)
 function mesh(d: Data | PackedGrass, m: T.Material) {
@@ -82,12 +87,20 @@ class TerrainRing {
 }
 
 export class Landscape extends Materials {
+  readonly shelf = sandstone()
+  private cliffs = Array.from({ length: cragCount }, (_, i) => crag(false, i))
+  readonly cliff = this.cliffs[0]
+  private farCliffs = Array.from({ length: cragCount }, (_, i) => crag(true, i))
+  readonly seaLight = { value: 1 }
+  readonly wash = surf(this.time, this.seaLight, this.coast, this.assets.textures.rock)
+  private farShelf = sandstone(true)
   groundShade = new GroundShade()
   turbine = turbine(this.time)
   canopy: Canopy
   firs: FirStand
   deciduous: FirStand
   broad: T.MeshBasicMaterial
+  private span: ReturnType<typeof viaductModel>['data']
   private active: TerrainRing
   private loading: TerrainRing
   // Three's default depth material is shared by skinned, instanced and
@@ -188,6 +201,10 @@ export class Landscape extends Materials {
       this.canopy.receive(surface)
     this.canopy.receive(this.pine, true)
     this.canopy.receive(this.broad, true)
+    const { template, data } = viaductModel(assets.models.viaduct)
+    this.span = data
+    if (template.pos.length)
+      this.worker.postMessage({ template }, [template.pos.buffer, template.normal.buffer])
     this.worker.onmessage = (e: MessageEvent<TerrainReply>) => this.receive(e.data)
   }
   private receive(reply: TerrainReply) {
@@ -197,7 +214,7 @@ export class Landscape extends Materials {
       this.ms = reply.ms
       if (reply.tile && !this.loading.chunks.has(i)) {
         // Terrain, all colliders and the current origin become visible together.
-        this.build(reply.tile)
+        this.build(reply.tile, reply.arch)
         this.loading.plans.set(i, reply.plan)
       } else if (reply.detail && this.loading.chunks.has(i)) {
         this.buildGrass(i, reply.detail.strips, reply.detail.grassStarts)
@@ -265,7 +282,7 @@ export class Landscape extends Materials {
     if (!this.rebuilding) this.clipGrass(i)
     this.lod(i, group)
   }
-  build(tile: TerrainTile) {
+  build(tile: TerrainTile, arch?: ArchTemplate) {
     const group = new T.Group()
     // Draw the pavement before the terrain underneath it. Depth rejection
     // avoids running the terrain lighting shader over the entire road.
@@ -277,6 +294,21 @@ export class Landscape extends Materials {
     road.layers.enable(rearViewLayer)
     gravel.layers.enable(rearViewLayer)
     group.add(land, road, gravel)
+    if (arch) {
+      const structure = mesh({ ...this.span, ...arch }, this.concrete)
+      structure.name = 'viaduct'
+      structure.castShadow = true
+      structure.layers.enable(2)
+      structure.layers.enable(4)
+      structure.layers.enable(rearViewLayer)
+      group.add(structure)
+    }
+    if (tile.hasCoast) {
+      const foam = new T.Mesh(shoreline(tile, waterLevel(this.loading.settings)), this.wash)
+      foam.userData.temporary = true
+      foam.name = 'surf'
+      group.add(foam)
+    }
     if (tile.timber.idx.length) {
       const wood = mesh(tile.timber, this.bark)
       wood.name = 'timber'
@@ -333,10 +365,23 @@ export class Landscape extends Materials {
         dummy.rotation.set(p, yaw, r, 'YXZ')
         dummy.scale.set(a, 1, b)
         if (kind === 'windmill') dummy.scale.setScalar(a)
+        if (kind === 'ledges') {
+          dummy.scale.set(a, b, a * p)
+          dummy.rotation.set(0, yaw, 0)
+          inst.setColorAt(i, col.setHex(0xffad83).multiplyScalar(1.18 + 0.37 * r))
+        }
+        if (kind === 'crags') {
+          dummy.scale.set(a, b, a * p)
+          dummy.rotation.set(0, yaw, 0)
+          inst.setColorAt(i, col.setHex(0xcac6bf).multiplyScalar(0.82 + 0.33 * r))
+        }
         if (kind === 'chevron') material.side = T.DoubleSide
         if (kind === 'stones' || kind === 'chips') {
           dummy.scale.set(a, a * (0.63 + 0.23 * Math.cos(yaw * 2)), a * b)
-          inst.setColorAt(i, col.setHex(p === 7 ? 0xffa175 : p === MOOR ? 0x9f978b : 0xd6d4cc))
+          inst.setColorAt(
+            i,
+            col.setHex(p === 7 ? 0xffa175 : p === 1 ? 0xc8bdc1 : p === MOOR ? 0x9f978b : 0xd6d4cc),
+          )
           dummy.rotation.set(0, yaw, 0, 'YXZ')
         }
         if (kind === 'trees' || kind === 'grove') {
@@ -441,8 +486,13 @@ export class Landscape extends Materials {
       } else if (name === 'windmill')
         batch(this.turbine.geometry, this.turbine.material, rows, undefined, name)
       else if (name === 'stones') batch(this.stone, this.rock, rows, undefined, name)
+      else if (name === 'riprap') batch(this.chip, this.rock, rows, undefined, 'stones')
       else if (name === 'chips') batch(this.chip, this.rock, rows, undefined, name)
-      else if (name === 'stud') batch(this.stud, this.reflector, rows, undefined, name)
+      else if (name === 'ledges') batch(this.shelf, this.sediment, rows, undefined, name)
+      else if (name === 'crags') {
+        for (const { variant, instances } of cragBatches(this.loading.settings.seed, tile.index, rows))
+          batch(this.cliffs[variant], this.granite, instances, undefined, name)
+      } else if (name === 'stud') batch(this.stud, this.reflector, rows, undefined, name)
       else {
         const model = this.assets.models[name]
         model.updateMatrixWorld(true)
@@ -474,6 +524,12 @@ export class Landscape extends Materials {
         o.castShadow = o.visible && !this.economical
       }
       if (o instanceof T.InstancedMesh) {
+        if (o.name === 'ledges')
+          o.geometry = distance > 1 || this.economical ? this.farShelf : this.shelf
+        if (o.name === 'crags') {
+          const family = distance > 1 || this.economical ? this.farCliffs : this.cliffs
+          o.geometry = family[o.geometry.userData.variant]
+        }
         const foliage = o.name === 'trees' || o.name === 'grove'
         const small = o.name === 'stones' || o.name === 'stud' || o.name === 'chips'
         if (small) o.visible = distance <= 1
@@ -487,6 +543,7 @@ export class Landscape extends Materials {
           distance <= 1 &&
           o.name !== 'stud' &&
           o.name !== 'chips' &&
+          (!this.economical || (o.name !== 'ledges' && o.name !== 'crags')) &&
           o.name !== 'windmill' &&
           !foliage &&
           (!this.economical || o.name !== 'stones')

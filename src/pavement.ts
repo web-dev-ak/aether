@@ -1,7 +1,7 @@
 import * as T from 'three'
 import type { Assets } from './assets'
 import { cells, depressions } from './road-water'
-import { galleryOffsets } from './config'
+import { galleryOffsets, decks } from './config'
 
 interface Surface {
   width: T.IUniform<number>
@@ -122,6 +122,14 @@ const surface = `
   paint*=clamp(1.-.21*mineral-.68*missing*nearDetail-.16*erosion,.1,1.);
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.68,.665,.585)*(.58+asphalt.r*3.85)*(1.-water*.23),paint);
 
+  // Flush expansion joints at the actual ends of every 160 m deck.
+  const float spans[24]=float[24](${decks.map(v=>v+'.').join(',')});
+  float joint=abs(abs(mod(station,2240.)-spans[int(mod(floor(station/2240.),24.))])-80.);
+  float feather=clamp(.55*fwidth(station),.002,.085);
+  float steel=(1.-smoothstep(.106-feather,.106+feather,joint))*nearDetail;
+  float rubber=1.-smoothstep(.024-feather,.024+feather,joint);
+  vec3 flashing=mix(vec3(.18,.178,.169)*(.66+mineral),vec3(.012),rubber);
+  diffuseColor.rgb=mix(diffuseColor.rgb,flashing,steel);
   float snowLine=1.-smoothstep(.08,.37,rut+.11*(grit-.23));
   float powder=.76+mineral*.46+grit*.22;
   vec3 packedSnow=mix(vec3(.201,.232,.268),vec3(.374,.426,.54),smoothstep(.1,.47,mineral+grit*.26));

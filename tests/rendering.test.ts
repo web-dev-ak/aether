@@ -67,7 +67,16 @@ test('one mountain batch covers both view directions across rebases and LOD chan
         expect(batch.material.uniforms.offsets.value).toBe(offsets)
         expect(batch.geometry).toBe(low ? peaks.coarse : peaks.fine)
         const actual = new Set<string>()
-        for (let i = 0; i < batch.count; i++) actual.add(offsets[2 * i] + '/' + offsets[2 * i + 1])
+        let previous = -1
+        for (let i = 0; i < batch.count; i++) {
+          const x = offsets[2 * i]
+          const z = offsets[2 * i + 1]
+          const distance =
+            (x - camera.position.x) ** 2 + (z + peaks.position.z - camera.position.z) ** 2
+          if (distance < previous) throw Error('Mountain patch drawn ahead of a closer patch')
+          previous = distance
+          actual.add(x + '/' + z)
+        }
         expect(actual.size).toBe(batch.count)
         expect(batch.count).toBeLessThan(peaks.tiles.filter((t) => t.visible).length)
         const frustum = new T.Frustum().setFromProjectionMatrix(

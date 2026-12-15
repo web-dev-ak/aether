@@ -1,10 +1,12 @@
 import { hasRail, surfaceGrid, waterLevel } from './ground'
+import { isViaduct } from './viaduct'
 import {
   FJORD,
   MOOR,
   PLAINS,
   WOODS,
   bridge,
+  deckOffset,
   clamp,
   tunnel,
   random,
@@ -86,11 +88,16 @@ export function prepareTerrain(c: Settings, index: number) {
   // Each range begins at a road station and ends before the next range.
   // Empty stretches (bridges, tunnels) still have a boundary.
   const grassStarts: number[] = []
+  let hasCoast = false
+  let viaduct: number | undefined
   const props: Record<string, number[][]> = {
     trees: [],
     shrubs: [],
     stones: [],
+    riprap: [],
     chips: [],
+    ledges: [],
+    crags: [],
     guardrail: [],
     chevron: [],
     lamp: [],
@@ -141,6 +148,8 @@ export function prepareTerrain(c: Settings, index: number) {
     const p = ps[i],
       s = p.s,
       view = scenery(s, c),
+      coast = coverage(view, 4),
+      ridge = coverage(view, 1),
       b = view.t < 0.5 ? view.from : view.to,
       mnt = greens[view.from].map((x, k) => mix(x, greens[view.to][k], view.t)),
       plain = coverage(view, PLAINS),
@@ -148,15 +157,8 @@ export function prepareTerrain(c: Settings, index: number) {
       prairie = coverage(view, MOOR),
       grove = noise(s * 0.006, 1.95),
       density = mix(hum[view.from], hum[view.to], view.t),
-      islands =
-        1 -
-        plain -
-        wood -
-        prairie -
-        coverage(view, 1) -
-        coverage(view, 3) -
-        coverage(view, 4) -
-        coverage(view, 7)
+      islands = 1 - plain - wood - prairie - ridge - coverage(view, 3) - coast - coverage(view, 7)
+    if (coast > 0) hasCoast = true
     if (i > 1) length += Math.hypot(p.x - ps[i - 1].x, step) * uvScale
     for (let j = 0; j < cols.length; j++) {
       const d = cols[j],
@@ -199,6 +201,9 @@ export function prepareTerrain(c: Settings, index: number) {
       )
       if (i < ps.length - 2 && j < cols.length - 1) land.quad((i - 1) * cols.length + j, cols.length)
     }
+    const off = deckOffset(s)
+    const arch = Math.abs(off) <= 80 && isViaduct(s, c)
+    if (arch && off === 0 && s < base + CHUNK) viaduct = s
     // The asphalt's RGB attribute carries station, bend-dependent tire path
     // and drainage. Both sides share a tangent plane across chunk joins.
     const path = clamp(31 * p.curv, -0.38, 0.38) + noise(s * 0.025, 38) * 0.14
@@ -210,7 +215,7 @@ export function prepareTerrain(c: Settings, index: number) {
       const drainage = basinAt(p, d)
       pavement.vertex(v.x, v.y, v.z + base, d / 4, length / 4, phase + (s - base), path, drainage)
       pavement.norm.push(nx / norm, 1 / norm, nz / norm)
-      const apron = 0.83 + 0.27 * noise(s * 0.15, d) + 0.14 * noise(s * 0.039, d)
+      const apron = arch ? 0.52 : 0.83 + 0.27 * noise(s * 0.15, d) + 0.14 * noise(s * 0.039, d)
       const outer = d + Math.sign(d) * apron
       for (const h of d > 0 ? [d, outer] : [outer, d]) {
         const w = point(p, h)
@@ -256,7 +261,7 @@ export function prepareTerrain(c: Settings, index: number) {
     if (s % 4 === 0)
       for (const side of [-1, 1]) {
         const span = bridge(s)
-        if (hasRail(c, s, side)) {
+        if (!(span && arch) && hasRail(c, s, side)) {
           const a = road.at(s + 2),
             v = point(a, (width + 0.65) * side)
           props.guardrail.push([
@@ -271,13 +276,241 @@ export function prepareTerrain(c: Settings, index: number) {
           ])
         }
         if (c.surface === 0 && s % 16 === 0) prop('stud', side * (width - 0.21), 0.012)
-        if (Math.abs(p.curv) > 0.008 && s % 32 === 0 && side * p.curv < 0)
+        if (!(span && arch) && Math.abs(p.curv) > 0.008 && s % 32 === 0 && side * p.curv < 0)
           prop('chevron', side * (width + 1.34), -0.13, 0, Math.sign(p.curv))
-        if ((b === 9 || span) && side === 1 && s % 32 === 0) prop('lamp', width + 1.2, -0.15)
-        if (span && s % 16 === 8) prop('bridge', side * width * 0.5, 0, 0, width / 5.5, p.k)
+        if (!(span && arch) && (b === 9 || span) && side === 1 && s % 32 === 0)
+          prop('lamp', width + 1.2, -0.15)
+        if (span && !arch && s % 16 === 8) prop('bridge', side * width * 0.5, 0, 0, width / 5.5, p.k)
       }
+    // Protect the springings with broken rock. Work in the same ground
+    // triangles that seat the foundations and leave the central flow open.
+    // The approach greenery stops on steep, exposed faces.
+    if (arch && s % 4 === 0 && Math.abs(off) >= 24) {
+      const rng = random(c.seed ^ Math.imul(s / 4, 0x35c9ad))
+      const bank = Math.abs(off)
+      const water = waterLevel(c)
+      for (const side of [-1, 1]) {
+        const run = noise(s * 0.031, 11 * side)
+        for (let k = 0; k < 4; k++) {
+          const t = rng(),
+            dist = 5 + rng() ** 1.5 * 45
+          const d = side * (width + dist)
+          const v = surface(i, t, d)
+          if (v.y < water - 2.5) continue
+          const apron = bank > 39 && bank < 68 && dist < 16
+          const spray = Math.abs(v.y - water) < 4
+          if (apron || spray || (run > 0.12 && bank < 74)) {
+            // Reserve the verge even when the longest crag face points at the road.
+            const radius = Math.min((dist - 4) / 1.6, (apron ? 2.1 : 1.25) + rng() * 2.6)
+            props.crags.push([
+              v.x,
+              v.y - 0.28 * radius,
+              v.z + base,
+              side * 0.4 + run * 0.61 + rng() * 0.63,
+              radius,
+              radius * (0.54 + rng() * 0.41),
+              0.66 + 0.56 * rng(),
+              rng(),
+            ])
+            for (let j = 0; j < 3; j++) {
+              const along = rng()
+              const scatter = dist + (rng() - 0.5) * radius * 2
+              const size = 0.24 + rng() ** 2 * 1.5
+              const q = surface(i, along, side * (width + Math.max(4 + size * 1.6, scatter)))
+              if (q.y > water - size)
+                (size < 0.62 ? props.chips : props.riprap).push([
+                  q.x,
+                  q.y - 0.21 * size,
+                  q.z + base,
+                  rng() * 6.28,
+                  size,
+                  0.77 + 0.4 * rng(),
+                  b,
+                  0,
+                ])
+            }
+          } else if (
+            coast > 0.65 &&
+            bank >= 64 &&
+            v.y > water + 3 &&
+            Math.abs(v.y - surface(i, t, d + side * 2).y) < 1.3 &&
+            rng() < c.density
+          ) {
+            const h = 0.67 + 1.48 * rng()
+            props.shrubs.push([v.x, v.y - 0.21 * h, v.z + base, rng() * 6, h, 4, rng(), rng(), 1])
+          }
+        }
+      }
+    }
     if (bridge(s) || tunnel(s + step)) continue
     floor.windfall(s - base, b, grove)
+    // Trace each inland cut from the shoulder up. Place the largest
+    // buttress where the slope starts, with broken blocks at its foot.
+    // Never anchor the underside high on an exposed vertical wall.
+    if (s % 8 === 0 && c.peaks > 0 && (ridge > 0.25 || coast > 0.55)) {
+      const high = ridge > 0.25
+      const rock = random(c.seed ^ Math.imul(s / 8, high ? 0x78bd93 : 0x74fa65))
+      const strength = clamp(high ? (ridge - 0.25) * 2 : (coast - 0.55) * 3) * Math.min(1, c.peaks)
+      const seam = noise(s * 0.009, high ? 47 : 85)
+      const t = rock()
+      let toe = 7
+      for (; toe < 35; toe += 3) {
+        const near = surface(i, t, -width - toe)
+        const upper = surface(i, t, -width - toe - 6)
+        if (upper.y - near.y > 3.2 && near.y > waterLevel(c) + 1) break
+      }
+      if (toe < 35 && seam > -0.72) {
+        const dip = seam * 0.75 - p.yaw
+        const mass = (4 + rock() * 5.5) * (0.87 + seam * 0.23)
+        // Smaller fragments collect in sheltered pockets along the toe.
+        const count = 1 + Number(rock() < 0.72) + Number(seam > 0.36)
+        for (let j = 0; j < count; j++) {
+          const along = j === 0 ? t : rock()
+          const r = j === 0 ? mass : mass * (0.22 + rock() * 0.47)
+          const d = Math.max(4 + 1.52 * r, toe + (j === 0 ? mass * 0.32 : -rock() * 6))
+          const v = surface(i, along, -width - d)
+          const foot = surface(i, along, -width - d + r * 0.9)
+          const upper = surface(i, along, -width - d - r)
+          if (foot.y < waterLevel(c) + 0.5 || upper.y < foot.y - 1.5) continue
+          const h =
+            Math.min(r * (1.02 + 0.59 * rock()), r * 0.54 + Math.max(0, upper.y - foot.y) * 0.72) *
+            strength
+          if (h < 0.52) continue
+          if (foot.y > p.y + Math.max(2, h * 0.62)) continue
+          const root = Math.min(v.y - h * 0.29, foot.y + h * 0.08)
+          props.crags.push([
+            v.x,
+            root,
+            v.z + base,
+            dip + rock() * 1.28 - 0.64,
+            r,
+            h,
+            0.74 + rock() * 0.42,
+            rock(),
+          ])
+        }
+      }
+      // Loose talus follows the local fall line into the flatter apron.
+      if (seam > -0.32 && (high || toe < 35)) {
+        for (let j = 0; j < (high ? 16 : 11); j++) {
+          const offset = -width - 2.1 - rock() ** 0.62 * Math.min(14, toe + 1)
+          const along = rock()
+          const v = surface(i, along, offset)
+          const radius = (0.12 + rock() ** 2.4 * 1.18) * strength
+          if (
+            radius < 0.08 ||
+            v.y > p.y + 3 ||
+            v.y < waterLevel(c) + 0.4 ||
+            Math.abs(v.y - surface(i, along, offset + 1.6).y) > 1
+          )
+            continue
+          const target = radius < 0.62 ? props.chips : props.stones
+          target.push([
+            v.x,
+            v.y - 0.3 * radius,
+            v.z + base,
+            rock() * 6,
+            radius,
+            0.7 + rock() * 0.62,
+            high ? 1 : 4,
+            0,
+          ])
+        }
+      }
+    }
+    // Sample the actual cut and high-water line, including the approach to
+    // bridges. Keep the rock clusters independent of the planting stream.
+    if (coast > 0.55 && s % 8 === 0 && c.peaks > 0) {
+      const rock = random(c.seed ^ Math.imul(s / 8, 0x19acd3))
+      const scale = Math.min(1, c.peaks) * Math.min(1, (coast - 0.55) * 3)
+      const water = waterLevel(c)
+      const t = rock()
+      const joint = noise(s * 0.006, 85)
+      const cluster = (d: number, radius: number, rise: number, yaw: number, count: number) => {
+        for (let k = 0; k < count; k++) {
+          const r = radius * (k === 0 ? 1 : 0.28 + 0.5 * rock())
+          const offset = d + (k === 0 ? 0 : (rock() - 0.5) * radius * 2)
+          if (Math.abs(offset) < width + 4 + r * 1.6) continue
+          const v = surface(i, k === 0 ? t : rock(), offset)
+          const h = Math.min(r * 1.57, ((rise * r) / radius) * (0.78 + rock() * 0.45)) * scale
+          if (h < 0.45 || v.y + h < water - 0.5) continue
+          props.crags.push([
+            v.x,
+            v.y - 0.26 * r,
+            v.z + base,
+            yaw + rock() * 0.61,
+            r,
+            h,
+            0.54 + 0.56 * rock(),
+            rock(),
+          ])
+        }
+      }
+      // The marine formation stream is independent of inland rock density.
+      // Follow the edge down until the slope meets the sea.
+      let bank = width + 8
+      while (bank < 170 && surface(i, t, bank).y > water) bank += 4
+      if (bank < 170 && joint < 0.55) {
+        cluster(bank - 3 - rock() * 6, 3 + rock() * 8, 4 + rock() * 7, joint + 0.8, 3)
+        if (s % 48 === 0 && noise(s * 0.004, 47) > 0.17) {
+          // The seabed sits 12 m below the surface offshore. The main
+          // stack and satellites rise from it and share its contact plane.
+          const d = bank + 28 + rock() * 75
+          cluster(d, 16 + rock() * 12, 21 + rock() * 16, joint, 5)
+          cluster(d + 24, 11 + rock() * 7, 18 + rock() * 7, joint + 0.4, 3)
+        }
+      }
+    }
+    // Raised beds break into buttresses along the exposed banks. A
+    // separate seed preserves the original obstacle and planting sequence.
+    if (s % 8 === 0 && coverage(view, 7) > 0.18 && c.peaks > 0) {
+      const rock = random(c.seed ^ Math.imul(s / 8, 0x519a37))
+      for (const side of [-1, 1]) {
+        const strength = coverage(view, 7) * c.peaks
+        const weathering = noise(s * 0.017, side * 9.1)
+        if (weathering < -0.52) continue
+        const t = rock()
+        for (let j = 0; j < 3; j++) {
+          const d = side * (width + 18 + j * 28 + rock() * 24)
+          const v = surface(i, t, d)
+          const foot = surface(i, t, d - side * 6)
+          const back = surface(i, t, d + side * 5)
+          if (v.y - foot.y < 0.54 || v.y - foot.y > 6.7 || v.y < p.y + 1 || back.y < v.y + 0.44) continue
+          const radius = 2.5 + rock() * 3.8
+          const rise =
+            Math.min(radius * 0.93, (back.y - v.y) * 0.55 + 0.91 + rock() * 2.25) * Math.min(1, strength)
+          if (rise < 0.5 || v.y - foot.y > rise * 2.25) continue
+          const yaw = noise(s * 0.008, side * 0.53) * 0.62 + rock() * 0.63
+          props.ledges.push([
+            v.x,
+            v.y - 0.33,
+            v.z + base,
+            yaw,
+            radius,
+            rise,
+            0.83 + rock() * 0.36,
+            rock(),
+          ])
+          // Smaller fragments fall toward the base of the same bed.
+          for (let k = 0; k < 4; k++) {
+            const q = surface(i, rock(), d - side * (radius * 0.84 + rock() * 5))
+            const size = 0.21 + rock() ** 2 * 1.14
+            const fragments = size < 0.62 ? props.chips : props.stones
+            fragments.push([
+              q.x,
+              q.y - 0.27 * size,
+              q.z + base,
+              yaw + rock(),
+              size,
+              1 + rock() * 0.48,
+              7,
+              0,
+            ])
+          }
+          if (rock() < 0.48) break
+        }
+      }
+    }
     // Plant wind farms in exposed stretches. Keep the approaches clear.
     if ((plain > 0.46 || prairie > 0.62) && s % 96 === 0 && Math.abs(s) > 60 && grove > -0.58) {
       const d = (noise(s * 0.021, 8) > 0 ? 1 : -1) * (83 + 52 * (1 + noise(8, s * 0.009)))
@@ -396,7 +629,8 @@ export function prepareTerrain(c: Settings, index: number) {
         mask = noise(v.x * 0.017, v.z * 0.017) * 0.38 + noise(v.x * 0.065, v.z * 0.065) * 0.17
       if (
         (b === 7 && Math.abs(d) > 43) ||
-        (b === 4 && d > width + 4) ||
+        (b === 4 && d > 0) ||
+        (b === 4 && Math.abs(v.y - surface(i, tInRow, d + 2).y) > 1.45) ||
         v.y < waterLevel(c) + 0.5 ||
         (Math.abs(s) < 36 && (d > 0 ? d < 98 : d > -41)) ||
         (Math.abs(s) < 86 && d > 0 && d < 68 && b !== 8)
@@ -419,11 +653,23 @@ export function prepareTerrain(c: Settings, index: number) {
           b,
           0,
         ]
+        if (b === 7 || b === 1) {
+          const down = surface(i, tInRow, d - Math.sign(d) * 1.7)
+          if (Math.abs(v.y - down.y) > 0.97) continue
+          if (b === 1 && Math.abs(v.y - surface(i, tInRow, d + Math.sign(d) * 1.7).y) > 1.07) continue
+          stone[1] = v.y - stone[4] * 0.24
+        }
         props.stones.push(stone)
         // Fallen chips cluster around the parent outcrop. Stay below
         // the collision threshold and out of the riding lane.
         const local = s - base + step * tInRow
-        if (c.quality && stone[4] > 0.72 && Math.abs(d) < width + 14 && local > 2 && local < CHUNK - 2) {
+        if (
+          c.quality &&
+          stone[4] > 0.72 &&
+          Math.abs(d) < width + (b === 7 ? 36 : 14) &&
+          local > 2 &&
+          local < CHUNK - 2
+        ) {
           const n = b === 7 || b === 1 || b === 4 ? 9 : 5
           for (let k = 0; k < n; k++) {
             const offset = Math.sign(d) * Math.max(width + 1.23, Math.abs(d) + debris() * 2.6 - 1.7)
@@ -447,7 +693,7 @@ export function prepareTerrain(c: Settings, index: number) {
         Math.abs(d) > width + 2.9
       ) {
         const species = rnd() < view.t ? view.to : view.from
-        if (species === MOOR || species === 7) continue
+        if (species === MOOR || species === 7 || species === 1) continue
         const h =
           (5 + rnd() ** 1.3 * 17) *
           (Math.abs(d) < 18 ? 0.74 : 1) *
@@ -458,18 +704,30 @@ export function prepareTerrain(c: Settings, index: number) {
       }
     }
     if (b === 8) continue
-    for (let t = 0; t < step * (b === 3 ? 93 : b === 7 ? 22 : 55) * c.density; t++) {
+    for (let t = 0; t < step * (b === 3 ? 93 : b === 7 ? 22 : b === 1 ? 14 : 55) * c.density; t++) {
       // Spread a portion of the existing blade budget out into the meadow.
       const range = b === 7 ? 26 : b !== FJORD && t % 3 === 0 ? 72 : 9
       const d = (width + 0.83 + rnd() ** 1.8 * range) * (rnd() < 0.5 ? -1 : 1)
-      const v = surface(i, rnd(), d),
+      const along = rnd()
+      const v = surface(i, along, d),
         x = v.x,
         y = v.y - 0.04,
         z = v.z + base
       const patch = noise(x * 0.24, v.z * 0.24)
       const h = (0.18 + rnd() ** 1.8 * 0.43 + patch * 0.18) * (1 + 0.38 * plain - 0.24 * prairie)
       if (h < 0.13 || (b === FJORD && (d > width + 1.9 || d < -width - 2.7))) continue
+      if (
+        b === 4 &&
+        (v.y < waterLevel(c) + 1 ||
+          (Math.abs(d) > width + 5 && Math.abs(v.y - surface(i, along, d + 1).y) > 0.62))
+      )
+        continue
       if (b === 7 && noise(x * 0.57, z * 0.38) < -0.12) continue
+      if (
+        b === 1 &&
+        (y < waterLevel(c) + 1 || patch < 0.26 || Math.abs(y - surface(i, along, d + 1).y) > 0.45)
+      )
+        continue
       const shade = (0.74 + rnd() * 0.34 + 0.13 * patch) * (1 - 0.22 * wood)
       const flower =
         rnd() <
@@ -490,6 +748,8 @@ export function prepareTerrain(c: Settings, index: number) {
   return {
     tile: {
       index,
+      hasCoast,
+      viaduct,
       land: { ...land.build(), verge },
       pavement: pavement.build(),
       gravel: gravel.build(),
@@ -586,7 +846,7 @@ function grassMesh({ index, c, roots, starts }: GrassPlan) {
         )
       )
         continue
-      const gold = b === PLAINS || b === 7
+      const gold = b === PLAINS || b === 7 || b === 1
       const spread = b === PLAINS ? 1.48 : b === WOODS || b === 2 ? 1.68 : 1
       for (let k = 0; k < 2; k++) {
         const dx = Math.sin(theta + k * 1.57) * h * spread,
