@@ -19,3 +19,5 @@ Global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration.
 Global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey.
 
 Himalayan Ridge uses elevation data near Kaza in Spiti Valley, Himachal Pradesh, India. Terrain Tiles was accessed on 15 December 2026 from https://registry.opendata.aws/terrain-tiles/. This work adapts 25 Terrarium tiles at zoom 12, columns 2934 through 2938 and rows 1658 through 1662. Global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey. AETHER measures cross sections and valley relief, changes scale and generates a fictional road, river channels and slopes.
+
+Western Ghats uses adapted elevation data around Agumbe, Karnataka, India. Terrain Tiles was accessed on 16 December 2026 from https://registry.opendata.aws/terrain-tiles/. The nine Terrarium tiles at zoom 12 span columns 2901 through 2903 and rows 1892 through 1894. Global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey. AETHER derives terrain profiles and horizon shading, compresses the landscape, and generates fictional roads, rock cuts, drainage and vegetation.

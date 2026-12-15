@@ -14,13 +14,13 @@ For every region, record the original coverage, source URL, resolution, author, 
 
 ## Region studies and proposed work
 
-Mont Blanc, Grand Canyon, Big Sur and Spiti Valley have working elevation imports. Other locations are proposed study areas. Each needs its own source review and a reproducible import before shipping data.
+Mont Blanc, Grand Canyon, Big Sur, Spiti Valley and Agumbe Ghat have working elevation imports. Other locations are proposed study areas. Each needs its own source review and a reproducible import before shipping data.
 
 | Game world | Study location | What the generator should preserve |
 | --- | --- | --- |
 | Alpine Pass | Mont Blanc massif, existing elevation mosaic | Follow a glacial trough, use ridges to hide and reveal peaks, align the near slopes to the distant drainage. |
 | Himalayan Ridge | Spiti Valley, India | [First implementation](benchmarks/m5-spiti/README.md) uses both valley walls and the width of the low ground near Kaza. Follow the [cold desert landscape](https://himachaltourism.gov.in/destination/spiti-valley/) with dry shelves, exposed rock and sparse vegetation. Refine tributary mouths, pockets of irrigated green and switchbacks. |
-| Western Ghats | Agumbe Ghat, India | Place dark rock cuts, runoff channels and dense broadleaf patches according to water flow and aspect. |
+| Western Ghats | Agumbe Ghat, India | [First implementation](benchmarks/m5-ghats/README.md) uses escarpment transects to shape cut faces, drainage hollows and forest shelter. Refine roadside plant species and canopy continuity. |
 | Flower Valley | Uttarakhand alpine meadows | Follow drainage across an open valley and keep flower bands out of rock and active streams. |
 | Pacific Coast | Big Sur, California | [First implementation](benchmarks/m5-coast/README.md) uses the measured cliff toe and inland transects. Compare road cuts, slide paths and debris fans with the [USGS coastal landslide study](https://www.usgs.gov/centers/pacific-coastal-and-marine-science-center/science/big-sur-coastal-landslides). Refine the inlets beneath bridge spans. |
 | Autumn Forest | Kancamagus corridor, New Hampshire | Alternate river terraces and enclosed hardwood slopes. Pick vegetation by elevation and light. |

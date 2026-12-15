@@ -18,6 +18,15 @@
     "sha256": "dd30276485ed0231f48fe86c4f13dcb47c67e41d25eb36c28e377a91fd732b1c"
   },
   {
+    "file": "assets/agumbe.webp",
+    "author": "Mapzen / U.S. Geological Survey / NASA",
+    "source": "https://registry.opendata.aws/terrain-tiles/",
+    "license": "Adapted global terrain elevation and horizon data",
+    "attribution": "notices/terrain.txt",
+    "bytes": 224890,
+    "sha256": "ed7d11633a9716475c9ce9dddc51ed0c85b9e079ae5aa4db0af7dc7c4f528965"
+  },
+  {
     "file": "assets/spiti.webp",
     "author": "Mapzen / U.S. Geological Survey / NASA",
     "source": "https://registry.opendata.aws/terrain-tiles/",

@@ -3,6 +3,7 @@ import { defaults, random, type Settings } from './config'
 import { aerialLight, cloudField } from './air'
 import { coastPhase } from './coast'
 import { spitiPhase } from './spiti'
+import { agumbePhase } from './agumbe'
 
 // The camera can cross thousands of floating origins. Each grid patch stays on
 // the same lattice in metres. Only its bounded texture coordinate wraps.
@@ -15,6 +16,8 @@ const capacity = columns * rows
 const relief = `
 uniform sampler2D massif,colorado,bigSur;
 uniform sampler2D spiti;
+uniform sampler2D agumbe;
+uniform float ghats, ghatStart;
 uniform float ridge, ridgeStart;
 uniform float coast, coastStart;
 uniform vec2 centre;
@@ -38,7 +41,13 @@ vec3 spitiData(vec2 st){
   vec2 p=(st-centre)*${domain}.;
   return textureLod(spiti,vec2(256.5+(p.x-155.)/16.,ridgeStart+.5-p.y/16.)/512.,0.).rgb;
 }
+vec3 ghatData(vec2 st){
+  vec2 p=(st-centre)*${domain}.;
+  return textureLod(agumbe,vec2(256.5+p.x/16.,ghatStart+.5-p.y/16.)/512.,0.).rgb;
+}
 vec3 terrainData(vec2 st){
+  if(ghats>=1.)return ghatData(st);
+  if(ghats>0.)return mix(ridge>0.?spitiData(st):coast>0.?coastalData(st):surveyData(st),ghatData(st),ghats);
   if(ridge>=1.)return spitiData(st);
   if(ridge>0.)return mix(coast>0.?coastalData(st):surveyData(st),spitiData(st),ridge);
   if(coast>=1.)return coastalData(st);
@@ -66,7 +75,7 @@ void main(){
   mantle=0.;
   // A pure Pacific tile is entirely defined by the coastal survey.
   // During a Journey transition retain the underlying range for blending.
-  if(ridge<1. && coast<1.){
+  if(ridge<1. && coast<1. && ghats<1.){
     float h=metres(surveyData(st));
     // A wide trough for the streamed, rideable landscape. Across the far
     // end of the valley, bring the back range up through the aerial haze.
@@ -118,6 +127,21 @@ void main(){
     world.y=mix(world.y,bank,ridge);
     mantle=mix(mantle,flank,ridge);
   }
+  if(ghats>0.){
+    float elevation=metres(ghatData(st));
+    float side=smoothstep(320.,635.,abs(world.x));
+    float end=smoothstep(700.,1420.,abs(world.z-riderZ));
+    float w=max(side,end);
+    // Roll from the valley floor into the plateau over several ridges.
+    // A single short fade makes high transects look like a perimeter wall.
+    float reach=max(abs(world.x),abs(world.z-riderZ)*.52);
+    float profile=metres(ghatData(vec2(centre.x,st.y)));
+    float relief=(elevation-profile*.56-63.)*.58*reliefScale;
+    float ridgeHeight=max(-19.,relief)*smoothstep(365.,1630.,reach);
+    float crown=fieldAt((world.xz-vec2(0.,northing))*.03125);
+    world.y=mix(world.y,mix(-89.,ridgeHeight+crown*12.,w),ghats);
+    mantle=mix(mantle,w,ghats);
+  }
   // Slightly back the range away from the water's depth plane at its foot.
   if(world.y<0.)world.y*=1.22;
   airField=weatherAt(world);
@@ -140,7 +164,7 @@ void main(){
   vec3 sampleDEM=terrainData(st);
   float height=metres(sampleDEM);
   float sky=sampleDEM.b;
-  vec2 e=vec2(1./mix(mix(1536.,512.,desert),1024.,coast+ridge),0.);
+  vec2 e=vec2(1./mix(mix(1536.,512.,desert),1024.,coast+ridge+ghats),0.);
   vec2 grade=vec2(level(st-e)-level(st+e),level(st-e.yx)-level(st+e.yx));
   vec3 geo=normalize(cross(dFdx(world),dFdy(world)));
   if(geo.y<0.) geo=-geo;
@@ -191,6 +215,11 @@ void main(){
     float powder=smoothstep(294.,462.,frostLine)*smoothstep(.46,.81,N.y+grain*.44);
     snow=mix(snow,max(frost*smoothstep(.38,.84,N.y),powder),ridge);
   }
+  if(ghats>0.){
+    float cover=smoothstep(.24,.68,N.y+grain*.56);
+    vec3 crown=mix(vec3(.009,.022,.013),vec3(.063,.097,.035),smoothstep(.1,.45,leaf+grain*.31));
+    bed=mix(bed,mix(stone*.34,crown,cover),ghats);
+  }
   vec3 matter=mix(bed,vec3(.85,.91,.985)*(.84+.12*strata),snow);
   vec3 key=mix(vec3(2.06,1.13,.56),vec3(1.64,1.49,1.31),highSun);
   vec3 diffuse=mix(vec3(.166,.248,.406),vec3(.41,.492,.592),highSun);
@@ -209,6 +238,7 @@ export class Range extends T.Group {
   desert = { value: 0 }
   coastStart = { value: 0 }
   ridgeStart = { value: 0 }
+  ghatStart = { value: 0 }
   riderZ = { value: 0 }
   fine: T.PlaneGeometry
   coarse: T.PlaneGeometry
@@ -239,6 +269,7 @@ export class Range extends T.Group {
         desert: this.desert,
         coastStart: this.coastStart,
         ridgeStart: this.ridgeStart,
+        ghatStart: this.ghatStart,
         riderZ: this.riderZ,
         offsets: { value: this.offsets },
       },
@@ -306,6 +337,7 @@ export class Range extends T.Group {
   reseed(seed: number) {
     this.coastStart.value = coastPhase(seed)
     this.ridgeStart.value = spitiPhase(seed)
+    this.ghatStart.value = agumbePhase(seed)
     const rng = random(seed)
     if (seed === defaults.seed) this.centre.value.set(0.525, 0.392)
     else this.centre.value.set(0.38 + 0.26 * rng(), 0.35 + 0.31 * rng())
@@ -318,6 +350,7 @@ export class Range extends T.Group {
     this.batch.geometry = low ? this.coarse : this.fine
     const coast = this.batch.material.uniforms.coast?.value ?? 0
     const ridge = this.batch.material.uniforms.ridge?.value ?? 0
+    const ghats = this.batch.material.uniforms.ghats?.value ?? 0
     for (const tile of this.tiles) {
       const x = tile.position.x - cam.position.x,
         z = tile.position.z + this.position.z - cam.position.z
@@ -328,6 +361,7 @@ export class Range extends T.Group {
         (coast === 1
           ? tile.position.x < 0
           : coast > 0 ||
+            ghats > 0 ||
             ridge > 0 ||
             tile.position.x > 0 ||
             tile.position.x < -1024 ||

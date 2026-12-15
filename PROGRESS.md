@@ -8,7 +8,7 @@ Counts measure checklist items. They do not estimate elapsed time or visual qual
 
 Active — **M5.3 Vegetation** · [Priorities by visible impact](REALISM_PLAN.md#priorities-by-visible-impact)
 
-**Current priority · M5.3 Western Ghats vegetation.** [Sustained ride checks](docs/benchmarks/m5-bridge/README.md#sustained-riding) · [Compare the arch crossings](docs/benchmarks/m5-bridge/compare.html#coastprofile) · [Cliffs](docs/benchmarks/m5-crags/compare.html#scree) · [Location studies](docs/GEOGRAPHY.md). Next, study Agumbe Ghat and place broadleaf forest around rock cuts and drainage channels. Repeat the frame checks as density increases.
+**Current priority · M5.3 Western Ghats vegetation.** [Compare eight Agumbe views](docs/benchmarks/m5-ghats/compare.html#shelf) · [Terrain and ride checks](docs/benchmarks/m5-ghats/README.md) · [Bridge frame pacing](docs/benchmarks/m5-bridge/README.md#sustained-riding) · [Location studies](docs/GEOGRAPHY.md). The first escarpment and broadleaf pass is playable. Next, vary crown silhouettes and understory species, check the downhill views in motion and test long wet rides with mirrors.
 
 | Phase | Done | In progress | Left |
 | --- | --- | --- | --- |

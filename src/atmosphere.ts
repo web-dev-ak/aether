@@ -114,6 +114,8 @@ export class Atmosphere {
       colorado: { value: tex.colorado },
       bigSur: { value: tex['big-sur'] },
       spiti: { value: tex.spiti },
+      agumbe: { value: tex.agumbe },
+      ghats: world.ghats,
       ridge: world.ridge,
       coast: world.coast,
       crag: { value: tex.gneiss },
@@ -260,6 +262,9 @@ export class Atmosphere {
     const desert = coverage(view, 7)
     w.coast.value = coverage(view, 4)
     w.ridge.value = coverage(view, 1)
+    w.ghats.value = coverage(view, 2)
+    // Layer humid valley air into the existing forecast, including reflections.
+    u.veil.value += w.ghats.value * 0.29 * (1 - this.haze)
     this.peaks.riderZ.value = w.origin - s
     w.seaLight.value = daylight * (1 - 0.55 * this.clouds)
     u.ice.value = mix(ice(view.from), ice(view.to), view.t)
@@ -311,7 +316,8 @@ export class Atmosphere {
     const shade = tunnelShade(s, d, c.width)
     this.key.intensity =
       (1 - shade * 0.96) * (0.39 + daylight * (fjord ? 3.96 : 3.54)) * (1 - this.clouds * 0.82)
-    this.fill.intensity = (1 - shade * 0.75) * (0.24 + daylight * (0.9 - 0.09 * highSun) + this.flash)
+    this.fill.intensity =
+      (1 - shade * 0.75) * (0.24 + daylight * (0.9 - 0.09 * highSun) + this.flash)
     this.fill.color.setHex(0xb5d5ff)
     this.fill.groundColor.setHex(0x837766)
     this.scene.environmentIntensity =
@@ -324,7 +330,9 @@ export class Atmosphere {
     w.wind.value = this.wind
     w.wet.value = this.wet
     w.snow.value = this.snow
-    w.pine.color.setHex(0xffefe3).multiplyScalar((0.096 + 0.79 * daylight) * (1 - 0.45 * this.clouds))
+    w.pine.color
+      .setHex(0xffefe3)
+      .multiplyScalar((0.096 + 0.79 * daylight) * (1 - 0.45 * this.clouds))
     w.blades.color.setScalar(0.043 + 1.21 * daylight * (1 - 0.6 * this.clouds))
     w.broad.color.copy(w.pine.color)
     w.firReach.value = low || c.quality < 2 ? 0 : 60 - 12 * coverage(view, WOODS)

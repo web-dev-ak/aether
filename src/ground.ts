@@ -3,6 +3,7 @@ import { canyonFloor } from './canyon'
 import { isViaduct, viaductBank } from './viaduct'
 import { coastHeight, coastProfile } from './coast'
 import { spitiHeight, spitiSection } from './spiti'
+import { agumbeHeight, agumbeSection } from './agumbe'
 import {
   FJORD,
   JOURNEY,
@@ -74,6 +75,7 @@ export function surfaceGrid(c: Settings) {
   const relief = canyonFloor(c.seed, noise)
   const coastRows = new WeakMap<Sample, ReturnType<typeof coastProfile>>()
   const spitiRows = new WeakMap<Sample, ReturnType<typeof spitiSection>>()
+  const ghatRows = new WeakMap<Sample, ReturnType<typeof agumbeSection>>()
   function ground(p: Sample, d: number) {
     let view = profiles.get(p)
     if (!view) {
@@ -89,6 +91,7 @@ export function surfaceGrid(c: Settings) {
       civil = c.biome
     const gallery = tunnelDistance(p.s)
     const coast = coverage(view, 4)
+    const ghats = coverage(view, 2)
     const shore = sign > 0 ? coast : 0
     const canyon = coverage(view, 7),
       plain = coverage(view, PLAINS),
@@ -118,7 +121,7 @@ export function surfaceGrid(c: Settings) {
       0.048 * noise(x * 0.014, z * 0.014) * Math.min(23, rock)
     // Low wooded islands break the waterline well in front of the
     // mountain range. Use the same triangles for the trees and the shore.
-    const inland = Math.min(1, canyon + shore + plain + moor + ridge + valleyFloor + forest)
+    const inland = Math.min(1, canyon + shore + plain + moor + ridge + valleyFloor + forest + ghats)
     let island = 0
     const islet = d >= 335 && d <= 820 && inland < 1
     if (islet) {
@@ -179,7 +182,8 @@ export function surfaceGrid(c: Settings) {
     const meadow = (1 - smooth((Math.abs(p.s) - 55) / 75)) * (1 - smooth((rock - 30) / 120))
     delta *= 1 - 0.56 * meadow
 
-    const cover = (1 - smooth((gallery - 64) / 8)) * smooth((t - 1.5) / 4) * (1 - smooth((t - 10) / 60))
+    const cover =
+      (1 - smooth((gallery - 64) / 8)) * smooth((t - 1.5) / 4) * (1 - smooth((t - 10) / 60))
     // A sheltered inlet on the lake side, and forested spurs on the
     // other bank. Blend out road camber and engineered bridge cuts.
     const lake = sign > 0 && inland < 1
@@ -200,6 +204,19 @@ export function surfaceGrid(c: Settings) {
       smooth((t - 0.6) / 8) * (delta + 0.34) +
       noise(x * 0.28, z * 0.35) * 0.025 * detail * smooth((t - 0.45) / 2) -
       valley * 45 * (1 - smooth((t - 32) / 66))
+    if (ghats && t > 3) {
+      let section = ghatRows.get(p)
+      if (!section) {
+        section = agumbeSection(c.seed, p.s)
+        ghatRows.set(p, section)
+      }
+      const relief = agumbeHeight(section, t, sign > 0, h, ripple, noise(z * 0.019 + x * 0.004, 38))
+      const ravine = valley * 46 * (1 - smooth((t - 37) / 94))
+      const slope = p.y + c.peaks * relief
+      const floor = Math.max(slope, waterLevel(c) + 4 + 3 * folds)
+      const low = mix(floor - ravine, waterLevel(c) - 20, smooth((t - 390) / 420))
+      y = mix(y, low, ghats * smooth((t - 3) / 5))
+    }
     if (ridge && t > 5) {
       let section = spitiRows.get(p)
       if (!section) {
@@ -254,7 +271,8 @@ export function surfaceGrid(c: Settings) {
     if (islet) return { x, y: mix(island, y, inland), z }
     return { x, y: mix(y, Math.max(y, p.y + 12 + 2 * h), cover), z }
   }
-  const mesas = c.biome === 7 || c.biome === 4 || c.biome === 1 || c.biome === JOURNEY
+  const mesas =
+    c.biome === 7 || c.biome === 4 || c.biome === 1 || c.biome === 2 || c.biome === JOURNEY
   const offsets = [
     0,
     width - 0.16,
@@ -309,8 +327,8 @@ export function surfaceGrid(c: Settings) {
     .concat(
       offsets,
       [
-        353, 391, 410, 450, 470, 490, 510, 530, 570, 590, 610, 630, 650, 670, 690, 710, 730, 772, 796,
-        820,
+        353, 391, 410, 450, 470, 490, 510, 530, 570, 590, 610, 630, 650, 670, 690, 710, 730, 772,
+        796, 820,
       ],
     )
   // Insert the extra columns only on the lake side.

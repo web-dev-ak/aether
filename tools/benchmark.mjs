@@ -44,7 +44,8 @@ const variants = process.argv.slice(2).filter((arg) => arg !== '--control' && ar
 if (caps && !variants.length)
   for (const limit of [60, 120, 30, 45, 75, 90, 105])
     variants.push('alpine-fixed-' + limit, 'alpine-adaptive-' + limit)
-if (!variants.length) variants.push('alpine-fixed', 'fjord-adaptive', 'fjord-fixed', 'alpine-adaptive')
+if (!variants.length)
+  variants.push('alpine-fixed', 'fjord-adaptive', 'fjord-fixed', 'alpine-adaptive')
 const results = {}
 let reference
 try {
@@ -62,7 +63,7 @@ try {
     const limit = caps ? Number(variant.split('-')[2]) : 60
     const valid = caps
       ? /^alpine-(fixed|adaptive)-(30|45|60|75|90|105|120)$/
-      : /^(alpine|fjord|journey|forest|canyon|coast|spiti|atlas|atlasCockpit)-(fixed|adaptive)(-(light|lake|mirrors|cloth|canopy|film|shadows|foliage|prefetch|visibility|rain|bridge))?$/
+      : /^(alpine|fjord|journey|forest|canyon|coast|spiti|ghats|atlas|atlasCockpit)-(fixed|adaptive)(-(light|lake|mirrors|cloth|canopy|film|shadows|foliage|prefetch|visibility|rain|bridge))?$/
     if (!valid.test(variant) || results[variant]) throw Error(variant)
     const [route, quality, option] = variant.split('-')
     const omit = caps ? undefined : option
@@ -85,7 +86,8 @@ try {
             'aether-1',
             JSON.stringify({
               quality: 2,
-              biome: { journey: 10, forest: 13, canyon: 7, coast: 4, spiti: 1 }[route] ?? 0,
+              biome:
+                { journey: 10, forest: 13, canyon: 7, coast: 4, spiti: 1, ghats: 2 }[route] ?? 0,
               shadow: 2,
               dynamic,
               scale: 1,
@@ -117,7 +119,9 @@ try {
           (station) => {
             const { world } = window.aether
             return (
-              world.last === Math.floor(station / 256) && world.nearDetailReady() && !world.pending.size
+              world.last === Math.floor(station / 256) &&
+              world.nearDetailReady() &&
+              !world.pending.size
             )
           },
           start,

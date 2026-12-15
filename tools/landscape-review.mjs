@@ -10,8 +10,19 @@ const verge = process.argv.includes('--verge')
 const canyon = process.argv.includes('--canyon')
 const coast = process.argv.includes('--coast')
 const spiti = process.argv.includes('--spiti')
+const ghats = process.argv.includes('--ghats')
 const crossing = process.argv.includes('--bridge')
-const study = spiti || coast || canyon || verge
+const study = ghats || spiti || coast || canyon || verge
+const ghatViews = [
+  ['turnout', 0, 9.3],
+  ['forest', 224, 10.5],
+  ['shelf', 475, 16.1],
+  ['ravine', 657, 13.6],
+  ['canopy', 740, 10.4, 2, 24, 51, -6, 62],
+  ['cut', 995, 14.5, 4, 2.8, 8, -7, 23],
+  ['valley', 1472, 16.2, 32, 52, 102, 12, 133],
+  ['rain', 1660, 12.5],
+]
 const bridgeViews = [
   ['approach', 1112, 16.9, -1, 14, 23, -6, 123],
   ['entry', 1144, 16.5],
@@ -23,17 +34,19 @@ const bridgeViews = [
   ['bank', 1287, 16.4, 34, 7, 0, -6, 18],
 ]
 const dir = newRun(
-  spiti
-    ? 'spiti'
-    : coast
-      ? 'coast'
-      : canyon
-        ? 'canyon'
-        : verge
-          ? 'verge'
-          : foliage
-            ? 'foliage'
-            : 'landscapes',
+  ghats
+    ? 'ghats'
+    : spiti
+      ? 'spiti'
+      : coast
+        ? 'coast'
+        : canyon
+          ? 'canyon'
+          : verge
+            ? 'verge'
+            : foliage
+              ? 'foliage'
+              : 'landscapes',
 )
 const spitiViews = [
   ['start', 0, 15.5],
@@ -109,7 +122,7 @@ try {
           camera: 1,
         }),
       ),
-    spiti ? 1 : coast ? 4 : canyon ? 7 : JOURNEY,
+    ghats ? 2 : spiti ? 1 : coast ? 4 : canyon ? 7 : JOURNEY,
   )
   await page.goto(server.resolvedUrls.local[0])
   await page.locator('#loading').waitFor({ state: 'detached', timeout: 60000 })
@@ -170,32 +183,34 @@ try {
     })
   for (const [name, s, time, ...camera] of crossing
     ? bridgeViews
-    : spiti
-      ? spitiViews
-      : coast
-        ? coastViews
-        : canyon
-          ? canyonViews
-          : verge
-            ? vergeViews
-            : foliage
-              ? foliageViews
-              : [
-                  ['pass', 0, 16],
-                  ['wood', 655, 12],
-                  ['plains', 1370, 16.5],
-                  ['mesa', 2110, 15],
-                  ['shore', 2720, 17.5],
-                  ['autumn', 3420, 14],
-                  ['ridge', 4390, 16.3],
-                  ['winter', 5040, 14],
-                  ['orchard', 5800, 13],
-                  ['flowers', 6640, 16.2],
-                  ['ghats', 7370, 13],
-                  ['moor', 8120, 17],
-                ]) {
+    : ghats
+      ? ghatViews
+      : spiti
+        ? spitiViews
+        : coast
+          ? coastViews
+          : canyon
+            ? canyonViews
+            : verge
+              ? vergeViews
+              : foliage
+                ? foliageViews
+                : [
+                    ['pass', 0, 16],
+                    ['wood', 655, 12],
+                    ['plains', 1370, 16.5],
+                    ['mesa', 2110, 15],
+                    ['shore', 2720, 17.5],
+                    ['autumn', 3420, 14],
+                    ['ridge', 4390, 16.3],
+                    ['winter', 5040, 14],
+                    ['orchard', 5800, 13],
+                    ['flowers', 6640, 16.2],
+                    ['ghats', 7370, 13],
+                    ['moor', 8120, 17],
+                  ]) {
     if (study) await page.evaluate((p) => (window.verge = p), camera.length ? [s, ...camera] : null)
-    await stage(s, time, 0, 0, 1.8, 1.32)
+    await stage(s, time, 0, ghats && name === 'rain' ? 5 : 0, 1.8, 1.32)
     const pose = await page.evaluate(() => {
       const { view, atm, renderer, world } = window.aether
       return {
@@ -228,9 +243,13 @@ try {
       spiti ? 'Spiti bend' : coast ? 'Coastal bend' : canyon ? 'Canyon bend' : 'Forest bend',
       run,
     )
-    assert.ok(run.end >= (crossing ? 1349 : 837) && !run.missing && !run.collisions && run.rebases === 1)
     assert.ok(
-      run.maxTexelShift < 0.01 && (crossing || canyon || spiti || run.peakTrees > 0) && !run.overflow,
+      run.end >= (crossing ? 1349 : 837) && !run.missing && !run.collisions && run.rebases === 1,
+    )
+    assert.ok(
+      run.maxTexelShift < 0.01 &&
+        (crossing || canyon || spiti || run.peakTrees > 0) &&
+        !run.overflow,
     )
     assert.deepEqual(errors, [])
   }
@@ -282,7 +301,10 @@ try {
         (b) => window.aether.ride.c.biome === b && !window.aether.world.rebuilding,
         biome,
       )
-      assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('aether-1')).biome), biome)
+      assert.equal(
+        await page.evaluate(() => JSON.parse(localStorage.getItem('aether-1')).biome),
+        biome,
+      )
       assert.deepEqual(errors, [])
     }
     console.log('Checked Worlds selection and persistence')

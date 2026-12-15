@@ -92,7 +92,9 @@ try {
     await page.locator('#subject').click()
     await page.getByRole('heading', { name: 'Rider detail' }).waitFor({ timeout: 4000 })
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
-    await page.locator('#field img').evaluateAll((images) => Promise.all(images.map((i) => i.decode())))
+    await page
+      .locator('#field img')
+      .evaluateAll((images) => Promise.all(images.map((i) => i.decode())))
     for (const bike of ['vortex', 'nomad', 'atlas']) {
       await page.locator('[data-bike="' + bike + '"]').click()
       for (const shot of ['reach', 'turn', 'helmet', 'brake', 'cockpit', 'back']) {
@@ -121,12 +123,14 @@ try {
       'm5-canyon',
       'm5-coast',
       'm5-spiti',
+      'm5-ghats',
       'm5-crags',
       'm5-bridge',
     ]) {
       const canyon = folderName === 'm5-canyon'
       const coast = folderName === 'm5-coast'
       const spiti = folderName === 'm5-spiti'
+      const ghats = folderName === 'm5-ghats'
       const crags = folderName === 'm5-crags'
       const bridges = folderName === 'm5-bridge'
       const verge = folderName === 'm5-verge'
@@ -135,7 +139,9 @@ try {
       const landscapes = folderName === 'm5-landscapes'
       const foliage = folderName === 'm5-foliage'
       await page.goto(pathToFileURL('docs/benchmarks/' + folderName + '/compare.html').href)
-      const views = await page.locator('option').evaluateAll((options) => options.map((o) => o.value))
+      const views = await page
+        .locator('option')
+        .evaluateAll((options) => options.map((o) => o.value))
       assert.equal(views.length, shadowStudy ? 11 : landscapes ? 12 : 8)
       for (const shot of views) {
         await page.locator('#scene').selectOption(shot)
@@ -156,29 +162,31 @@ try {
       await page
         .locator('#scene')
         .selectOption(
-          bridges
-            ? 'spitientry'
-            : crags
-              ? 'cut'
-              : spiti
-                ? 'river'
-                : coast
-                  ? 'bridge'
-                  : canyon
-                    ? 'valley'
-                    : verge
-                      ? 'log'
-                      : motion
-                        ? 'front'
-                        : shadowStudy
-                          ? 'rail'
-                          : landscapes
-                            ? 'plains'
-                            : foliage
-                              ? 'wood'
-                              : 'alpine',
+          ghats
+            ? 'forest'
+            : bridges
+              ? 'spitientry'
+              : crags
+                ? 'cut'
+                : spiti
+                  ? 'river'
+                  : coast
+                    ? 'bridge'
+                    : canyon
+                      ? 'valley'
+                      : verge
+                        ? 'log'
+                        : motion
+                          ? 'front'
+                          : shadowStudy
+                            ? 'rail'
+                            : landscapes
+                              ? 'plains'
+                              : foliage
+                                ? 'wood'
+                                : 'alpine',
         )
-      if (foliage || motion || verge || canyon || coast || spiti || crags || bridges) {
+      if (foliage || motion || verge || canyon || coast || spiti || ghats || crags || bridges) {
         await page.locator('#zoom').click()
         assert.equal(await page.locator('#zoom').getAttribute('aria-pressed'), 'true')
         assert.ok(

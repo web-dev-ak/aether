@@ -37,7 +37,8 @@ function wind(
     s.vertexShader =
       'uniform float clock,wind;\n' +
       (tree
-        ? 'attribute vec2 crop;uniform float firReach,leafPass;varying float farWeight;\n' + crownMotion
+        ? 'attribute vec2 crop;uniform float firReach,leafPass;varying float farWeight;\n' +
+          crownMotion
         : '') +
       s.vertexShader.replace(
         '#include <begin_vertex>',
@@ -96,6 +97,7 @@ export class Materials {
   canyon = { value: 0 }
   coast = { value: 0 }
   ridge = { value: 0 }
+  ghats = { value: 0 }
   fjord = { value: 0 }
   wet = { value: 0 }
   writeRoadMask = { value: 0 }
@@ -225,6 +227,22 @@ export class Materials {
         diffuseColor.rgb=mix(diffuseColor.rgb,bank,ridge);
         faceMask=max(faceMask,ridge*rockExposure);
       }
+      float seepage=0.;
+      if(ghats>.001){
+        float exposure=1.-smoothstep(.61,.92,min(slope,rockAxis.y)-.12*n);
+        vec3 mineral=texture2D(wallMap,bedding+patches.rg*.085).rgb;
+        float trace=texture2D(shoulderMap,vec2(wp.z*.1875+wp.x*.083,wp.y*.022)).g;
+        float streak=smoothstep(.19,.46,trace+.58*patches.g);
+        float runoff=smoothstep(.62,.98,vVerge.y);
+        float drain=1.-smoothstep(.45,2.,abs(vVerge.x-5.+patches.g));
+        seepage=ghats*max(drain,exposure)*clamp(.15*streak+.52*runoff*streak+wetness*.84,0.,1.);
+        vec3 face=mineral*vec3(.59,.56,.51)*(.75+.54*mineral.r-.23*streak);
+        float moss=smoothstep(.47,.91,slope+patches.r*.94-.22*streak);
+        face=mix(face,patches*vec3(.29,.46,.13),moss*.77);
+        vec3 soil=diffuseColor.rgb*vec3(.56,.63,.51);
+        diffuseColor.rgb=mix(diffuseColor.rgb,mix(soil,face,exposure),ghats);
+        faceMask=max(faceMask,ghats*exposure);
+      }
       // Loose gravel and leaf litter extend beyond the edge of the
       // apron. The fine breakup and the broader drifts follow the ground.
       if(vVerge.x<4. || vVerge.y>.01){
@@ -236,6 +254,7 @@ export class Materials {
         float edge=1.-smoothstep(.72,1.48+.79*pocket,vVerge.x+.9*(grit.g-.26));
         diffuseColor.rgb=mix(diffuseColor.rgb,grit*vec3(.298,.282,.25)*(1.-.49*wetness),edge);
       }
+      diffuseColor.rgb*=1.-.37*seepage;
       float silt=(1.-smoothstep(waterY+.28,waterY+2.65,wp.y+n*2.4));
       diffuseColor.rgb=mix(diffuseColor.rgb,mix(cliff*.56,cliff*vec3(.39,.42,.47),ridge),silt);
       float powder=smoothstep(.46,.938,slope+.083*n);
@@ -246,6 +265,7 @@ export class Materials {
         canyon: this.canyon,
         coast: this.coast,
         ridge: this.ridge,
+        ghats: this.ghats,
         wallMap: { value: t.gneiss },
         waterY: this.waterY,
         cutMap: { value: t['quarry-Diffuse'] },
@@ -264,6 +284,10 @@ export class Materials {
         'attribute vec2 verge;varying vec2 vVerge;\n' +
         s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvVerge=verge;')
       s.fragmentShader = 'varying vec2 vVerge;\n' + s.fragmentShader
+      s.fragmentShader = s.fragmentShader.replace(
+        '#include <roughnessmap_fragment>',
+        '#include <roughnessmap_fragment>\nroughnessFactor *= 1.-.69*seepage;',
+      )
       s.fragmentShader = s.fragmentShader.replace(
         '#include <normal_fragment_maps>',
         `
@@ -318,7 +342,10 @@ export class Materials {
       form.call(this.concrete, shader, r)
       shader.vertexShader =
         'varying vec2 archUV;\n' +
-        shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n archUV=uv;')
+        shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          '#include <begin_vertex>\n archUV=uv;',
+        )
       shader.fragmentShader = 'varying vec2 archUV;\n' + shader.fragmentShader
     }
     this.granite = new T.MeshStandardMaterial({
@@ -338,8 +365,13 @@ export class Materials {
       vec3 tone=mix(diffuseColor.rgb,vec3(grey),.86);
       float fracture=smoothstep(.06,.37,grit.g+.23*diffuseColor.r);
       diffuseColor.rgb=(tone*.73+.27*grit)*mix(.68,1.38,fracture)*mix(.53,1.12,damp);
+      if(ghats>.001){
+        float up=(vec4(normalize(vNormal),0.)*viewMatrix).y;
+        float cover=smoothstep(.21,.88,up+grit.g*1.34);
+        diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.5,.49,.44),vec3(.34,.53,.15),cover),ghats);
+      }
       `,
-      { waterY: this.waterY, gritMap: { value: t.rock } },
+      { waterY: this.waterY, gritMap: { value: t.rock }, ghats: this.ghats },
     )
     // Use metre-scale projections for each flat face. Both texture and
     // normal map follow the same bedding across neighboring instances.

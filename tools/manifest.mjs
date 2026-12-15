@@ -31,6 +31,13 @@ const items = [
     ),
   ),
   open(
+    'agumbe.webp',
+    'Mapzen / U.S. Geological Survey / NASA',
+    'https://registry.opendata.aws/terrain-tiles/',
+    'Adapted global terrain elevation and horizon data',
+    'notices/terrain.txt',
+  ),
+  open(
     'spiti.webp',
     'Mapzen / U.S. Geological Survey / NASA',
     'https://registry.opendata.aws/terrain-tiles/',
