@@ -1,5 +1,9 @@
 # Performance and validation
 
+## M5.3 · Agumbe Ghat · 16 December 2026
+
+[Western Ghats timings and matched views](docs/benchmarks/m5-ghats/README.md#checks) cover the new survey terrain, damp rock shading and extra broadleaf crowns. Two fixed 1080p runs averaged 59.3 and 60.0 FPS after warmup. Five intervals exceeded 33.4 ms in the first run and zero in the second. Both runs lasted 24 seconds including five seconds of warmup. Check the added geometry on a longer wet ride before increasing tree density.
+
 ## M5.4 · Sustained frame pacing · 16 December 2026
 
 [Benchmark method](docs/benchmarks/m5-bridge/README.md#sustained-riding) · [First pair](docs/benchmarks/m5-bridge/sustained.json) · [Reversed route order](docs/benchmarks/m5-bridge/repeat.json)
