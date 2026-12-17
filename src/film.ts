@@ -2,6 +2,7 @@ import * as T from 'three'
 import { damp, type Settings } from './config'
 import type { Atmosphere } from './atmosphere'
 import { WheelExposure, wheelExposure, type Wheels } from './wheel-exposure'
+import { rollingRadius } from './physics'
 
 // Single resolve pass over the linear HDR scene. UI stays in DOM space.
 // Opposite depth samples cancel most of the response on sloping surfaces.
@@ -12,6 +13,8 @@ uniform vec2 pixel, planes;
 uniform vec3 solar, surfaceNormal;
 uniform mat4 projection, unproject;
 uniform mat4 previousClip;
+uniform vec4 contactShadowA,contactShadowB;
+uniform vec3 contactSunOffset;
 uniform float wet;
 uniform bool reduced;
 uniform float aperture, focus, exposure, shutter;
@@ -26,6 +29,19 @@ vec4 sceneTexel(vec2 uv) {
  return texelFetch(colorBuffer,clamp(ivec2(floor(uv*vec2(size))),ivec2(0),size-1),0);
 }
 ${wheelExposure}
+// Road pixels in the moving contact shadow are still tagged as road. Do
+// not reproject those pixels as though the shadow belonged to the scenery.
+float distanceFromSpan(vec3 p,vec3 a,vec3 b){
+ vec3 axis=b-a;
+ return length(p-a-axis*clamp(dot(p-a,axis)/max(.012,dot(axis,axis)),0.,1.));
+}
+float sceneryResponse(vec3 here){
+ if(contactShadowA.w<.5)return 1.;
+ vec3 a=contactShadowA.xyz,b=contactShadowB.xyz;
+ float contactDistance=distanceFromSpan(here,a,b);
+ float shadow=distanceFromSpan(here,a+contactSunOffset,b+contactSunOffset);
+ return smoothstep(.65,1.24,min(contactDistance,shadow+.18));
+}
 // Screen-space ray march from wet asphalt. Only pavement writes a mask
 // below one in HDR alpha. The environment probe fills offscreen gaps.
 vec3 reflection(vec3 base,vec3 start,vec3 roadNormal,float mask){
@@ -175,7 +191,8 @@ void main(){
   vec4 ray=unproject*vec4(st*2.-1.,1.,1.);
   vec3 here=ray.xyz*(-z/ray.z);
     vec4 prior=previousClip*vec4(here,1.);
-    vec2 offset=(prior.xy/max(.01,prior.w)*.5+.5-st)*shutter*.5/pixel;
+    float stable=sceneryResponse(here);
+    vec2 offset=(prior.xy/max(.01,prior.w)*.5+.5-st)*shutter*.5*stable/pixel;
     float extent=length(offset);
     if(extent>.5){
       vec2 delta=offset*pixel*min(1.,4./extent);
@@ -187,6 +204,10 @@ void main(){
         float gap=abs(distanceAt(uv)-z)/z;
         vec4 tap=sceneTexel(uv);
         float k=vehicle(tap.a)?0.:1.-smoothstep(.025,.09,gap);
+        if(k>0. && stable<.999){
+          vec3 tapRay=(unproject*vec4(uv*2.-1.,1.,1.)).xyz;
+          k*=sceneryResponse(tapRay*(-distanceAt(uv)/tapRay.z));
+        }
         sum+=tap.rgb*k;
         weight+=k;
       }
@@ -253,6 +274,8 @@ export class Film {
   ortho = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)
   size = new T.Vector2()
   point = new T.Vector3()
+  private contact = new T.Vector3()
+  private contactNormalMatrix = new T.Matrix3()
   exposure = 1
   reduced = false
   uniforms = {
@@ -263,6 +286,9 @@ export class Film {
     projection: { value: new T.Matrix4() },
     unproject: { value: new T.Matrix4() },
     previousClip: { value: this.motion.previousClip },
+    contactShadowA: { value: new T.Vector4() },
+    contactShadowB: { value: new T.Vector4() },
+    contactSunOffset: { value: new T.Vector3() },
     surfaceNormal: { value: new T.Vector3() },
     solar: { value: new T.Vector3() },
     pixel: { value: new T.Vector2() },
@@ -382,6 +408,23 @@ export class Film {
       const blur = output || reduced || this.c.reducedMotion ? 0 : this.c.blur
       this.front.update(cam, wheels?.front, wheels?.wheelF ?? 0, blur)
       this.rear.update(cam, wheels?.rear, wheels?.wheelR ?? 0, blur)
+      u.contactShadowA.value.w = 0
+      if (wheels && u.shutter.value > 0) {
+        const contact = this.contact
+        const mark = (wheel: T.Object3D, out: T.Vector4) => {
+          contact.setFromMatrixPosition(wheel.matrixWorld)
+          contact.y -= rollingRadius
+          contact.applyMatrix4(cam.matrixWorldInverse)
+          out.set(contact.x, contact.y, contact.z, 1)
+        }
+        mark(wheels.front, u.contactShadowA.value)
+        mark(wheels.rear, u.contactShadowB.value)
+        // Estimate the low trailing shadow, but bound the protected wake.
+        u.contactSunOffset.value
+          .set(-atm.sun.x, 0, -atm.sun.z)
+          .multiplyScalar(0.31 / Math.max(0.23, atm.sun.y))
+          .applyMatrix3(this.contactNormalMatrix.setFromMatrix4(cam.matrixWorldInverse))
+      }
       this.point.copy(cam.position).addScaledVector(atm.sun, 4000).project(cam)
       const p = this.point
       u.solar.value.set(

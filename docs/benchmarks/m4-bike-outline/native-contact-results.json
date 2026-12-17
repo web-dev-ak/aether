@@ -1,0 +1,98 @@
+{
+  "vehicleMembershipChanges": 0,
+  "wheelMembershipChanges": 0,
+  "after": {
+    "outsideAnyTireHull": {
+      "samples": 738,
+      "absMean": 1.66173,
+      "darkOver4": 24,
+      "brightOver4": 24,
+      "p95Abs": 4.7152
+    },
+    "outsideHullUpper": {
+      "samples": 180,
+      "absMean": 1.82771,
+      "darkOver4": 8,
+      "brightOver4": 8,
+      "p95Abs": 5.0
+    },
+    "outsideHullLower": {
+      "samples": 558,
+      "absMean": 1.60819,
+      "darkOver4": 16,
+      "brightOver4": 16,
+      "p95Abs": 4.2126
+    },
+    "distantRoad": {
+      "samples": 46255,
+      "absMean": 2.58831,
+      "darkOver4": 4490,
+      "brightOver4": 4849,
+      "p95Abs": 8.0
+    },
+    "wheel": {
+      "samples": 2164,
+      "absMean": 5.47049,
+      "darkOver4": 340,
+      "brightOver4": 506,
+      "p95Abs": 21.47808
+    },
+    "body": {
+      "samples": 10672,
+      "absMean": 0.0,
+      "darkOver4": 0,
+      "brightOver4": 0,
+      "p95Abs": 0.0
+    }
+  },
+  "candidate": {
+    "outsideAnyTireHull": {
+      "samples": 738,
+      "absMean": 0.28814,
+      "darkOver4": 1,
+      "brightOver4": 2,
+      "p95Abs": 2.0
+    },
+    "outsideHullUpper": {
+      "samples": 180,
+      "absMean": 1.15318,
+      "darkOver4": 1,
+      "brightOver4": 2,
+      "p95Abs": 3.0722
+    },
+    "outsideHullLower": {
+      "samples": 558,
+      "absMean": 0.00909,
+      "darkOver4": 0,
+      "brightOver4": 0,
+      "p95Abs": 0.0
+    },
+    "distantRoad": {
+      "samples": 46255,
+      "absMean": 2.587,
+      "darkOver4": 4489,
+      "brightOver4": 4845,
+      "p95Abs": 8.0
+    },
+    "wheel": {
+      "samples": 2164,
+      "absMean": 5.47059,
+      "darkOver4": 340,
+      "brightOver4": 506,
+      "p95Abs": 21.47808
+    },
+    "body": {
+      "samples": 10672,
+      "absMean": 0.0,
+      "darkOver4": 0,
+      "brightOver4": 0,
+      "p95Abs": 0.0
+    }
+  },
+  "staticDifferenceNearTire": 0.01132,
+  "staticDifferenceOnBike": 0.0,
+  "sourceAlignment": {
+    "posesEqual": true,
+    "filmOffPoseEqual": true
+  }
+}
