@@ -1,0 +1,18 @@
+{
+  "production": true,
+  "revision": "ff412e8",
+  "device": "Chromium desktop / SwiftShader",
+  "events": [
+    "Committed production ready",
+    "Old Growth selection did not overwrite Sakura save",
+    "Continue restored saved biome, seed and station",
+    "Saved Sakura Hills ride rendered",
+    "Pause/Escape discards Red Canyon draft and restores Sakura ride"
+  ],
+  "errors": [],
+  "resume": {
+    "place": "Sakura Hills",
+    "speed": 29,
+    "distance": "4.20 km"
+  }
+}

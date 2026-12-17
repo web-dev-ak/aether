@@ -40,8 +40,24 @@ this world** applies it without starting a new ride. From the title,
 - **Build and regression suite:** the production build succeeded; 195 of
   195 Vitest tests passed using two workers and a 30-second test timeout.
 
-The full saved-ride HUD smoke stalled on software WebGL. Verify Continue and
-Ride this world in a hardware-accelerated browser during playtesting.
+The longer combined smoke stalled on software WebGL; targeted follow-ups
+verified the two ride paths separately:
+
+- [Committed `ff412e8` desktop Continue](resume-only.json), 900 × 580
+  Chromium with SwiftShader: applying Old Growth Forest from the title
+  preserved the saved Sakura Hills trip. Continue restored its seed and
+  station and rendered live Sakura Hills at 29 km/h with 4.20 km on the
+  display. A Red Canyon draft opened from Pause was discarded with Escape,
+  returning to Sakura Hills.
+- [Focused touch Ride this world](ride-only.json), 390 × 740 emulated
+  Chromium touch with SwiftShader: tapping Autumn Forest and **Ride this
+  world** entered the live Autumn Forest ride at 14 km/h and saved the
+  selected world preference. The JavaScript matches the committed build;
+  this run preceded the final landscape CSS adjustment.
+- The initial 844 × 390 landscape tap was blocked by the pinned action bar.
+  The [separate final-layout fixture](landscape-reach.json) verified that the
+  previously blocked tile and both world actions were reachable after the
+  layout change. A full narrow-landscape ride was not rerun.
 
 A successful menu test is not a visual-scene, physical-device, frame pacing,
 accessibility or complete Fjord-ride approval. M8.1 stays in progress.

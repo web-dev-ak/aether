@@ -1,0 +1,74 @@
+{
+  "status": "partial",
+  "production": true,
+  "software": true,
+  "seedRidePreferences": false,
+  "results": {
+    "desktop": {
+      "viewport": {
+        "width": 900,
+        "height": 580
+      },
+      "actions": [
+        {
+          "label": "First Start Ride goes directly to the live default ride; no world or bike setup required",
+          "ms": 34946
+        },
+        {
+          "label": "Quick Setup changes camera, weather and auto-ride; Done returns to ride",
+          "ms": 46716
+        },
+        {
+          "label": "All 40 legacy settings reachable, MPH change persisted and closing Settings returned to Quick Setup",
+          "ms": 52713
+        },
+        {
+          "label": "Escape returns to exact Pause opener; keyboard Enter on Resume goes back to ride",
+          "ms": 53493
+        },
+        {
+          "label": "Returning Continue and alternate New Ride remain distinct; cancelling New Ride preserves the save",
+          "ms": 54067
+        },
+        {
+          "label": "Continue restores the saved motorcycle, seed and station in the live HUD",
+          "ms": 85821
+        }
+      ]
+    },
+    "touch": {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "actions": [
+        {
+          "label": "First Start Ride goes directly to the live default ride; no world or bike setup required",
+          "ms": 29136
+        },
+        {
+          "label": "Quick Setup changes camera, weather and auto-ride; Done returns to ride",
+          "ms": 66871
+        }
+      ],
+      "notEstablished": [
+        "All Settings categories and legacy controls",
+        "Landscape Done and Resume",
+        "Saved Continue into live ride"
+      ]
+    }
+  },
+  "browser": "Chromium 158.0.8127.0, headless with SwiftShader",
+  "baseline": "ff412e8",
+  "testedBundle": {
+    "index-B1y7OagJ.css": "cb317bc02aed7536565c98f4d4ef7bec0a95858c8cab44ab6f7cee2cf9b17f41",
+    "index-DwRRLatX.js": "a62d55c179efe54c88e8e20af9d8d9d5d238781b454aa30313386041c3b629b8"
+  },
+  "notes": [
+    "Tested a frozen menu integration candidate; the final styling moves Done and Controls Back to the header.",
+    "Rendering and audio preferences were reduced for software WebGL; no world, bike, input or ride save was pre-seeded.",
+    "Software-mode actions use native mouse or emulated touch coordinates with verified hit targets. Weather uses the browser selectOption API.",
+    "Time values are checkpoint order and elapsed runner time, not hardware performance measurements.",
+    "No physical device or controller was tested. Menu screenshots are separate UI fixtures, not captures of this production run."
+  ]
+}

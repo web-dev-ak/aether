@@ -1,5 +1,6 @@
 import * as T from 'three'
 import './style.css'
+import './menu.css'
 import {
   defaults,
   fjordRide,
@@ -119,17 +120,50 @@ async function init() {
   const stats = document.getElementById('stats')!,
     keys = new Set<number>(),
     ridingInput = new RideControls(),
-    stack: Mode[] = []
+    stack: { mode: Mode; focus?: string }[] = []
+  let gatedRideButtons = 0
   const terrainKeys = ['biome', 'seed', 'bends', 'hills', 'peaks', 'width', 'surface'] as const
   const atmosphereKeys = ['time', 'weather', 'rate'] as const
   const atlasSettings = [...terrainKeys, ...atmosphereKeys] as const
   let worldDraft: Settings | undefined
   let beforeFjord: Settings | undefined
-  const paint = () => menu.render(
-    saved,
-    menu.mode === 'world' && worldDraft ? worldDraft : world.selected,
-    stack.at(-1) === 'menu',
-  )
+  const focusTarget = (el: Element | null) => {
+    if (!(el instanceof HTMLElement) || !ui.contains(el)) return undefined
+    if (el.dataset.do) return `[data-do="${CSS.escape(el.dataset.do)}"]`
+    if (el.dataset.key) return `[data-key="${CSS.escape(el.dataset.key)}"]`
+    if (el.matches('summary') && el.parentElement?.dataset.menuDetails)
+      return `[data-menu-details="${CSS.escape(el.parentElement.dataset.menuDetails)}"] > summary`
+    return undefined
+  }
+  const backLabel = () => {
+    const origin = stack.at(-1)?.mode
+    return origin === 'menu' ? 'Back to Home'
+      : origin === 'pause' ? 'Back to Pause'
+      : origin === 'quick' ? 'Back to Ride Setup'
+      : origin === 'settings' ? 'Back to Settings'
+      : origin === 'ride' ? 'Resume Ride' : 'Back'
+  }
+  const paint = (preserve = false) => {
+    const focus = preserve && focusTarget(document.activeElement)
+    const current = ui.firstElementChild
+    const top = preserve && current instanceof HTMLElement ? current.scrollTop : 0
+    const disclosures = preserve
+      ? [...ui.querySelectorAll<HTMLDetailsElement>('details')].map(detail => detail.open)
+      : []
+    menu.render(
+      saved,
+      menu.mode === 'world' && worldDraft ? worldDraft : world.selected,
+      stack.at(-1)?.mode === 'menu',
+      { backLabel: backLabel(), distance: ride.state.km, auto: ride.state.auto },
+    )
+    if (preserve) {
+      ui.querySelectorAll<HTMLDetailsElement>('details').forEach((detail, i) => {
+        if (i < disclosures.length) detail.open = disclosures[i]
+      })
+      if (ui.firstElementChild instanceof HTMLElement) ui.firstElementChild.scrollTop = top
+      if (focus) ui.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true })
+    }
+  }
 
   // Only the dedicated Vite benchmark build can install trace/replay hooks.
   const probe =
@@ -207,7 +241,7 @@ async function init() {
     world.reset(next, relocate)
     if (!world.rebuilding) installRoad(relocate)
   }
-  function open(mode: Mode, push = true) {
+  function open(mode: Mode, push = true, opener?: string, restore?: string) {
     const leavingAtlas = menu.mode === 'world' && mode !== 'world' && !push
     if (mode === 'world' && !worldDraft) {
       worldDraft = world.selected
@@ -217,7 +251,11 @@ async function init() {
       beforeFjord = undefined
     }
     if (menu.mode === 'ride') document.getElementById('note')!.classList.remove('show')
-    if (push) stack.push(menu.mode)
+    if (push) stack.push({
+      mode: menu.mode,
+      focus: opener ? `[data-do="${CSS.escape(opener)}"]` : focusTarget(document.activeElement),
+    })
+    if (mode === 'ride') gatedRideButtons = lastButtons
     menu.mode = mode
     accumulator = 0
     presentation.reset()
@@ -237,8 +275,16 @@ async function init() {
     if (mode === 'ride' && parked) parked = false
     if (mode !== 'ride' && mode !== 'world' && !leavingAtlas) persist()
     paint()
-    if (mode === 'world') worldDraft && menu.updateAtlas(worldDraft, true)
-    else if (leavingAtlas) ui.querySelector<HTMLButtonElement>('[data-do="world"]')?.focus({ preventScroll: true })
+    if (mode === 'world') {
+      if (worldDraft) menu.updateAtlas(worldDraft, true)
+    } else {
+      const recovered = restore ? ui.querySelector<HTMLElement>(restore) : null
+      const fallback = mode === 'pause' ? '.pause-resume'
+        : mode === 'quick' ? '.menu-quick [data-do="back"]'
+        : mode === 'menu' ? '.home-launch'
+        : mode === 'ride' ? '' : '[data-do="back"]'
+      ;(recovered ?? (fallback ? ui.querySelector<HTMLElement>(fallback) : null))?.focus({ preventScroll: true })
+    }
   }
   function back() {
     if (menu.hidden) {
@@ -247,7 +293,10 @@ async function init() {
       return
     }
     if (menu.mode === 'ride') open('pause')
-    else if (menu.mode !== 'menu') open(stack.pop() ?? (parked ? 'menu' : 'ride'), false)
+    else if (menu.mode !== 'menu') {
+      const entry = stack.pop()
+      open(entry?.mode ?? (parked ? 'menu' : 'ride'), false, undefined, entry?.focus)
+    }
   }
   function start(resuming: boolean) {
     stack.length = 0
@@ -415,7 +464,7 @@ async function init() {
     previewWorld(Number(cards[next].dataset.world))
   }
   function acceptWorld(rideNow: boolean) {
-    if (!worldDraft || (rideNow && stack.at(-1) !== 'menu')) return
+    if (!worldDraft || (rideNow && stack.at(-1)?.mode !== 'menu')) return
     const previousWorld = world.selected
     const next = { ...previousWorld }
     for (const key of atlasSettings) Object.assign(next, { [key]: worldDraft[key] })
@@ -477,15 +526,33 @@ async function init() {
       }
     }
 
+    if (menu.mode === 'quick' && id.startsWith('quick-camera-')) {
+      const next = Number(id.slice('quick-camera-'.length))
+      if (!Number.isInteger(next) || next < 0 || next >= cameras.length) return
+      c.camera = next
+      view.reset()
+      paint(true)
+      write(world.selected)
+      return
+    }
+    if (id.startsWith('garage-pick-')) {
+      const next = Number(id.slice('garage-pick-'.length))
+      if (menu.mode !== 'garage' || !Number.isInteger(next) || next < 0 || next >= bikes.length) return
+      selectBike(next, id)
+      write(world.selected)
+      return
+    }
     if (id.startsWith('paint')) {
       c.paint = +id.slice(5)
       bike.select()
-      paint()
+      paint(true)
+      write(world.selected)
       return
     }
     if (id.startsWith('tab')) {
       menu.tab = +id.slice(3)
       paint()
+      ui.querySelector<HTMLElement>(`[data-do="${CSS.escape(id)}"]`)?.focus({ preventScroll: true })
       return
     }
     if (id.startsWith('bind')) {
@@ -515,11 +582,15 @@ async function init() {
         break
       case 'auto':
         if (menu.mode === 'ride') ridingInput.set(performance.now(), 'auto', 10, true)
-        else toggle()
+        else {
+          toggle()
+          paint(true)
+          persist()
+        }
         break
       case 'mute':
         c.mute = !c.mute
-        paint()
+        paint(true)
         break
       case 'full':
         void (
@@ -543,17 +614,11 @@ async function init() {
         break
       case 'prev':
       case 'next':
-        c.bike = (c.bike + (id === 'prev' ? bikes.length - 1 : 1)) % bikes.length
-        ride.state.gear = 1
-        bike.select()
-        paint()
-        ui.querySelector<HTMLButtonElement>('[data-do="' + id + '"]')?.focus({
-          preventScroll: true,
-        })
+        selectBike((c.bike + (id === 'prev' ? bikes.length - 1 : 1)) % bikes.length, id)
         break
       case 'defaults':
         c.keys = [...defaults.keys]
-        paint()
+        paint(true)
         break
       case 'capture':
         capture()
@@ -569,9 +634,16 @@ async function init() {
       case 'right':
         break
       default:
-        open(id as Mode)
+        open(id as Mode, true, id)
     }
     write(world.selected)
+  }
+  function selectBike(next: number, focus: string) {
+    c.bike = next
+    ride.state.gear = 1
+    bike.select()
+    paint(true)
+    ui.querySelector<HTMLButtonElement>(`[data-do="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true })
   }
   ui.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest('button')
@@ -584,7 +656,7 @@ async function init() {
       return
     }
     menu.tab = hudTab
-    if (menu.mode === 'settings') paint()
+    if (menu.mode === 'settings') paint(true)
     else open('settings')
   })
   const touchIds = ['gas', 'brake', 'left', 'right', 'rear']
@@ -654,6 +726,10 @@ async function init() {
     if (key.startsWith('fps')) menu.setMeter()
     if (key === 'dynamic') menu.updateMinimum()
     if (key === 'time' || key === 'weather') snap = parked || menu.mode === 'photo'
+    if (key === 'time' && menu.mode === 'quick') {
+      const quickTime = ui.querySelector('[data-quick-time]')
+      if (quickTime) quickTime.textContent = clock(c.time)
+    }
     if (key === 'biome') {
       if (next.biome === FJORD) c.time = 16.55
       else if (next.biome === 9) c.time = 22
@@ -670,7 +746,7 @@ async function init() {
     }
     if (custom) next.quality = 5
     if (rebuild) redraw(next)
-    if (key === 'biome' || key === 'quality') paint()
+    if (key === 'biome' || key === 'quality') paint(true)
     if (['quality', 'scale', 'shadow', 'dynamic', 'minScale', 'limit'].includes(key)) quality()
     if (key === 'touch') resize()
     write(world.selected)
@@ -756,17 +832,27 @@ async function init() {
     delete document.documentElement.dataset.atlasPad
     if (bind >= 0) {
       e.preventDefault()
+      if (e.code === 'Escape') {
+        bind = -1
+        toast('Binding unchanged')
+        return
+      }
       const old = c.keys.indexOf(e.code)
       if (old !== -1) c.keys[old] = c.keys[bind]
       c.keys[bind] = e.code
       bind = -1
       write(world.selected)
-      paint()
+      paint(true)
       toast('Controls updated')
       return
     }
+    if (e.code === 'Escape') {
+      e.preventDefault()
+      if (!e.repeat) back()
+      return
+    }
     if (
-      e.target instanceof HTMLButtonElement &&
+      (e.target instanceof HTMLButtonElement || (e.target instanceof HTMLElement && e.target.matches('summary'))) &&
       ['Enter', 'Space'].includes(e.code) &&
       (menu.mode !== 'ride' || e.target === menu.meter)
     )
@@ -785,12 +871,13 @@ async function init() {
     }
     if (menu.mode === 'menu') {
       if (e.code === 'Enter') {
-        if (!e.repeat) ui.querySelector<HTMLButtonElement>('nav .primary')?.click()
+        if (!e.repeat) ui.querySelector<HTMLButtonElement>('.home-launch')?.click()
         return
       }
       if (['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
         e.preventDefault()
-        const all = [...ui.querySelectorAll<HTMLButtonElement>('nav button')]
+        const all = [...ui.querySelectorAll<HTMLButtonElement>('.home-actions button, .home-shortcuts button')]
+        if (!all.length) return
         const i = all.indexOf(document.activeElement as HTMLButtonElement)
         const direction = e.code === 'ArrowLeft' || e.code === 'ArrowUp' ? -1 : 1
         const from = i < 0 && direction === -1 ? 0 : i
@@ -828,7 +915,7 @@ async function init() {
     resize()
   })
   document.addEventListener('fullscreenchange', () => {
-    paint()
+    paint(true)
     resize()
   })
   window.addEventListener('pagehide', persist)
@@ -897,12 +984,17 @@ async function init() {
       }
       return
     }
-    const buttons = [...ui.querySelectorAll<HTMLButtonElement>(menu.mode === 'menu' ? 'nav button' : 'button:not([disabled])')]
+    const buttons = [...ui.querySelectorAll<HTMLElement>(menu.mode === 'menu'
+      ? '.home-actions button, .home-shortcuts button, .home-tools button'
+      : 'button:not([disabled]), summary')].filter(el => {
+      const collapsed = el.closest('details:not([open])')
+      return el.getClientRects().length && (!collapsed || (el.matches('summary') && el.parentElement === collapsed))
+    })
     if (!buttons.length) return
-    if (tap & 1) (active && buttons.includes(active as HTMLButtonElement)
-      ? active : ui.querySelector<HTMLButtonElement>('.primary') ?? buttons[0]).click()
+    if (tap & 1) (active && buttons.includes(active)
+      ? active : ui.querySelector<HTMLElement>('.menu-primary, .primary') ?? buttons[0]).click()
     else if (tap & (8 | 16 | 32 | 64)) {
-      const index = buttons.indexOf(active as HTMLButtonElement), direction = tap & (8 | 32) ? -1 : 1
+      const index = active ? buttons.indexOf(active) : -1, direction = tap & (8 | 32) ? -1 : 1
       const from = index < 0 && direction < 0 ? 0 : index
       buttons[(from + direction + buttons.length) % buttons.length].focus()
     }
@@ -914,6 +1006,7 @@ async function init() {
     const buttons = pad
       ? pad.buttons.slice(0, 6).reduce((a, b, i) => a + (b.pressed ? 1 << i : 0), 0)
       : 0
+    gatedRideButtons &= buttons
     if (buttons & ~lastButtons & 1) command(9)
     lastButtons = buttons
     ridingInput.gamepad(
@@ -921,7 +1014,7 @@ async function init() {
       axis(0),
       pad?.buttons[7]?.value ?? 0,
       pad?.buttons[6]?.value ?? 0,
-      buttons,
+      buttons & ~gatedRideButtons,
     )
     view.yaw -= axis(2) * dt * 2
     view.pitch = clamp(view.pitch + axis(3) * dt, -0.35, 1.15)

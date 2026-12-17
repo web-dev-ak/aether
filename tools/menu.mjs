@@ -114,24 +114,29 @@ try {
     await ready()
     await check(corners[0])
     await shot(touch ? 'menu-mobile' : 'menu-desktop')
-    await click('next')
-    assert.match(await page.locator('.picker').textContent(), /Spectre/)
-    await click('prev')
     if (!touch) {
-      const nav = page.getByRole('navigation', { name: 'Main menu' })
-      const actions = await nav
-        .locator('button[data-do]')
-        .evaluateAll((buttons) => buttons.map((button) => button.dataset.do))
+      const choices = page.locator('.home-actions button[data-do], .home-shortcuts button[data-do]')
+      const actions = await choices.evaluateAll((buttons) =>
+        buttons.map((button) => button.dataset.do),
+      )
       assert.ok(actions.includes('garage'))
-      // Traverse the real nav order, regardless of where Worlds is presented.
-      for (const action of actions.slice(0, actions.indexOf('garage') + 1)) {
+      await choices.first().focus()
+      // Garage is deliberately secondary now; keyboard traversal still reaches it.
+      for (const action of actions.slice(1, actions.indexOf('garage') + 1)) {
         await press('ArrowRight')
         assert.equal(await page.evaluate(() => document.activeElement?.dataset.do), action)
       }
       await press('Enter')
-      assert(await page.locator('#ui.garage').isVisible())
-      await press('Escape')
+    } else {
+      await click('garage')
     }
+    await page.locator('#ui.garage').waitFor({ state: 'visible' })
+    await click('next')
+    assert.match(await page.locator('.garage-spec h2').textContent(), /Spectre/)
+    await click('prev')
+    assert.match(await page.locator('.garage-spec h2').textContent(), /Vortex/)
+    if (touch) await click('back')
+    else await press('Escape')
     await click('settings')
     await click('tab3')
     await set('fpsStyle', 1)

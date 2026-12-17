@@ -1,0 +1,14 @@
+{
+  "production": true,
+  "device": "Chromium touch / SwiftShader",
+  "events": [
+    "Production ready",
+    "Autumn Forest preview tapped",
+    "New ride HUD entered",
+    "Actual Autumn Forest ride verified"
+  ],
+  "errors": [],
+  "place": "Autumn Forest",
+  "speedKmh": 14,
+  "persisted": 5
+}
