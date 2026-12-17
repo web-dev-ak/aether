@@ -139,6 +139,7 @@ async function init() {
   let beforeOffroad: Pick<Settings, 'time' | 'weather'> | undefined
   let worldDraft: Settings | undefined
   let beforeFjord: Settings | undefined
+  const homePrimary = '.home-launch, [data-do="world-onroad"]'
   const focusTarget = (el: Element | null) => {
     if (!(el instanceof HTMLElement) || !ui.contains(el)) return undefined
     if (el.dataset.do) return `[data-do="${CSS.escape(el.dataset.do)}"]`
@@ -349,7 +350,7 @@ async function init() {
       const recovered = restore ? ui.querySelector<HTMLElement>(restore) : null
       const fallback = mode === 'pause' ? '.pause-resume'
         : mode === 'quick' ? '.menu-quick [data-do="back"]'
-        : mode === 'menu' ? '.home-launch'
+        : mode === 'menu' ? homePrimary
         : mode === 'ride' ? '' : '[data-do="back"]'
       ;(recovered ?? (fallback ? ui.querySelector<HTMLElement>(fallback) : null))?.focus({ preventScroll: true })
     }
@@ -984,7 +985,7 @@ async function init() {
     }
     if (menu.mode === 'menu') {
       if (e.code === 'Enter') {
-        if (!e.repeat) ui.querySelector<HTMLButtonElement>('.home-launch')?.click()
+        if (!e.repeat) ui.querySelector<HTMLButtonElement>(homePrimary)?.click()
         return
       }
       if (['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {

@@ -1,0 +1,398 @@
+{
+  "scope": "Production sky shader with map inputs and a synthetic terrain occluder, not complete game scenes",
+  "reference": "8ec2ebe",
+  "currentShaderSourceSHA256": "e9e0699c59800f3dced4eb90e0b2be261c1f70952d84f68b67ee5326a9866bc2",
+  "errors": [],
+  "width": 640,
+  "height": 360,
+  "renderer": "WebKit WebGL",
+  "catalog": [
+    {
+      "map": "Alpine Pass",
+      "mode": "On Road",
+      "night": {
+        "mean": 32.79087528935185,
+        "max": 220,
+        "changed": 175324,
+        "pixels": 230400
+      },
+      "midday": {
+        "mean": 0,
+        "max": 0,
+        "changed": 0,
+        "pixels": 230400
+      }
+    },
+    {
+      "map": "Himalayan Ridge",
+      "mode": "On Road",
+      "night": {
+        "mean": 32.79087528935185,
+        "max": 220,
+        "changed": 175324,
+        "pixels": 230400
+      },
+      "midday": {
+        "mean": 0,
+        "max": 0,
+        "changed": 0,
+        "pixels": 230400
+      }
+    },
+    {
+      "map": "Western Ghats",
+      "mode": "On Road",
+      "night": {
+        "mean": 32.79087528935185,
+        "max": 220,
+        "changed": 175324,
+        "pixels": 230400
+      },
+      "midday": {
+        "mean": 0,
+        "max": 0,
+        "changed": 0,
+        "pixels": 230400
+      }
+    },
+    {
+      "map": "Flower Valley",
+      "mode": "On Road",
+      "night": {
+        "mean": 32.79087528935185,
+        "max": 220,
+        "changed": 175324,
+        "pixels": 230400
+      },
+      "midday": {
+        "mean": 0,
+        "max": 0,
+        "changed": 0,
+        "pixels": 230400
+      }
+    },
+    {
+      "map": "Pacific Coast",
+      "mode": "On Road",
+      "night": {
+        "mean": 32.79087528935185,
+        "max": 220,
+        "changed": 175324,
+        "pixels": 230400
+      },
+      "midday": {
+        "mean": 0,
+        "max": 0,
+        "changed": 0,
+        "pixels": 230400
+      }
+    },
+    {
+      "map": "Autumn Forest",
+      "mode": "On Road",
+      "night": {
+        "mean": 32.79087528935185,
+        "max": 220,
+        "changed": 175324,
+        "pixels": 230400
+      },
+      "midday": {
+        "mean": 0,
+        "max": 0,
+        "changed": 0,
+        "pixels": 230400
+      }
+    },
+    {
+      "map": "Sakura Hills",
+      "mode": "On Road",
+      "night": {
+        "mean": 32.79087528935185,
+        "max": 220,
+        "changed": 175324,
+        "pixels": 230400
+      },
+      "midday": {
+        "mean": 0,
+        "max": 0,
+        "changed": 0,
+        "pixels": 230400
+      }
+    },
+    {
+      "map": "Red Canyon",
+      "mode": "On Road",
+      "night": {
+        "mean": 32.79087528935185,
+        "max": 220,
+        "changed": 175324,
+        "pixels": 230400
+      },
+      "midday": {
+        "mean": 0,
+        "max": 0,
+        "changed": 0,
+        "pixels": 230400
+      }
+    },
+    {
+      "map": "Nordic Winter",
+      "mode": "On Road",
+      "night": {
+        "mean": 32.79087528935185,
+        "max": 220,
+        "changed": 175324,
+        "pixels": 230400
+      },
+      "midday": {
+        "mean": 0,
+        "max": 0,
+        "changed": 0,
+        "pixels": 230400
+      }
+    },
+    {
+      "map": "Night Highway",
+      "mode": "On Road",
+      "night": {
+        "mean": 27.628165509259258,
+        "max": 211,
+        "changed": 175117,
+        "pixels": 230400
+      },
+      "midday": {
+        "mean": 0,
+        "max": 0,
+        "changed": 0,
+        "pixels": 230400
+      }
+    },
+    {
+      "map": "Endless Journey",
+      "mode": "On Road",
+      "night": {
+        "mean": 32.79087528935185,
+        "max": 220,
+        "changed": 175324,
+        "pixels": 230400
+      },
+      "midday": {
+        "mean": 0,
+        "max": 0,
+        "changed": 0,
+        "pixels": 230400
+      }
+    },
+    {
+      "map": "Fjord Road",
+      "mode": "On Road",
+      "night": {
+        "mean": 32.79087528935185,
+        "max": 220,
+        "changed": 175324,
+        "pixels": 230400
+      },
+      "midday": {
+        "mean": 0,
+        "max": 0,
+        "changed": 0,
+        "pixels": 230400
+      }
+    },
+    {
+      "map": "Golden Plains",
+      "mode": "On Road",
+      "night": {
+        "mean": 32.79087528935185,
+        "max": 220,
+        "changed": 175324,
+        "pixels": 230400
+      },
+      "midday": {
+        "mean": 0,
+        "max": 0,
+        "changed": 0,
+        "pixels": 230400
+      }
+    },
+    {
+      "map": "Old Growth Forest",
+      "mode": "On Road",
+      "night": {
+        "mean": 32.79087528935185,
+        "max": 220,
+        "changed": 175324,
+        "pixels": 230400
+      },
+      "midday": {
+        "mean": 0,
+        "max": 0,
+        "changed": 0,
+        "pixels": 230400
+      }
+    },
+    {
+      "map": "Highland Moor",
+      "mode": "On Road",
+      "night": {
+        "mean": 32.79087528935185,
+        "max": 220,
+        "changed": 175324,
+        "pixels": 230400
+      },
+      "midday": {
+        "mean": 0,
+        "max": 0,
+        "changed": 0,
+        "pixels": 230400
+      }
+    },
+    {
+      "map": "Caucasus Steppe",
+      "mode": "Off Road",
+      "night": {
+        "mean": 32.79476707175926,
+        "max": 220,
+        "changed": 175324,
+        "pixels": 230400
+      },
+      "midday": {
+        "mean": 0,
+        "max": 0,
+        "changed": 0,
+        "pixels": 230400
+      }
+    },
+    {
+      "map": "Icelandic Highlands",
+      "mode": "Off Road",
+      "night": {
+        "mean": 32.79476707175926,
+        "max": 220,
+        "changed": 175324,
+        "pixels": 230400
+      },
+      "midday": {
+        "mean": 0,
+        "max": 0,
+        "changed": 0,
+        "pixels": 230400
+      }
+    },
+    {
+      "map": "Patagonian Steppe",
+      "mode": "Off Road",
+      "night": {
+        "mean": 32.79476707175926,
+        "max": 220,
+        "changed": 175324,
+        "pixels": 230400
+      },
+      "midday": {
+        "mean": 0,
+        "max": 0,
+        "changed": 0,
+        "pixels": 230400
+      }
+    },
+    {
+      "map": "Chachuna Valley",
+      "mode": "Off Road",
+      "night": {
+        "mean": 32.79476707175926,
+        "max": 220,
+        "changed": 175324,
+        "pixels": 230400
+      },
+      "midday": {
+        "mean": 0,
+        "max": 0,
+        "changed": 0,
+        "pixels": 230400
+      }
+    }
+  ],
+  "highway": {
+    "mean": 0,
+    "max": 0,
+    "changed": 0,
+    "pixels": 230400
+  },
+  "highwayWeather": {
+    "mean": 2.8935185185185184e-06,
+    "max": 1,
+    "changed": 2,
+    "pixels": 230400
+  },
+  "clear": {
+    "mean": 32.79087528935185,
+    "max": 220,
+    "changed": 175324,
+    "pixels": 230400
+  },
+  "dusk": {
+    "mean": 7.553923611111111,
+    "max": 106,
+    "changed": 168424,
+    "pixels": 230400
+  },
+  "cloudy": {
+    "mean": 0.6039916087962963,
+    "max": 47,
+    "changed": 107826,
+    "pixels": 230400
+  },
+  "hazy": {
+    "mean": 12.460739293981481,
+    "max": 168,
+    "changed": 168410,
+    "pixels": 230400
+  },
+  "overcast": {
+    "mean": 0,
+    "max": 0,
+    "changed": 0,
+    "pixels": 230400
+  },
+  "daytime": {
+    "mean": 0,
+    "max": 0,
+    "changed": 0,
+    "pixels": 230400
+  },
+  "opposingSky": {
+    "mean": 24.825522280092592,
+    "max": 216,
+    "changed": 176565,
+    "pixels": 230400
+  },
+  "inFront": {
+    "mean": 0,
+    "max": 0,
+    "changed": 0,
+    "pixels": 2401
+  },
+  "aroundTerrain": {
+    "mean": 26.256059027777777,
+    "max": 220,
+    "changed": 157432,
+    "pixels": 230400
+  },
+  "documentationFrames": {
+    "night-before.png": {
+      "from": "night-shared-before.png",
+      "bytes": 37369,
+      "sha256": "5c15d2890f219b4064907f28522dde101582f470f5b49c6eeb0e5ea04545c9d3"
+    },
+    "night-after.png": {
+      "from": "night-shared-after.png",
+      "bytes": 240697,
+      "sha256": "77636b9ed9d670d8ab5a145391ac799e4c81b98d5ee4c4f1037bbab450b2471e"
+    },
+    "occlusion.png": {
+      "from": "night-occlusion.png",
+      "bytes": 212094,
+      "sha256": "ece8e2baaadbe07380f62b67e2ae046fd5cf38be7ceee95f8e62b78cfeaea60a"
+    }
+  }
+}

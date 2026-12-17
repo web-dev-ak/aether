@@ -39,7 +39,7 @@ varying vec3 v;
 uniform sampler2D weather,stars;
 uniform float highway;
 uniform vec3 fog,sun;
-uniform float daylight,highSun,storm,clock,economy;
+uniform float daylight,highSun,storm,clock,economy,veil;
 float field(vec2 p){
  vec2 f=fract(p);
  return texture2D(weather,(floor(p)+f*f*(3.-2.*f)+.5)/256.).r;
@@ -77,6 +77,17 @@ vec3 curtain(vec2 bearing,float h,float phase,float t){
  tint=mix(tint,vec3(.69,.12,1.22),smoothstep(.32,1.22,tail));
  return tint*pulse*(veil+density*(.39+.49*strands+.24*detail));
 }
+// Keep the same curtain on every map. Night Highway still keeps its own
+// starfield, and neither layer changes the sky when the sun is fully up.
+vec3 auroraSky(vec3 d){
+ float h=max(d.y,0.);
+ vec2 bearing=d.xz/max(.001,length(d.xz));
+ float arc=dot(bearing,vec2(.86,-.51));
+ float arcMask=smoothstep(.38,.95,abs(arc))*(1.-smoothstep(.58,.94,h));
+ if(arcMask<=0.) return vec3(0.);
+ float t=clock*.075;
+ return arcMask*(curtain(bearing,h,0.,t)+.48*curtain(bearing,h,.28,-t*.72));
+}
 vec3 highwaySky(vec3 d){
  float h=max(d.y,0.);
  vec2 bearing=d.xz/max(.001,length(d.xz));
@@ -84,10 +95,6 @@ vec3 highwaySky(vec3 d){
  vec2 uv=d.xz/(1.+h);
  float points=texture2D(stars,uv*1.67).r;
  float specks=texture2D(stars,mat2(2.4,-1.8,1.8,2.4)*uv).r;
- float t=clock*.075;
- vec3 aurora=curtain(bearing,h,0.,t)+.48*curtain(bearing,h,.28,-t*.72);
- float arc=dot(bearing,vec2(.86,-.51));
- aurora*=smoothstep(.38,.95,abs(arc))*(1.-smoothstep(.58,.94,h));
  // The bright core and a winding dark dust lane share an inclined galactic plane.
  float latitude=dot(d,normalize(vec3(.54,1.,.36)));
  float warp=cover(uv*10.+32.)-.5;
@@ -103,7 +110,7 @@ vec3 highwaySky(vec3 d){
  sky+=vec3(.18,.024,.092)*exp(-h*8.)*(.5-.5*bearing.x);
  sky+=nebula*(.13*band+.46*core)*clouds;
  sky+=(vec3(.77,.89,1.)*points+vec3(1.,.81,.78)*specks*.53)*(.8+band*2.6*clouds);
- return sky+aurora;
+ return sky;
 }
 void main(){
  vec3 d=normalize(v);
@@ -132,9 +139,14 @@ void main(){
  float star=step(.998,fract(sin(dot(cells,vec2(17.62,72.87)))*41983.));
  vec3 dark=vec3(.003,.008,.024)+vec3(.026,.04,.067)*exp(-altitude*5.);
  dark+=(star*.65*smoothstep(.14,.38,d.y)+smoothstep(.9998,.99993,mu))*(1.-body);
- if(highway>0. && daylight<1.){
+ if(daylight<1.){
    float transmission=1.-body*(.38+.62*storm);
-   dark=mix(dark,highwaySky(d),highway*transmission);
+   if(highway>0.) dark=mix(dark,highwaySky(d),highway*transmission);
+   // Use the same weather attenuation as the old Night Highway gate, now
+   // driven by shared sky uniforms instead of region coverage.
+   float haze=clamp(veil,0.,1.);
+   float lightThrough=transmission*(1.-smoothstep(.24,.98,storm))*(1.-haze*haze);
+   if(lightThrough>0.) dark+=lightThrough*auroraSky(d);
  }
  vec3 c=mix(dark,sky,daylight);
  gl_FragColor=vec4(mix(fog,c,smoothstep(-.04,.122,d.y)),1.);

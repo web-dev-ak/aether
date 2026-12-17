@@ -70,6 +70,21 @@ native input. The separate CPU tests cover manual trail departure and
 rejoin in all four regions. Neither check establishes physical-device
 support or frame rate.
 
+```sh
+npm run build
+npm run check:offroad-mode
+```
+
+## Terrain-only captures
+
+[Caucasus Steppe](offroad-caucasus.webp) · [Icelandic Highlands](offroad-iceland.webp)
+· [Patagonian Steppe](offroad-patagonia.webp) · [Chachuna Valley](offroad-chachuna.webp)
+
+These [960×540 samples](region-captures.json) use the exact graded-terrain
+source at `8ec2ebe` in a Three.js lightbox (seed 9781). There is no ride UI
+or bike. They are separate from both the menu illustrations and a moving
+production capture; the listed geometry counts come from the lightbox.
+
 ## Integrated terrain and ride checks
 
 The [tile generator](../../../src/offroad-world.ts) streams a square around
@@ -89,12 +104,39 @@ samples and ray hits against loaded triangles matched to numerical precision.
 These are deterministic CPU checks, not a frame-rate or rendered-endurance
 measurement.
 
+The [terrain regression tests](../../../tests/offroad-world.test.ts) also
+passed 19 cases, checking shared tile edges, surface and slope sampling,
+horizon joins, and bounded geometry cleanup. The optional trail runs along
+a graded valley instead of straight up a ridge. In an exploratory sample of
+three seeds across all four regions over 16 km per seed and region, the
+highest observed grade was 21.19% along the trail centre and 23.10% on the
+sampled wheel lines. These are observed maxima, not a global grade cap.
+Switching trails off removes the compact dirt ribbon and its grip effect;
+the valley landform remains.
+
+In a separate [Chromium worker integration check](worker-evidence.json), all
+20 scripted moves across the four regions kept ground under the target.
+There were no worker errors. The largest observed foreground enqueue or
+install step was 1.9 ms. After the initial worker warm-up (up to 524 ms),
+background tile settling took 54–185 ms in that fixture. These measurements
+are not presented frames, FPS or sustained-device timing.
+
 ## Outside the first visual pass
 
 The targets above do not stand in for photoreal surface scans, authored cliff
 and gully geology, distinct root and plant forms, realistic wind and erosion,
 or matched screenshots from a moving ride. More natural terrain layering,
-vegetation, landmarks, slope-aware trail routing and wet/dry surface
-transitions need their own ground-level and distant comparisons. Keep the
+vegetation, landmarks, branched trails and wet/dry surface transitions need their own ground-level and distant comparisons. Keep the
 original eight environment review rows open unless their existing evidence
 gates independently pass.
+
+## Follow-up browser receipts
+
+On the final graded build with the night-sky follow-up, twelve [desktop
+checks](production-desktop.json) and seven [emulated phone-touch
+checks](production-touch.json) passed with no page or network errors. Desktop
+adds fresh Enter navigation and the converse save test: a live On Road save
+survives previewing and cancelling Off Road, then reload and Continue. Touch
+checks cover both selectors, live Chachuna, Back, Continue and switching to
+Golden Plains. A software-WebGL touch viewport is not a physical handset
+performance test.
