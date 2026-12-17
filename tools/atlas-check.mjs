@@ -62,6 +62,9 @@ try {
       assert.deepEqual(status, [expected, expected, expected])
     }
     await click('garage')
+    const options = page.locator('details[data-garage-options]')
+    await options.locator('summary').click()
+    assert(await toggle.isVisible())
     assert(await toggle.isChecked())
     if (winter) {
       await toggle.uncheck({ timeout: 4000 })
@@ -70,6 +73,8 @@ try {
       await ready()
       await checkCases(false)
       await click('garage')
+      if (!(await options.evaluate((el) => el.open))) await options.locator('summary').click()
+      assert(await toggle.isVisible())
       assert(!(await toggle.isChecked()))
     }
     await click('next')

@@ -406,9 +406,9 @@ try {
       if (!touch) {
         await click('garage')
         await mode('garage')
-        assert.match(await area.locator('.cycle').textContent(), /Vortex/)
+        assert.match(await area.locator('.garage-spec h2').textContent(), /Vortex/)
         await click('next')
-        assert.match(await area.locator('.cycle').textContent(), /Spectre/)
+        assert.match(await area.locator('.garage-spec h2').textContent(), /Spectre/)
         await click('back')
         await click('settings')
         await mode('settings')

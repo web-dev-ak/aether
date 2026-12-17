@@ -8,7 +8,7 @@ Counts measure checklist items. They do not estimate elapsed time or visual qual
 
 Active — **M8.1 Integrate the experience** · [Priorities by visible impact](REALISM_PLAN.md#priorities-by-visible-impact)
 
-**Current priority · M8.1 Full-screen menu and world previews.** Route Atlas now shows 15 distinct previews and keeps draft changes separate from the saved trip. The real desktop bundle verified browsing and selection; physical-device and complete-ride review remain open. [Menu comparison and browser evidence](docs/benchmarks/m8-world-menu/README.md)
+**Current priority · M8.1 First-ride menu overhaul.** The title separates Start Ride, Continue and New Ride. Pause gives Resume Ride its own action; Ride Setup handles immediate changes, and Settings puts deeper tuning under Advanced. The production browser reached a fresh ride on desktop and emulated touch and restored a saved ride on desktop. [Menu guide and verification](docs/benchmarks/m8-first-ride-menu/README.md)
 
 | Phase | Done | In progress | Left |
 | --- | --- | --- | --- |
@@ -103,7 +103,7 @@ Active — **M8.1 Integrate the experience** · [Priorities by visible impact](R
 
 ## M8 Accept one complete ride
 
-- [ ] [M8.1 Integrate the experience](REALISM_PLAN.md#m8-accept-one-complete-ride) · In progress · [Evidence](docs/benchmarks/m8-world-menu/README.md)
+- [ ] [M8.1 Integrate the experience](REALISM_PLAN.md#m8-accept-one-complete-ride) · In progress · [Evidence](docs/benchmarks/m8-first-ride-menu/README.md)
 - [ ] [M8.2 Run the same maneuver across every system](REALISM_PLAN.md#m8-accept-one-complete-ride) · Planned
 - [ ] [M8.3 Play without the script](REALISM_PLAN.md#m8-accept-one-complete-ride) · Planned
 - [ ] [M8.4 Review and repair](REALISM_PLAN.md#m8-accept-one-complete-ride) · Planned

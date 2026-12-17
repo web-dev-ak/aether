@@ -1,6 +1,8 @@
 # AETHER milestone report
 
-**Active work · Full-screen menu and world previews.** [Menu comparison and browser evidence](docs/benchmarks/m8-world-menu/README.md). Route Atlas adds a preview for all 15 choices, a draft route trace and setup controls without replacing the saved trip when browsing or applying from the title. This is one part of M8.1, not a complete ride or release review.
+**Active work · First-ride menu overhaul.** [Menu guide and verification](docs/benchmarks/m8-first-ride-menu/README.md). Start a fresh ride from the title, see the saved route before continuing, and use Ride Setup for quick changes. Settings keeps Advanced tuning available. Live Garage customization, key rebinding and photo capture need separate checks.
+
+**Previous pass · Full-screen menu and world previews.** [Menu comparison and browser evidence](docs/benchmarks/m8-world-menu/README.md). Route Atlas adds a preview for all 15 choices, a draft route trace and setup controls without replacing the saved trip when browsing or applying from the title. Focused software-rendered production checks restored Sakura Hills and started a new Autumn Forest ride; there is no hardware or release sign-off.
 
 **Previous pass · Six-bike Atlas-level detail pass.** [Per-bike status, asset costs and next checks](docs/benchmarks/m6-fleet-parity/README.md) · [Matched model comparison](docs/benchmarks/m6-fleet-models/README.md) · [Atlas bodywork comparison](docs/benchmarks/m6-atlas-bodywork/compare.html#front) · [Atlas reference study](docs/benchmarks/m6-atlas-bodywork/README.md). Vortex, Nomad, Spectre, Phantom and Monarch have individual detail passes, with Atlas retained as the reference. All six packed assets meet their budgets. Matched dry and wet cockpit and chase reviews remain open.
 
