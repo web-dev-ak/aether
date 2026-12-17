@@ -23,12 +23,28 @@ const circuits = [
     lengths: [182, 336],
   },
   {
+    id: 'spectre',
+    grip: [158, 993, -462],
+    stem: [40, 886, -450],
+    port: [127, 435, -615],
+    guide: [135, 690, -601],
+    lengths: [204, 336],
+  },
+  {
     id: 'nomad',
     grip: [158, 1059, -462],
     stem: [40, 886, -450],
     port: [127, 435, -595],
     guide: [135, 690, -601],
     lengths: [243, 336],
+  },
+  {
+    id: 'monarch',
+    grip: [171, 975, -477],
+    stem: [40, 865, -475],
+    port: [127, 435, -720],
+    guide: [152, 695, -595],
+    lengths: [220, 352],
   },
 ]
 test.each(circuits)(

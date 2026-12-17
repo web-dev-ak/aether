@@ -1,0 +1,1845 @@
+{
+  "baselineRevision": "632012796f47ba267037a571b24b66da40768554",
+  "packedManifestVerified": true,
+  "units": {
+    "bytes": "packed GLB bytes",
+    "triangles": "indexed triangles",
+    "primitives": "packed glTF draw primitives"
+  },
+  "studio": {
+    "renderer": "Three.js r187 · Chromium / SwiftShader",
+    "viewport": {
+      "width": 960,
+      "height": 640
+    },
+    "shots": [
+      "hero",
+      "profile",
+      "far",
+      "nose",
+      "machine",
+      "tail",
+      "controls",
+      "lock-left",
+      "lock-right"
+    ],
+    "pairedModels": 6
+  },
+  "cockpit": {
+    "posesPerModel": 23,
+    "samplesPerCameraPerMetric": 207,
+    "cameras": [
+      "Rider",
+      "Handlebars"
+    ],
+    "fiveUpgradedModels": {
+      "displayObstructionsPerCamera": 0,
+      "nearPlaneIntersectionsPerCamera": 0
+    },
+    "atlas": {
+      "displayObstructionsPerCamera": 24,
+      "nearPlaneIntersectionsPerCamera": 0,
+      "location": "right edge at full left lock only"
+    }
+  },
+  "fixedBodyContactSamples": {
+    "monarch": {
+      "poses": 23,
+      "sites": {
+        "KneeL": {
+          "original": 12,
+          "updated": 12,
+          "newContactPoses": []
+        },
+        "KneeR": {
+          "original": 22,
+          "updated": 22,
+          "newContactPoses": []
+        },
+        "ArmL": {
+          "original": 0,
+          "updated": 0,
+          "newContactPoses": []
+        },
+        "ArmR": {
+          "original": 0,
+          "updated": 0,
+          "newContactPoses": []
+        },
+        "WristL": {
+          "original": 0,
+          "updated": 0,
+          "newContactPoses": []
+        },
+        "WristR": {
+          "original": 0,
+          "updated": 0,
+          "newContactPoses": []
+        },
+        "AnkleL": {
+          "original": 16,
+          "updated": 16,
+          "newContactPoses": []
+        },
+        "AnkleR": {
+          "original": 23,
+          "updated": 23,
+          "newContactPoses": []
+        }
+      }
+    },
+    "phantom": {
+      "poses": 23,
+      "sites": {
+        "KneeL": {
+          "original": 11,
+          "updated": 8,
+          "newContactPoses": []
+        },
+        "KneeR": {
+          "original": 20,
+          "updated": 19,
+          "newContactPoses": []
+        },
+        "ArmL": {
+          "original": 0,
+          "updated": 0,
+          "newContactPoses": []
+        },
+        "ArmR": {
+          "original": 0,
+          "updated": 0,
+          "newContactPoses": []
+        },
+        "WristL": {
+          "original": 9,
+          "updated": 9,
+          "newContactPoses": []
+        },
+        "WristR": {
+          "original": 9,
+          "updated": 9,
+          "newContactPoses": []
+        },
+        "AnkleL": {
+          "original": 16,
+          "updated": 16,
+          "newContactPoses": []
+        },
+        "AnkleR": {
+          "original": 23,
+          "updated": 23,
+          "newContactPoses": []
+        }
+      }
+    },
+    "spectre": {
+      "poses": 23,
+      "sites": {
+        "KneeL": {
+          "original": 12,
+          "updated": 12,
+          "newContactPoses": []
+        },
+        "KneeR": {
+          "original": 20,
+          "updated": 20,
+          "newContactPoses": []
+        },
+        "ArmL": {
+          "original": 0,
+          "updated": 0,
+          "newContactPoses": []
+        },
+        "ArmR": {
+          "original": 0,
+          "updated": 0,
+          "newContactPoses": []
+        },
+        "WristL": {
+          "original": 10,
+          "updated": 9,
+          "newContactPoses": []
+        },
+        "WristR": {
+          "original": 9,
+          "updated": 9,
+          "newContactPoses": []
+        },
+        "AnkleL": {
+          "original": 16,
+          "updated": 16,
+          "newContactPoses": []
+        },
+        "AnkleR": {
+          "original": 23,
+          "updated": 23,
+          "newContactPoses": []
+        }
+      }
+    },
+    "vortex": {
+      "poses": 23,
+      "sites": {
+        "KneeL": {
+          "original": 12,
+          "updated": 12,
+          "newContactPoses": []
+        },
+        "KneeR": {
+          "original": 22,
+          "updated": 22,
+          "newContactPoses": []
+        },
+        "ArmL": {
+          "original": 0,
+          "updated": 0,
+          "newContactPoses": []
+        },
+        "ArmR": {
+          "original": 0,
+          "updated": 0,
+          "newContactPoses": []
+        },
+        "WristL": {
+          "original": 11,
+          "updated": 11,
+          "newContactPoses": []
+        },
+        "WristR": {
+          "original": 13,
+          "updated": 13,
+          "newContactPoses": []
+        },
+        "AnkleL": {
+          "original": 16,
+          "updated": 16,
+          "newContactPoses": []
+        },
+        "AnkleR": {
+          "original": 23,
+          "updated": 23,
+          "newContactPoses": []
+        }
+      }
+    },
+    "nomad": {
+      "poses": 23,
+      "sites": {
+        "KneeL": {
+          "original": 9,
+          "updated": 9,
+          "newContactPoses": []
+        },
+        "KneeR": {
+          "original": 19,
+          "updated": 19,
+          "newContactPoses": []
+        },
+        "ArmL": {
+          "original": 0,
+          "updated": 0,
+          "newContactPoses": []
+        },
+        "ArmR": {
+          "original": 0,
+          "updated": 0,
+          "newContactPoses": []
+        },
+        "WristL": {
+          "original": 0,
+          "updated": 0,
+          "newContactPoses": []
+        },
+        "WristR": {
+          "original": 0,
+          "updated": 0,
+          "newContactPoses": []
+        },
+        "AnkleL": {
+          "original": 16,
+          "updated": 16,
+          "newContactPoses": []
+        },
+        "AnkleR": {
+          "original": 23,
+          "updated": 23,
+          "newContactPoses": []
+        }
+      }
+    }
+  },
+  "models": {
+    "vortex": {
+      "before": {
+        "sha256": "5dd8473d965b869bd33feaafd0d4630e96c337d283d4cb9d9223f5b644989e35",
+        "triangles": 99498,
+        "primitives": 83,
+        "bytes": 1180644,
+        "degenerateTriangles": 0
+      },
+      "after": {
+        "sha256": "fdcc55e17650b68e8570fd97f3b70cd333c372dc37b1b4c70b241a0c1d5b8fac",
+        "triangles": 103440,
+        "primitives": 83,
+        "bytes": 1229900,
+        "degenerateTriangles": 0
+      },
+      "anchors": {
+        "body": {
+          "t": [
+            0,
+            0,
+            0
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "root"
+        },
+        "damper": {
+          "t": [
+            0,
+            0.6828,
+            0.25265
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "root"
+        },
+        "swing": {
+          "t": [
+            0,
+            0.428,
+            0.136
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "root"
+        },
+        "steer": {
+          "t": [
+            0,
+            0.907,
+            -0.431
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "root"
+        },
+        "stand": {
+          "t": [
+            -0.175,
+            0.353,
+            0.143
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "root"
+        },
+        "rearPedal": {
+          "t": [
+            0.205,
+            0.356,
+            0.208
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "root"
+        },
+        "shiftPedal": {
+          "t": [
+            -0.205,
+            0.356,
+            0.208
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "root"
+        },
+        "frontLever": {
+          "t": [
+            0.176,
+            0.94,
+            -0.41
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "steer"
+        },
+        "clutch": {
+          "t": [
+            -0.176,
+            0.94,
+            -0.41
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "steer"
+        },
+        "rear": {
+          "t": [
+            0,
+            0.314,
+            0.715
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "swing"
+        },
+        "slider": {
+          "t": [
+            0,
+            0.314,
+            -0.72
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "steer"
+        },
+        "front": {
+          "t": [
+            0,
+            0.314,
+            -0.72
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "slider"
+        },
+        "throttle": {
+          "t": [
+            0.269,
+            0.927,
+            -0.356
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "steer"
+        }
+      }
+    },
+    "spectre": {
+      "before": {
+        "sha256": "4e3720555556e1f915052f49fd070587160c1dce3ab8505805537c1ccbe87f6a",
+        "triangles": 66890,
+        "primitives": 65,
+        "bytes": 593768,
+        "degenerateTriangles": 0
+      },
+      "after": {
+        "sha256": "3dc0583d3797c0be1a901f3c618dc2e1e566aea4241d6e7821300f75ee33498e",
+        "triangles": 102322,
+        "primitives": 83,
+        "bytes": 1194132,
+        "degenerateTriangles": 0
+      },
+      "anchors": {
+        "body": {
+          "t": [
+            0,
+            0,
+            0
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "root"
+        },
+        "damper": {
+          "t": [
+            0,
+            0.6828,
+            0.25265
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "root"
+        },
+        "swing": {
+          "t": [
+            0,
+            0.428,
+            0.136
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "root"
+        },
+        "steer": {
+          "t": [
+            0,
+            0.907,
+            -0.431
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "root"
+        },
+        "stand": {
+          "t": [
+            -0.175,
+            0.353,
+            0.143
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "root"
+        },
+        "rearPedal": {
+          "t": [
+            0.205,
+            0.356,
+            0.208
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "root"
+        },
+        "shiftPedal": {
+          "t": [
+            -0.205,
+            0.356,
+            0.208
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "root"
+        },
+        "frontLever": {
+          "t": [
+            0.176,
+            0.964,
+            -0.41
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "steer"
+        },
+        "clutch": {
+          "t": [
+            -0.176,
+            0.964,
+            -0.41
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "steer"
+        },
+        "rear": {
+          "t": [
+            0,
+            0.314,
+            0.73
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "swing"
+        },
+        "slider": {
+          "t": [
+            0,
+            0.314,
+            -0.735
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "steer"
+        },
+        "front": {
+          "t": [
+            0,
+            0.314,
+            -0.735
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "slider"
+        },
+        "throttle": {
+          "t": [
+            0.269,
+            0.951,
+            -0.356
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "steer"
+        }
+      }
+    },
+    "atlas": {
+      "before": {
+        "sha256": "606d73bf27341c869f2d65c3eb97f6903f82ee8c5c02d13b1b953671cbc51ae0",
+        "triangles": 108110,
+        "primitives": 104,
+        "bytes": 1469240,
+        "degenerateTriangles": 0
+      },
+      "after": {
+        "sha256": "606d73bf27341c869f2d65c3eb97f6903f82ee8c5c02d13b1b953671cbc51ae0",
+        "triangles": 108110,
+        "primitives": 104,
+        "bytes": 1469240,
+        "degenerateTriangles": 0
+      },
+      "anchors": {
+        "body": {
+          "t": [
+            0,
+            0,
+            0
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "root"
+        },
+        "damper": {
+          "t": [
+            0,
+            0.6828,
+            0.25265
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "root"
+        },
+        "swing": {
+          "t": [
+            0,
+            0.428,
+            0.136
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "root"
+        },
+        "steer": {
+          "t": [
+            0,
+            0.907,
+            -0.431
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "root"
+        },
+        "stand": {
+          "t": [
+            -0.175,
+            0.353,
+            0.143
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "root"
+        },
+        "rearPedal": {
+          "t": [
+            0.205,
+            0.356,
+            0.208
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "root"
+        },
+        "shiftPedal": {
+          "t": [
+            -0.205,
+            0.356,
+            0.208
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "root"
+        },
+        "leftCase": {
+          "t": [
+            -0.25,
+            0.83,
+            0.732
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "root"
+        },
+        "rightCase": {
+          "t": [
+            0.25,
+            0.83,
+            0.732
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "root"
+        },
+        "frontLever": {
+          "t": [
+            0.176,
+            1.13,
+            -0.41
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "steer"
+        },
+        "clutch": {
+          "t": [
+            -0.176,
+            1.13,
+            -0.41
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "steer"
+        },
+        "rear": {
+          "t": [
+            0,
+            0.314,
+            0.76
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "swing"
+        },
+        "slider": {
+          "t": [
+            0,
+            0.314,
+            -0.785
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "steer"
+        },
+        "front": {
+          "t": [
+            0,
+            0.314,
+            -0.785
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "slider"
+        },
+        "throttle": {
+          "t": [
+            0.269,
+            1.117,
+            -0.356
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "steer"
+        }
+      }
+    },
+    "nomad": {
+      "before": {
+        "sha256": "e771529e6d5ad685fe92244c1b8f4a96f6d4be02b168fcd16217a609494a8b8f",
+        "triangles": 96854,
+        "primitives": 82,
+        "bytes": 1158644,
+        "degenerateTriangles": 0
+      },
+      "after": {
+        "sha256": "2fc3040b9177c3016fea73d63fa876037f8c72e1c2210d443d318cf5b9f78747",
+        "triangles": 108602,
+        "primitives": 83,
+        "bytes": 1269804,
+        "degenerateTriangles": 0
+      },
+      "anchors": {
+        "body": {
+          "t": [
+            0,
+            0,
+            0
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "root"
+        },
+        "damper": {
+          "t": [
+            0,
+            0.6828,
+            0.25265
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "root"
+        },
+        "swing": {
+          "t": [
+            0,
+            0.428,
+            0.136
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "root"
+        },
+        "steer": {
+          "t": [
+            0,
+            0.907,
+            -0.431
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "root"
+        },
+        "stand": {
+          "t": [
+            -0.175,
+            0.353,
+            0.143
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "root"
+        },
+        "rearPedal": {
+          "t": [
+            0.205,
+            0.356,
+            0.208
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "root"
+        },
+        "shiftPedal": {
+          "t": [
+            -0.205,
+            0.356,
+            0.208
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "root"
+        },
+        "frontLever": {
+          "t": [
+            0.176,
+            1.03,
+            -0.41
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "steer"
+        },
+        "clutch": {
+          "t": [
+            -0.176,
+            1.03,
+            -0.41
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "steer"
+        },
+        "rear": {
+          "t": [
+            0,
+            0.314,
+            0.72
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "swing"
+        },
+        "slider": {
+          "t": [
+            0,
+            0.314,
+            -0.715
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "steer"
+        },
+        "front": {
+          "t": [
+            0,
+            0.314,
+            -0.715
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "slider"
+        },
+        "throttle": {
+          "t": [
+            0.269,
+            1.017,
+            -0.356
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "steer"
+        }
+      }
+    },
+    "phantom": {
+      "before": {
+        "sha256": "f8a6defcb3adf2af5f2fce386f012d615e584c18ef98c428403ebb8870726b99",
+        "triangles": 63906,
+        "primitives": 65,
+        "bytes": 562016,
+        "degenerateTriangles": 0
+      },
+      "after": {
+        "sha256": "e05fcb6999ea1fd620e3238bd16df86b37f9cabe3470791e92a8507b8003158d",
+        "triangles": 90674,
+        "primitives": 87,
+        "bytes": 1150716,
+        "degenerateTriangles": 0
+      },
+      "anchors": {
+        "body": {
+          "t": [
+            0,
+            0,
+            0
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "root"
+        },
+        "damper": {
+          "t": [
+            0,
+            0.6828,
+            0.25265
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "root"
+        },
+        "swing": {
+          "t": [
+            0,
+            0.428,
+            0.136
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "root"
+        },
+        "steer": {
+          "t": [
+            0,
+            0.907,
+            -0.431
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "root"
+        },
+        "stand": {
+          "t": [
+            -0.175,
+            0.353,
+            0.143
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "root"
+        },
+        "rearPedal": {
+          "t": [
+            0.205,
+            0.356,
+            0.208
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "root"
+        },
+        "shiftPedal": {
+          "t": [
+            -0.205,
+            0.356,
+            0.208
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "root"
+        },
+        "frontLever": {
+          "t": [
+            0.176,
+            1,
+            -0.41
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "steer"
+        },
+        "clutch": {
+          "t": [
+            -0.176,
+            1,
+            -0.41
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "steer"
+        },
+        "rear": {
+          "t": [
+            0,
+            0.314,
+            0.719
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "swing"
+        },
+        "slider": {
+          "t": [
+            0,
+            0.314,
+            -0.711
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "steer"
+        },
+        "front": {
+          "t": [
+            0,
+            0.314,
+            -0.711
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "slider"
+        },
+        "throttle": {
+          "t": [
+            0.269,
+            0.987,
+            -0.356
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "steer"
+        }
+      }
+    },
+    "monarch": {
+      "before": {
+        "sha256": "81619f02ba6440603b10eafc1b61c7c1378f94b417e50d67b55bec519ec65ab1",
+        "triangles": 64718,
+        "primitives": 62,
+        "bytes": 566228,
+        "degenerateTriangles": 0
+      },
+      "after": {
+        "sha256": "3f0e030c4773d2d0091d357f36ee53d45c1b881e2cec9674bcae1d92ce937c24",
+        "triangles": 83974,
+        "primitives": 69,
+        "bytes": 801836,
+        "degenerateTriangles": 0
+      },
+      "anchors": {
+        "body": {
+          "t": [
+            0,
+            0,
+            0
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "root"
+        },
+        "damper": {
+          "t": [
+            0,
+            0.6828,
+            0.25265
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "root"
+        },
+        "swing": {
+          "t": [
+            0,
+            0.428,
+            0.136
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "root"
+        },
+        "steer": {
+          "t": [
+            0,
+            0.907,
+            -0.431
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "root"
+        },
+        "stand": {
+          "t": [
+            -0.175,
+            0.353,
+            0.143
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "root"
+        },
+        "frontLever": {
+          "t": [
+            0.176,
+            0.993,
+            -0.41
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "steer"
+        },
+        "clutch": {
+          "t": [
+            -0.176,
+            0.993,
+            -0.41
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "steer"
+        },
+        "rear": {
+          "t": [
+            0,
+            0.314,
+            0.82
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "swing"
+        },
+        "slider": {
+          "t": [
+            0,
+            0.314,
+            -0.84
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "steer"
+        },
+        "front": {
+          "t": [
+            0,
+            0.314,
+            -0.84
+          ],
+          "q": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "s": [
+            1,
+            1,
+            1
+          ],
+          "parent": "slider"
+        }
+      }
+    }
+  }
+}

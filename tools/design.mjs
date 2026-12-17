@@ -2,6 +2,8 @@
 import { writeFileSync } from 'node:fs'
 import { buildMotorcycleDetails } from './motorcycle.mjs'
 import { atlasWheels } from './atlas.mjs'
+import { buildPhantom } from './phantom.mjs'
+import { buildMonarch } from './monarch.mjs'
 import { buildViaduct } from './viaduct.mjs'
 const palette = {
   paint: ['ed3918', 0.4, 0.19],
@@ -83,6 +85,7 @@ function add(part, mat, geo, smooth = 48) {
   )
 }
 function save(name) {
+  if (process.argv.includes('--monarch') && name !== 'monarch') return
   if (process.argv.includes('--viaduct') && name !== 'viaduct') return
   if (process.argv.includes('--bikes') && !bikeIds.includes(name)) return
   writeFileSync('models/' + name + '.pipe', lines.join('\n') + '\n')
@@ -223,11 +226,12 @@ function bike(id, i) {
     bars = [940, 964, 1130, 1030, 1000, 993][i]
   let seat = cruiser ? 690 : adv ? 844 : 792,
     a = i === 1 ? 'gold' : 'frame'
-  const detail = classic || i === 0 || adv
+  const detail = classic || i === 0 || adv || naked
   const custom =
-    detail &&
-    buildMotorcycleDetails({
+    (detail || i === 1) &&
+    (naked ? buildPhantom : buildMotorcycleDetails)({
       adventure: adv,
+      spectre: i === 1,
       classic,
       f,
       r,
@@ -252,8 +256,12 @@ function bike(id, i) {
         section = key
       },
     })
-  wheel(true, f, [5, 7, 9, 9, 6, 8][i], detail, adv)
-  wheel(false, r, [5, 7, 9, 9, 6, 8][i], detail, adv)
+  const monarch = cruiser && buildMonarch({
+    add, box, move, rot, pipe, cyl, tube, axle, side, extr, pts, pod, f, r, bars, seat,
+    group: (key) => { section = key },
+  })
+  wheel(true, f, [5, 7, 9, 9, 6, 8][i], detail || cruiser, adv)
+  wheel(false, r, [5, 7, 9, 9, 6, 8][i], detail || cruiser, adv)
   section = 'swing'
   for (const d of sides) {
     add(
@@ -290,22 +298,24 @@ function bike(id, i) {
   }
   add('drivePinion', 'titanium', 'gear(19,m=5,h=9,bore=18)' + axle + move(-105, -125, 396))
   add('rearCaliper', 'gold', box(49, 96, 48, 9) + rot(26, 0, 0) + move(108, r + 65, 417))
-  add(
-    'hugger',
-    'carbon',
-    pod([
-      [r - 50, 653, 98, 8],
-      [r + 90, 644, 106, 12],
-      [r + 226, 571, 100, 18],
-      [r + 303, 477, 97, 14],
-    ]),
-  )
-  for (const d of sides)
+  if (!custom?.distinctHugger) {
     add(
-      'huggerMount',
-      'frame',
-      tube(10, [d * 125, r + 195, 361], [d * 99, r + 238, 526], [d * 83, r + 214, 569]),
+      'hugger',
+      'carbon',
+      pod([
+        [r - 50, 653, 98, 8],
+        [r + 90, 644, 106, 12],
+        [r + 226, 571, 100, 18],
+        [r + 303, 477, 97, 14],
+      ]),
     )
+    for (const d of sides)
+      add(
+        'huggerMount',
+        'frame',
+        tube(10, [d * 125, r + 195, 361], [d * 99, r + 238, 526], [d * 83, r + 214, 569]),
+      )
+  }
   section = 'body'
   add('airbox', 'carbon', box(261, 379, 161, 28) + move(0, 32, 720 + hOffset()))
   function hOffset() {
@@ -368,40 +378,47 @@ function bike(id, i) {
   }
   add('truss', 'frame', tube(19, [-159, -98, 619], [159, -98, 619]))
   add('pivot', 'frame', cyl(22, 305) + axle + move(0, -136, 428))
-  add('crankcase', 'frame', box(368, 377, 279, 48) + move(0, 65, 382))
-  for (const d of sides) {
-    for (let i = 0; i < 3; i++)
+  if (monarch) monarch.engine()
+  else if (!custom?.distinctEngine) {
+    add('crankcase', 'frame', box(368, 377, 279, 48) + move(0, 65, 382))
+    for (const d of sides) {
+      for (let i = 0; i < 3; i++)
+        add(
+          'case',
+          i === 1 ? 'bronze' : 'alloy',
+          cyl(134 - i * 17, 26, 36) + axle + move((182 + i * 19) * d, 36, 389),
+        )
+      add('cover', 'bronze', pipe(83, 79, 7) + axle + move(235 * d, 36, 389))
       add(
-        'case',
-        i === 1 ? 'bronze' : 'alloy',
-        cyl(134 - i * 17, 26, 36) + axle + move((182 + i * 19) * d, 36, 389),
+        'fasteners',
+        'metal',
+        cyl(7, 10, 6) + move(107, 0, 0) + ' | radial(10,r=0)' + axle + move(d * 216, 36, 389),
       )
-    add('cover', 'bronze', pipe(83, 79, 7) + axle + move(235 * d, 36, 389))
-    add(
-      'fasteners',
-      'metal',
-      cyl(7, 10, 6) + move(107, 0, 0) + ' | radial(10,r=0)' + axle + move(d * 216, 36, 389),
-    )
-    add('startMotor', 'metal', cyl(49, 52, 24) + axle + move(179 * d, 154, 481))
-  }
-  let banks = adv ? 0 : cruiser || i === 1 ? 2 : 1
-  for (let j = 0; j < banks; j++) {
-    let t =
-      rot(banks === 2 ? (j === 0 ? 26 : -30) : -19, 0, 0) +
-      move(0, banks === 1 ? 146 : j ? 209 : 4, 575)
-    add('cylinders', 'alloy', box(341, banks === 1 ? 209 : 147, 247, 17) + t)
-    add(
-      'coolingFins',
-      'titanium',
-      box(353, banks === 1 ? 225 : 158, 6, 2) + move(0, 0, -70) + ' | array(10,(0,0,16))' + t,
-    )
-    add('cam', 'bronze', box(364, banks === 1 ? 236 : 160, 47, 10) + move(0, 0, 124) + t)
+      add('startMotor', 'metal', cyl(49, 52, 24) + axle + move(179 * d, 154, 481))
+    }
+    let banks = adv ? 0 : cruiser || i === 1 ? 2 : 1
+    for (let j = 0; j < banks; j++) {
+      let t =
+        rot(banks === 2 ? (j === 0 ? 26 : -30) : -19, 0, 0) +
+        move(0, banks === 1 ? 146 : j ? 209 : 4, 575)
+      add('cylinders', 'alloy', box(341, banks === 1 ? 209 : 147, 247, 17) + t)
+      add(
+        'coolingFins',
+        'titanium',
+        box(353, banks === 1 ? 225 : 158, 6, 2) + move(0, 0, -70) + ' | array(10,(0,0,16))' + t,
+      )
+      add('cam', 'bronze', box(364, banks === 1 ? 236 : 160, 47, 10) + move(0, 0, 124) + t)
+    }
   }
   let headerCount = [4, 4, 2, 2, 3, 2][i]
   for (let j = 0; j < headerCount; j++) {
     let x = (j - (headerCount - 1) * 0.5) * 66
     if (custom) {
       custom.header(x)
+      continue
+    }
+    if (monarch) {
+      monarch.header(x)
       continue
     }
     add(
@@ -421,6 +438,7 @@ function bike(id, i) {
     )
   }
   if (custom) custom.body()
+  else if (monarch) monarch.exhaust()
   else
     for (let d of cruiser ? sides : [1]) {
       add(
@@ -445,29 +463,32 @@ function bike(id, i) {
       add('outlet', 'tread', cyl(38, 21, 20) + move(0, 0, length + 6) + t)
     }
   if (!custom) {
-    // Saddle, undertray, tail and tank use elliptical lofts with changing cross sections.
-    let rise = cruiser ? 12 : i === 1 ? 164 : 134
-    add(
-      'tail',
-      'paint',
-      pod([
-        [r - 99, seat + rise, 42, 13],
-        [r + 3, seat + rise - 16, 137, 43],
-        [r + 157, seat + rise - 63, 166, 74],
-        [-326, seat - 59, 149, 68],
-        [-86, seat - 92, 133, 61],
-      ]),
-    )
-    add(
-      'undertray',
-      'carbon',
-      pod([
-        [r - 91, seat + rise - 14, 45, 7],
-        [r + 56, seat + rise - 65, 119, 28],
-        [-363, seat - 98, 137, 44],
-        [-54, seat - 131, 137, 62],
-      ]),
-    )
+    const rise = cruiser ? 12 : i === 1 ? 164 : 134
+    if (monarch) monarch.tail()
+    else {
+      // Saddle, undertray, tail and tank use elliptical lofts with changing cross sections.
+      add(
+        'tail',
+        'paint',
+        pod([
+          [r - 99, seat + rise, 42, 13],
+          [r + 3, seat + rise - 16, 137, 43],
+          [r + 157, seat + rise - 63, 166, 74],
+          [-326, seat - 59, 149, 68],
+          [-86, seat - 92, 133, 61],
+        ]),
+      )
+      add(
+        'undertray',
+        'carbon',
+        pod([
+          [r - 91, seat + rise - 14, 45, 7],
+          [r + 56, seat + rise - 65, 119, 28],
+          [-363, seat - 98, 137, 44],
+          [-54, seat - 131, 137, 62],
+        ]),
+      )
+    }
     add(
       'riderSeat',
       'saddle',
@@ -479,24 +500,26 @@ function bike(id, i) {
         [-66, seat + 42, 96, 38],
       ]),
     )
-    add(
-      'pillion',
-      'saddle',
-      pod([
-        [r - 45, seat + rise + 17, 94, 9],
-        [r + 88, seat + rise + 31, 137, 21],
-        [-505, seat + rise * 0.63 + 12, 132, 18],
-      ]),
-    )
-    add(
-      'stop',
-      'brake',
-      pod([
-        [r - 108, seat + rise, 64, 9],
-        [r - 82, seat + rise - 4, 106, 17],
-        [r - 9, seat + rise - 12, 121, 10],
-      ]),
-    )
+    if (!monarch) {
+      add(
+        'pillion',
+        'saddle',
+        pod([
+          [r - 45, seat + rise + 17, 94, 9],
+          [r + 88, seat + rise + 31, 137, 21],
+          [-505, seat + rise * 0.63 + 12, 132, 18],
+        ]),
+      )
+      add(
+        'stop',
+        'brake',
+        pod([
+          [r - 108, seat + rise, 64, 9],
+          [r - 82, seat + rise - 4, 106, 17],
+          [r - 9, seat + rise - 12, 121, 10],
+        ]),
+      )
+    }
     let h = cruiser ? -80 : 0
     add(
       'tank',
@@ -523,8 +546,11 @@ function bike(id, i) {
         [353, 955 + h, 38, 10],
       ]),
     )
-    add('cap', 'metal', cyl(53, 11, 32) + move(0, 191, 1017 + h))
-    add('key', 'frame', cyl(41, 10, 24) + move(0, 191, 1024 + h))
+    if (monarch) monarch.trim()
+    else {
+      add('cap', 'metal', cyl(53, 11, 32) + move(0, 191, 1017 + h))
+      add('key', 'frame', cyl(41, 10, 24) + move(0, 191, 1024 + h))
+    }
     if (sport || naked) {
       add('radiator', 'tread', box(414, 82, 297, 15) + rot(-17, 0, 0) + move(0, 343, 589))
       add(
@@ -860,6 +886,7 @@ function bike(id, i) {
   }
   section = 'steer'
   if (custom) custom.cockpit()
+  else if (monarch) monarch.cockpit()
   else if (!sport && !adv) {
     let m = rot(-82, 0, 0) + move(0, 597, 866)
     add('lampShell', 'alloy', cyl(128, 139, 36) + m)
@@ -962,7 +989,7 @@ function bike(id, i) {
       add('bremse', 'frame', tube(10, [12 * d, 16, offset], [19 * d, 70, offset - 9]) + caliper)
     }
     add('bremse', 'metal', box(13, 32, 14, 3) + move(d * 28, -31, 0) + caliper)
-    if (!custom)
+    if (!custom && !monarch)
       add(
         'hose',
         'rubber',
@@ -994,20 +1021,22 @@ function bike(id, i) {
   }
   add('bracket', 'iron', tube(14, [0, 416, 884], [0, 527, 972]))
   if (!sport && !adv) add('lampMount', 'alloy', tube(24, [0, 407, 870], [0, 573, 872]))
-  if (!custom) add('cluster', 'carbon', box(220, 41, 124, 15) + rot(-38, 0, 0) + move(0, 514, 978))
+  if (!custom && !monarch) add('cluster', 'carbon', box(220, 41, 124, 15) + rot(-38, 0, 0) + move(0, 514, 978))
   section = 'slider'
-  add(
-    'mudguard',
-    'paint',
-    pod([
-      [f - 264, 517, 66, 8],
-      [f - 162, 613, 87, 17],
-      [f - 46, 651, 94, 16],
-      [f + 68, 646, 92, 17],
-      [f + 178, 599, 77, 13],
-      [f + 236, 573, 49, 6],
-    ]),
-  )
+  if (monarch) monarch.mudguard()
+  else
+    add(
+      'mudguard',
+      'paint',
+      pod([
+        [f - 264, 517, 66, 8],
+        [f - 162, 613, 87, 17],
+        [f - 46, 651, 94, 16],
+        [f + 68, 646, 92, 17],
+        [f + 178, 599, 77, 13],
+        [f + 236, 573, 49, 6],
+      ]),
+    )
   section = 'stand'
   add('kickstand', 'frame', tube(11, [-175, -143, 353], [-331, -227, 48]))
   add('foot', 'frame', box(54, 63, 12, 5) + move(-331, -227, 48))

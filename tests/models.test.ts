@@ -2,48 +2,112 @@
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { test, expect } from 'vitest'
-import { NodeIO, getBounds } from '@gltf-transform/core'
+import { NodeIO, Primitive, getBounds } from '@gltf-transform/core'
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
 import { MeshoptDecoder } from 'meshoptimizer'
 import { Box3, Matrix4, Triangle, Vector3 } from 'three'
 import { bikes } from '../src/config'
+import { geometry, rollingRadius } from '../src/physics'
 test('GLBs keep axle centres, moving hierarchies, materials, and metre scale', async () => {
   await MeshoptDecoder.ready
   const io = new NodeIO()
     .registerExtensions(ALL_EXTENSIONS)
     .registerDependencies({ 'meshopt.decoder': MeshoptDecoder })
-  for (const bike of bikes) {
-    const d = await io.read('public/assets/' + bike.id + '.glb')
+  for (const [bikeIndex, bike] of bikes.entries()) {
+    const path = 'public/assets/' + bike.id + '.glb'
+    const d = await io.read(path)
     const root = d.getRoot()
-    for (const slot of ['front', 'rear']) {
-      const n = root.listNodes().find((n) => n.getName() === slot)!
+    const nodes = root.listNodes()
+    const node = (name: string) => {
+      const matches = nodes.filter((n) => n.getName() === name)
+      expect(matches, bike.id + ' ' + name).toHaveLength(1)
+      return matches[0]
+    }
+    const scene = root.getDefaultScene() ?? root.listScenes()[0]
+    const [front, rear] = geometry[bikeIndex]
+    for (const [slot, z, parent] of [
+      ['front', -front, 'slider'],
+      ['rear', rear, 'swing'],
+    ] as const) {
+      const n = node(slot)
       const pos = n.getWorldTranslation(),
         box = getBounds(n)
-      expect(n.getParentNode()?.getName()).toBe(slot === 'front' ? 'slider' : 'swing')
-      expect(pos[1]).toBeCloseTo(0.314, 3)
+      expect(n.getParentNode()).toBe(node(parent))
+      expect(pos).toEqual([0, rollingRadius, z].map((x) => expect.closeTo(x, 4)))
       expect((box.max[2] + box.min[2]) * 0.5).toBeCloseTo(pos[2], 2)
       expect(Math.abs(box.min[1])).toBeLessThan(0.01)
     }
-    for (const slot of ['frontLever', 'clutch']) {
-      const lever = root.listNodes().find((n) => n.getName() === slot)!
-      expect(lever.getParentNode()?.getName()).toBe('steer')
-      expect(lever.getWorldTranslation()[1]).toBeCloseTo(bike.bar, 3)
+    for (const [slot, at, children] of [
+      ['steer', [0, 0.907, -0.431], ['slider', 'frontLever', 'clutch']],
+      ['swing', [0, 0.428, 0.136], ['rear']],
+      ['damper', [0, 0.6828, 0.25265], []],
+      ['stand', [-0.175, 0.353, 0.143], []],
+    ] as const) {
+      const moving = node(slot)
+      expect(scene.listChildren()).toContain(moving)
+      expect(moving.getWorldTranslation()).toEqual(at.map((x) => expect.closeTo(x, 4)))
+      expect(moving.listChildren()).toEqual(expect.arrayContaining(children.map(node)))
     }
-    const damper = root.listNodes().find((n) => n.getName() === 'damper')!
-    expect(damper.getWorldTranslation()[1]).toBeCloseTo(0.6828, 3)
-    const materials = root.listMaterials().map((m) => m.getName())
-    for (const mat of ['paint', 'rubber', 'led', 'metal', 'brake']) expect(materials).toContain(mat)
-    if (bike.id === 'nomad' || bike.id === 'vortex' || bike.id === 'atlas') {
-      const node = (name: string) => root.listNodes().find((n) => n.getName() === name)!
-      const throttle = node('throttle')
-      expect(throttle.getParentNode()).toBe(node('steer'))
-      expect(throttle.getWorldTranslation()).toEqual(
-        [0.269, bike.bar - 0.013, -0.356].map((x) => expect.closeTo(x, 4)),
+    for (const [side, slot] of [
+      [1, 'frontLever'],
+      [-1, 'clutch'],
+    ] as const) {
+      const lever = node(slot)
+      expect(lever.getParentNode()).toBe(node('steer'))
+      expect(lever.getWorldTranslation()).toEqual(
+        [side * 0.176, bike.bar, -0.41].map((x) => expect.closeTo(x, 4)),
       )
-      for (const d of [-1, 1]) {
-        const pedal = node(d > 0 ? 'rearPedal' : 'shiftPedal')
-        expect(pedal.getWorldTranslation()).toEqual([d * 0.205, 0.356, 0.208])
-      }
+    }
+    for (const slot of [
+      'front',
+      'rear',
+      'steer',
+      'slider',
+      'swing',
+      'damper',
+      'stand',
+      'clutch',
+      'frontLever',
+    ]) {
+      // Machine animates these pivots; they cannot be empty or baked into a sibling.
+      expect(node(slot + 'Shell').getParentNode()).toBe(node(slot))
+      expect(
+        node(slot + 'Shell')
+          .getMesh()
+          ?.listPrimitives().length,
+      ).toBeGreaterThan(0)
+    }
+    const materials = root.listMaterials().map((m) => m.getName())
+    for (const mat of ['paint', 'rubber', 'led', 'metal', 'brake', 'mirror'])
+      expect(materials).toContain(mat)
+    const primitives = root.listMeshes().flatMap((m) => m.listPrimitives())
+    const indexedTriangles = primitives.map((p) => {
+      expect(p.getMode(), bike.id).toBe(Primitive.Mode.TRIANGLES)
+      const count = p.getIndices()?.getCount() ?? 0
+      expect(count, bike.id).toBeGreaterThan(0)
+      expect(count % 3, bike.id).toBe(0)
+      return count / 3
+    })
+    // The fleet shares the same packed transfer and geometry limit. Preserve
+    // the close-up silhouettes with better surfaces and placement, not excess polys.
+    expect(
+      indexedTriangles.reduce((a, b) => a + b, 0),
+      bike.id,
+    ).toBeLessThan(110_000)
+    expect(readFileSync(path).byteLength, bike.id).toBeLessThan(2 * 1024 * 1024)
+    const detailed = ['nomad', 'vortex', 'atlas'].includes(bike.id)
+    for (const [slot, parent, at] of [
+      ['throttle', 'steer', [0.269, bike.bar - 0.013, -0.356]],
+      ['rearPedal', null, [0.205, 0.356, 0.208]],
+      ['shiftPedal', null, [-0.205, 0.356, 0.208]],
+    ] as const) {
+      if (!detailed && !nodes.some((n) => n.getName() === slot)) continue
+      const moving = node(slot)
+      expect(moving.getParentNode()).toBe(parent ? node(parent) : null)
+      expect(moving.getWorldTranslation()).toEqual(at.map((x) => expect.closeTo(x, 4)))
+      expect(node(slot + 'Shell').getParentNode()).toBe(moving)
+    }
+    if (detailed) {
       const holder = node(bike.id === 'vortex' ? 'bodyShell' : 'steerShell')
       expect(
         holder
@@ -67,7 +131,6 @@ test('GLBs keep axle centres, moving hierarchies, materials, and metre scale', a
           expect(Math.abs(bounds.max[1] - 0.628)).toBeLessThan(0.001)
         }
       }
-      const primitives = root.listMeshes().flatMap((m) => m.listPrimitives())
       for (const p of primitives) {
         const slot = p.getMaterial()!.getName()
         if (['shield', 'mirror', 'brake', 'led', 'amber'].includes(slot)) continue
@@ -75,12 +138,6 @@ test('GLBs keep axle centres, moving hierarchies, materials, and metre scale', a
         expect(baked.getCount()).toBe(p.getAttribute('POSITION')!.getCount())
         expect(baked.getNormalized()).toBe(true)
       }
-      expect(
-        primitives.reduce((total, p) => total + p.getIndices()!.getCount() / 3, 0),
-      ).toBeLessThan(110000)
-      expect(readFileSync('public/assets/' + bike.id + '.glb').byteLength).toBeLessThan(
-        2 * 1024 * 1024,
-      )
     }
   }
 })

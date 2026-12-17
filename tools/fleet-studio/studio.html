@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><title>AETHER fleet studio</title>
+  <style>
+    html,
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #273842;
+    }
+    canvas {
+      display: block;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/node_modules/three/build/three.module.js",
+        "three/addons/": "/node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+  <body>
+    <script type="module">
+      import * as T from 'three'
+      import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+      import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
+      import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+      import { fleet, studioViews } from './catalog.mjs'
+
+      const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
+      renderer.setSize(innerWidth, innerHeight)
+      renderer.toneMapping = T.ACESFilmicToneMapping
+      renderer.toneMappingExposure = 1.04
+      renderer.shadowMap.enabled = !new URLSearchParams(location.search).has('noshadow')
+      renderer.shadowMap.type = T.PCFShadowMap
+      renderer.shadowMap.autoUpdate = false
+      document.body.appendChild(renderer.domElement)
+      const scene = new T.Scene()
+      scene.background = new T.Color('#273842')
+      scene.fog = new T.FogExp2('#273842', 0.083)
+      const pm = new T.PMREMGenerator(renderer)
+      const room = new RoomEnvironment()
+      scene.environment = pm.fromScene(room, 0.04, 0.1, 100, { size: 128 }).texture
+      scene.environmentIntensity = 0.78
+      room.dispose()
+      pm.dispose()
+
+      const floor = new T.Mesh(
+        new T.PlaneGeometry(200, 200),
+        new T.MeshStandardMaterial({
+          color: '#627584',
+          roughness: 0.83,
+          metalness: 0.2,
+        }),
+      )
+      floor.position.y = -0.004
+      floor.rotation.x = -Math.PI / 2
+      floor.receiveShadow = true
+      scene.add(floor)
+
+      const key = new T.DirectionalLight(0xffede0, 3.2)
+      key.position.set(3.8, 6, -3.8)
+      key.castShadow = true
+      Object.assign(key.shadow.camera, { left: -2.3, right: 2.3, top: 2.3, bottom: -2.3, far: 16 })
+      key.shadow.mapSize.set(1024, 1024)
+      key.shadow.normalBias = 0.015
+      key.shadow.bias = -0.000035
+      key.shadow.radius = 3
+      scene.add(key)
+      const rim = new T.DirectionalLight(0xc8e8ff, 2.3)
+      rim.position.set(-2.8, 2.3, 3.1)
+      scene.add(rim, new T.HemisphereLight(0xe2f3ff, 0xe2d1b8, 1.4))
+      const camera = new T.PerspectiveCamera(35, innerWidth / innerHeight, 0.01, 210)
+      const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+      const steerAxis = new T.Vector3(0, Math.cos(0.44), Math.sin(0.44))
+      const throttleAxis = new T.Vector3(1, -0.119, 0.526).normalize()
+      const zero = new T.Vector3()
+      let model, id, components, suspension, sourceAngle
+      let materials = new Set(),
+        resources = new Set()
+
+      function reset() {
+        if (!model) return
+        scene.remove(model)
+        for (const resource of resources) resource.dispose()
+        model = undefined
+        materials.clear()
+        resources.clear()
+      }
+
+      function finish(mesh) {
+        const original = mesh.material
+        resources.add(original)
+        resources.add(mesh.geometry)
+        for (const possible of Object.values(original))
+          if (possible instanceof T.Texture) resources.add(possible)
+        const name = original.name
+        if (['paint', 'glass', 'accent'].includes(name)) {
+          mesh.material = new T.MeshPhysicalMaterial({
+            name,
+            color: original.color,
+            map: original.map,
+            roughness: original.roughness,
+            metalness: original.metalness,
+            vertexColors: original.vertexColors,
+            normalMap: original.normalMap,
+            clearcoat: 0.82,
+            clearcoatRoughness: 0.11,
+            envMapIntensity: 0.61,
+          })
+          if (name === 'paint') {
+            mesh.material.color.set(fleet[id].paint)
+            mesh.material.metalness = 0.28
+            mesh.material.roughness = 0.24
+            mesh.material.envMapIntensity = 0.87
+          }
+          if (name === 'accent') mesh.material.color.set('#f7f1df')
+        } else if (name === 'shield') {
+          mesh.material = new T.MeshPhysicalMaterial({
+            name,
+            color: '#68788a',
+            roughness: 0.12,
+            clearcoat: 1,
+            clearcoatRoughness: 0.07,
+            envMapIntensity: 0.6,
+            transparent: true,
+            opacity: 0.32,
+            depthWrite: false,
+          })
+        }
+        const m = mesh.material
+        mesh.castShadow = !m.transparent
+        mesh.receiveShadow = true
+        resources.add(m)
+        materials.add(name)
+        if (name === 'metal') m.roughness = 0.36
+        if (name === 'brake') m.color.set(0xd1110a)
+        if (name === 'led' || name === 'brake' || name === 'amber') {
+          m.emissive.copy(m.color)
+          m.emissiveIntensity = name === 'led' ? 1.12 : 0.38
+        }
+      }
+
+      function flex(weight, angle, fork) {
+        weight.fill(0)
+        const turn = Math.min(1, Math.abs(angle) / 0.47)
+        const travel = Math.min(1, Math.abs(fork / (fork >= 0 ? 0.078 : 0.043)))
+        const top = angle >= 0 ? 0 : 2,
+          bottom = fork >= 0 ? 4 : 6
+        weight[top] = turn * (2 * turn - 1)
+        weight[top + 1] = 4 * turn * (1 - turn)
+        weight[bottom] = travel * (2 * travel - 1)
+        weight[bottom + 1] = 4 * travel * (1 - travel)
+      }
+
+      window.studio = {
+        async load(path, bike) {
+          reset()
+          id = bike
+          model = (await loader.loadAsync(path)).scene
+          components = Object.fromEntries(
+            [
+              'stand',
+              'steer',
+              'slider',
+              'front',
+              'rear',
+              'frontLever',
+              'clutch',
+              'throttle',
+              'hydraulics',
+            ].map((name) => [name, model.getObjectByName(name)]),
+          )
+          if (components.stand) components.stand.visible = false
+          suspension = components.slider.position.clone()
+          sourceAngle = components.steer.quaternion.clone()
+          model.traverse((n) => {
+            if (n.isMesh) finish(n)
+          })
+          scene.add(model)
+          return { materials: [...materials].sort(), version: T.REVISION }
+        },
+        capture(view) {
+          const {
+            eye,
+            aim,
+            width,
+            bar = 0,
+            fork = 0,
+            brake = 0,
+            clutch = 0,
+            gas = 0,
+          } = studioViews[view]
+          if (view === 'controls' || view === 'nose') {
+            const offset = fleet[id].bar - 1.03
+            camera.position.fromArray(eye).y += offset
+            zero.fromArray(aim).y += offset
+          } else {
+            camera.position.fromArray(eye)
+            zero.fromArray(aim)
+          }
+          // This is the same rig work exercised by Machine, without loading any
+          // terrain tiles or starting the gameplay render/compositor loop.
+          const angle = -bar
+          const { steer, slider, frontLever, clutch: lever, throttle, hydraulics } = components
+          steer.quaternion.setFromAxisAngle(steerAxis, angle).multiply(sourceAngle)
+          slider.position.copy(suspension)
+          slider.position.y += fork
+          slider.position.z += 0.46 * fork
+          frontLever.rotation.y = -0.257 * brake
+          lever.rotation.y = 0.26 * clutch
+          throttle?.quaternion.setFromAxisAngle(throttleAxis, -0.21 * gas)
+          if (hydraulics?.morphTargetInfluences?.length === 8)
+            flex(hydraulics.morphTargetInfluences, angle, fork)
+          camera.lookAt(zero)
+          camera.fov = T.MathUtils.radToDeg(
+            2 * Math.atan(width / (2 * camera.aspect * camera.position.distanceTo(zero))),
+          )
+          camera.updateProjectionMatrix()
+          renderer.shadowMap.needsUpdate = true
+          renderer.render(scene, camera)
+          // Read WebGL's backbuffer directly; page.screenshot can hang waiting for
+          // the software browser's compositor in a busy long-running scene.
+          return {
+            jpeg: renderer.domElement.toDataURL('image/jpeg', 0.96),
+            calls: renderer.info.render.calls,
+            triangles: renderer.info.render.triangles,
+            angle,
+            fork,
+            front: components.front.getWorldPosition(new T.Vector3()).toArray(),
+          }
+        },
+      }
+    </script>
+  </body>
+</html>

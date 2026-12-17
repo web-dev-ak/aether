@@ -4,6 +4,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
 import { bikes } from './config'
 import { finishBike, markRail, wheelMask } from './finishes'
+const motorcycleIds = new Set(bikes.map((bike) => bike.id))
 export class Assets {
   surfaceWater = new T.Uniform(0)
   atlasResidue = new T.Uniform(new T.Vector2())
@@ -56,6 +57,7 @@ export class Assets {
     await Promise.all([
       ...list.map(async (name) => {
         const { scene } = await loader.loadAsync('/assets/' + name + '.glb')
+        const motorcycle = motorcycleIds.has(name)
         this.models[name] = scene
         scene.updateMatrixWorld()
         scene.traverse((obj) => {
@@ -95,7 +97,7 @@ export class Assets {
               p.name = m.name
               obj.material = p
             }
-            if (name === 'vortex' || name === 'nomad' || name === 'atlas') {
+            if (motorcycle) {
               const surface = obj.material as T.MeshStandardMaterial
               if (surface.name === 'paint') {
                 surface.metalness = 0.28

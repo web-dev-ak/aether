@@ -62,6 +62,31 @@ export function drawCluster(ctx: CanvasRenderingContext2D, ride: Ride) {
     line(20, 206, 498, 206, 3, theme)
     text(odometer, 20, 244, 29, grey, 'left')
     text(Math.round(m.rpm) + ' RPM', 499, 244, 29, grey, 'right')
+  } else if (b.id === 'spectre') {
+    // A separate V4 layout on the existing wide display. The shift lamps
+    // reflect this engine's redline rather than a generic RPM threshold.
+    const ice = '#a7efff',
+      amber = '#ffbf61'
+    ctx.scale(w / 520, h / 260)
+    text('SPECTRE V4', 20, 32, 25, white, 'left')
+    for (let i = 0; i < 4; i++) {
+      ctx.fillStyle = ratio >= 0.83 + i * 0.046 ? (i < 2 ? amber : red) : '#34404b'
+      ctx.fillRect(375 + 32 * i, 14, 25, 11)
+    }
+    for (let i = 0; i < 40; i++) {
+      const height = 12 + (i * 11) / 39
+      ctx.fillStyle = i < Math.round(ratio * 40) ? (i >= 36 ? red : ice) : '#34404b'
+      ctx.fillRect(20 + 12 * i, 66 - height, 9, height)
+    }
+    text('GEAR', 84, 107, 20, grey)
+    text(String(m.gear), 86, 194, 96, ice)
+    line(166, 83, 166, 192, 2, '#5c717e')
+    text(speed, 457, 179, 112, white, 'right')
+    text(units, 457, 203, 22, grey, 'right')
+    line(20, 214, 500, 214, 2, '#547c8a')
+    text(odometer, 20, 245, 24, grey, 'left')
+    text(status, 259, 245, 24, amber)
+    text(Math.round(m.rpm) + ' RPM', 500, 245, 24, grey, 'right')
   } else if (b.id === 'nomad') {
     ctx.translate(w / 2, h / 2)
     const sweep = (k: number) => Math.PI * (0.78 + 1.44 * k)

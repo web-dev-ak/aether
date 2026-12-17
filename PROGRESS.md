@@ -1,6 +1,6 @@
 # AETHER — Phase tracker
 
-**15 of 71 tasks complete** · 10 in progress · 56 remaining · 0 of 8 visual studies passed
+**15 of 71 tasks complete** · 16 in progress · 56 remaining · 0 of 8 visual studies passed
 
 Counts measure checklist items. They do not estimate elapsed time or visual quality.
 
@@ -8,18 +8,18 @@ Counts measure checklist items. They do not estimate elapsed time or visual qual
 
 Active — **M6.3 Finish the details closest to the eye** · [Priorities by visible impact](REALISM_PLAN.md#priorities-by-visible-impact)
 
-**Current priority · M6.3 Atlas 1250.** [Compare eight Atlas views](docs/benchmarks/m6-atlas-bodywork/compare.html#front) · [Reference study and tests](docs/benchmarks/m6-atlas-bodywork/README.md). The new bodywork, moving fork guards and luggage are in the game. All six bikes have updated wheels and brake hardware. Check shoulder and knee clearance at full lock before returning to the vegetation work.
+**Current priority · M6.3 Six-bike detail pass.** Use the Atlas 1250 as the detailing reference without copying its parts onto other bike classes. [Fleet status and measured asset costs](docs/benchmarks/m6-fleet-parity/README.md) · [Matched model comparison](docs/benchmarks/m6-fleet-models/before-after.jpg) · [Atlas bodywork study](docs/benchmarks/m6-atlas-bodywork/README.md) · [Sampled rider clearance](docs/benchmarks/m6-atlas-clearance/README.md). Five bikes now have their own detail pass alongside the Atlas reference. Packed budgets, matched studio captures and targeted checks are verified; wet and dry on-road reviews remain open.
 
 | Phase | Done | In progress | Left |
 | --- | --- | --- | --- |
 | [M0 · Reproduce the problems](#m0-reproduce-the-problems) | 6 / 6 | 0 | 0 |
 | [M1 · Stabilize the frame and camera](#m1-stabilize-the-frame-and-camera) | 6 / 6 | 0 | 0 |
 | [M2 · Build the road and the land beyond it](#m2-build-the-road-and-the-land-beyond-it) | 0 / 7 | 0 | 7 |
-| [M3 · Calibrate the motorcycle](#m3-calibrate-the-motorcycle) | 0 / 7 | 0 | 7 |
+| [M3 · Calibrate the motorcycle](#m3-calibrate-the-motorcycle) | 0 / 7 | 3 | 7 |
 | [M4 · Light a stable landscape](#m4-light-a-stable-landscape) | 1 / 7 | 4 | 6 |
 | [M5 · Finish the road, land and water](#m5-finish-the-road-land-and-water) | 1 / 7 | 4 | 6 |
-| [M6 · Put a rider on a finished motorcycle](#m6-put-a-rider-on-a-finished-motorcycle) | 1 / 7 | 2 | 6 |
-| [M7 · Make the engine respond to the ride](#m7-make-the-engine-respond-to-the-ride) | 0 / 6 | 0 | 6 |
+| [M6 · Put a rider on a finished motorcycle](#m6-put-a-rider-on-a-finished-motorcycle) | 1 / 7 | 3 | 6 |
+| [M7 · Make the engine respond to the ride](#m7-make-the-engine-respond-to-the-ride) | 0 / 6 | 2 | 6 |
 | [M8 · Accept one complete ride](#m8-accept-one-complete-ride) | 0 / 5 | 0 | 5 |
 | [M9 · Extend the world without losing quality](#m9-extend-the-world-without-losing-quality) | 0 / 7 | 0 | 7 |
 | [M10 · Verify the release](#m10-verify-the-release) | 0 / 6 | 0 | 6 |
@@ -55,12 +55,12 @@ Active — **M6.3 Finish the details closest to the eye** · [Priorities by visi
 ## M3 Calibrate the motorcycle
 
 - [ ] [M3.1 Define the Nomad](REALISM_PLAN.md#m3-calibrate-the-motorcycle) · Planned
-- [ ] [M3.2 Solve wheel contact](REALISM_PLAN.md#m3-calibrate-the-motorcycle) · Planned
-- [ ] [M3.3 Couple tire forces](REALISM_PLAN.md#m3-calibrate-the-motorcycle) · Planned
+- [ ] [M3.2 Solve wheel contact](REALISM_PLAN.md#m3-calibrate-the-motorcycle) · In progress · [Evidence](docs/benchmarks/m3-wheel-surface/README.md)
+- [ ] [M3.3 Couple tire forces](REALISM_PLAN.md#m3-calibrate-the-motorcycle) · In progress · [Evidence](docs/benchmarks/m3-wheel-surface/README.md)
 - [ ] [M3.4 Connect the drivetrain](REALISM_PLAN.md#m3-calibrate-the-motorcycle) · Planned
 - [ ] [M3.5 Tune controls](REALISM_PLAN.md#m3-calibrate-the-motorcycle) · Planned
 - [ ] [M3.6 Build a repeatable test strip](REALISM_PLAN.md#m3-calibrate-the-motorcycle) · Planned
-- [ ] [M3.7 Connect the visible surface to handling](REALISM_PLAN.md#m3-calibrate-the-motorcycle) · Planned
+- [ ] [M3.7 Connect the visible surface to handling](REALISM_PLAN.md#m3-calibrate-the-motorcycle) · In progress · [Evidence](docs/benchmarks/m3-wheel-surface/README.md)
 
 ## M4 Light a stable landscape
 
@@ -76,7 +76,7 @@ Active — **M6.3 Finish the details closest to the eye** · [Priorities by visi
 
 - [x] [M5.1 Pavement](REALISM_PLAN.md#m5-finish-the-road-land-and-water) · Done · [Evidence](docs/benchmarks/m5-pavement/README.md)
 - [ ] [M5.2 Cliffs and verges](REALISM_PLAN.md#m5-finish-the-road-land-and-water) · In progress · [Evidence](docs/benchmarks/m5-verge/README.md)
-- [ ] [M5.3 Vegetation](REALISM_PLAN.md#m5-finish-the-road-land-and-water) · In progress · [Evidence](docs/benchmarks/m5-landscapes/README.md)
+- [ ] [M5.3 Vegetation](REALISM_PLAN.md#m5-finish-the-road-land-and-water) · In progress · [Evidence](docs/benchmarks/m5-ghats/UNDERSTORY.md)
 - [ ] [M5.4 Civil works](REALISM_PLAN.md#m5-finish-the-road-land-and-water) · In progress
 - [ ] [M5.5 Water](REALISM_PLAN.md#m5-finish-the-road-land-and-water) · Planned
 - [ ] [M5.6 Weather and tracks](REALISM_PLAN.md#m5-finish-the-road-land-and-water) · In progress · [Evidence](docs/benchmarks/m5-pavement/README.md)
@@ -86,20 +86,20 @@ Active — **M6.3 Finish the details closest to the eye** · [Priorities by visi
 
 - [ ] [M6.1 Establish hard points](REALISM_PLAN.md#m6-put-a-rider-on-a-finished-motorcycle) · Planned
 - [x] [M6.2 Build reusable assemblies](REALISM_PLAN.md#m6-put-a-rider-on-a-finished-motorcycle) · Done · [Evidence](docs/benchmarks/m6-02/README.md)
-- [ ] [M6.3 Finish the details closest to the eye](REALISM_PLAN.md#m6-put-a-rider-on-a-finished-motorcycle) · In progress
-- [ ] [M6.4 Refit the human](REALISM_PLAN.md#m6-put-a-rider-on-a-finished-motorcycle) · In progress · [Evidence](docs/benchmarks/m6-rider/README.md)
+- [ ] [M6.3 Finish the details closest to the eye](REALISM_PLAN.md#m6-put-a-rider-on-a-finished-motorcycle) · In progress · [Evidence](docs/benchmarks/m6-fleet-parity/README.md)
+- [ ] [M6.4 Refit the human](REALISM_PLAN.md#m6-put-a-rider-on-a-finished-motorcycle) · In progress · [Evidence](docs/benchmarks/m6-atlas-clearance/README.md)
 - [ ] [M6.5 Animate intention](REALISM_PLAN.md#m6-put-a-rider-on-a-finished-motorcycle) · Planned
-- [ ] [M6.6 Tune five views](REALISM_PLAN.md#m6-put-a-rider-on-a-finished-motorcycle) · Planned
+- [ ] [M6.6 Tune five views](REALISM_PLAN.md#m6-put-a-rider-on-a-finished-motorcycle) · In progress · [Evidence](docs/benchmarks/m3-wheel-surface/CAMERA.md)
 - [ ] [M6.7 Frame the vehicle without changing its scale](REALISM_PLAN.md#m6-put-a-rider-on-a-finished-motorcycle) · Planned
 
 ## M7 Make the engine respond to the ride
 
 - [ ] [M7.1 Gather usable recordings](REALISM_PLAN.md#m7-make-the-engine-respond-to-the-ride) · Planned
-- [ ] [M7.2 Deliver events on time](REALISM_PLAN.md#m7-make-the-engine-respond-to-the-ride) · Planned
+- [ ] [M7.2 Deliver events on time](REALISM_PLAN.md#m7-make-the-engine-respond-to-the-ride) · In progress · [Evidence](docs/benchmarks/m7-event-timing/README.md)
 - [ ] [M7.3 Build the Nomad voice](REALISM_PLAN.md#m7-make-the-engine-respond-to-the-ride) · Planned
 - [ ] [M7.4 Locate the sound](REALISM_PLAN.md#m7-make-the-engine-respond-to-the-ride) · Planned
 - [ ] [M7.5 Mix and listen](REALISM_PLAN.md#m7-make-the-engine-respond-to-the-ride) · Planned
-- [ ] [M7.6 Check sound against visible causes](REALISM_PLAN.md#m7-make-the-engine-respond-to-the-ride) · Planned
+- [ ] [M7.6 Check sound against visible causes](REALISM_PLAN.md#m7-make-the-engine-respond-to-the-ride) · In progress · [Evidence](docs/benchmarks/m7-event-timing/README.md)
 
 ## M8 Accept one complete ride
 
