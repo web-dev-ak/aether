@@ -257,8 +257,8 @@
     "source": "models/atlas.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 1499424,
-    "sha256": "52b6cc7e881bb48f1cea151c43af6bb142bb009e6a741d6305e04ebbc7adc170"
+    "bytes": 1497548,
+    "sha256": "0aa3ff8fb95c1ae093c6c1a42eeae092dde2dda1ce55187714f70f4b204f594c"
   },
   {
     "file": "assets/bridge.glb",

@@ -1,4 +1,5 @@
 // Atlas 1250 adventure kit. Sculta uses millimetres, X across, +Y forward, +Z up.
+import atlasCockpit from '../src/atlas-cockpit.json' with { type: 'json' }
 import { sockets } from './atlas-lines.mjs'
 import { Vector3 } from 'three'
 
@@ -1488,18 +1489,19 @@ export function buildAtlas({
     sockets({ add, group, pts, cyl, move, axle })
     group('steer')
     // Wrap-around guards on the bars and a cowl-mounted support for the navigation display.
+    const withBar = (x) => x + atlasCockpit.controlOffsetMm
     for (const d of both) {
       add(
         'handguardRail',
         'frame',
         bent(
           19,
-          [d * 342, 318, bars - 22],
-          [d * 389, 331, bars - 14],
-          [d * 386, 393, bars - 6],
-          [d * 341, 454, bars + 4],
-          [d * 229, 470, bars + 8],
-          [d * 167, 427, bars],
+          [d * withBar(342), 318, bars - 22],
+          [d * withBar(389), 331, bars - 14],
+          [d * withBar(386), 393, bars - 6],
+          [d * withBar(341), 454, bars + 4],
+          [d * withBar(229), 470, bars + 8],
+          [d * withBar(167), 427, bars],
         ),
       )
       add(
@@ -1512,7 +1514,7 @@ export function buildAtlas({
           [453, 285, 378, 1061, 1184],
           [479, 218, 327, 1082, 1186],
           [486, 190, 240, 1113, 1174],
-        ]),
+        ].map(([y, lo, hi, z0, z1]) => [y, withBar(lo), withBar(hi), z0, z1])),
       )
       // Sweep the guard strip on the same shoulder as the shell. A straight
       // rail passed through it and produced disconnected metal dots at lock.
@@ -1524,7 +1526,7 @@ export function buildAtlas({
         [332, 479, 1157],
         [240, 489, 1157],
       ]
-      add('guardStrip', 'metal', tube(4.2, ...edge.map(([x, y, z]) => [d * x, y, z])))
+      add('guardStrip', 'metal', tube(4.2, ...edge.map(([x, y, z]) => [d * withBar(x), y, z])))
       add(
         'guardInset',
         'frame',
@@ -1534,9 +1536,9 @@ export function buildAtlas({
           [415, 371, 403, 1094, 1134],
           [452, 328, 379, 1102, 1141],
           [482, 249, 302, 1130, 1151],
-        ]),
+        ].map(([y, lo, hi, z0, z1]) => [y, withBar(lo), withBar(hi), z0, z1])),
       )
-      bolt('guardBolt', face(d, 408, 396, 1120), 1.5)
+      bolt('guardBolt', face(d, withBar(408), 396, 1120), 1.5)
       add('riser', 'alloy', tube(22, [d * 31, 408, 985], [d * 31, 406, bars - 20]))
       add('riser', 'titanium', cyl(23, 12, 16) + move(d * 31, 406, bars - 36))
       group('body')
@@ -1552,10 +1554,10 @@ export function buildAtlas({
       'alloy',
       tube(
         11,
-        [-145, 420, bars + 4],
+        [-163, 420, bars + 4],
         [-106, 398, bars + 34],
         [106, 398, bars + 34],
-        [145, 420, bars + 4],
+        [163, 420, bars + 4],
       ),
     )
     add('pad', 'rubber', cyl(18, 158, 20) + axle + move(0, 398, bars + 34))

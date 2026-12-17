@@ -1,6 +1,7 @@
 // Sculta millimetres. These sockets also define the endpoints of the flexible GLB skin.
 import { Vector3, CubicBezierCurve3 } from 'three'
 import sharp from 'sharp'
+import atlasCockpit from '../src/atlas-cockpit.json' with { type: 'json' }
 
 const atlas = {
   upper: [139, 460, 1154],
@@ -72,14 +73,14 @@ export function sockets({ add, group, pts, cyl, move, axle }, circuit = atlas) {
       continue
     }
     group('steer')
-    attach('banjo', 'titanium', 9, [164, 438, 1135], [156, 450, 1143])
+    attach('banjo', 'titanium', 9, [164 + atlasCockpit.controlOffsetMm, 438, 1135], [156, 450, 1143])
     crimp(upper, leave)
     add('union', 'alloy', cyl(10, 8, 6) + move(d * 161, 441, 1149))
     attach(
       'loom',
       'rubber',
       4,
-      [186, 410, 1116],
+      [186 + atlasCockpit.controlOffsetMm, 410, 1116],
       [144, 432, 1110],
       [95, 437, 1114],
       [49, 432, 1108],

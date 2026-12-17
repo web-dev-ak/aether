@@ -1,3 +1,4 @@
+import atlasCockpit from './atlas-cockpit.json'
 import * as T from 'three'
 import { clamp, colors, smooth } from './config'
 import type { Ride } from './physics'
@@ -216,6 +217,7 @@ export class Rider {
       ),
     )
     this.gripError = this.pegError = 0
+    const gripX = 0.269 + (touring ? atlasCockpit.controlOffsetMm / 1000 : 0)
     for (const s of [-1, 1]) {
       const side = s < 0 ? 'L' : 'R'
       const upper = j['Arm' + side],
@@ -229,7 +231,7 @@ export class Rider {
       )
       upper.compute()
       goal
-        .set(s * 0.269, b.bar - 0.013, -0.356)
+        .set(s * gripX, b.bar - 0.013, -0.356)
         .sub(pivot)
         .applyQuaternion(steer)
         .add(pivot)

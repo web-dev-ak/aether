@@ -1,5 +1,6 @@
 // Shared Sculta-Pipe tooling for the detailed bikes. All coordinates in mm, +Y forward.
 // Keep the silhouettes and rider contact points editable independently of the exporter.
+import atlasCockpit from '../src/atlas-cockpit.json' with { type: 'json' }
 import { buildAtlas } from './atlas.mjs'
 import { buildSpectre, spectreCircuit } from './spectre.mjs'
 import { buildVortexDetail } from './vortex-detail.mjs'
@@ -1015,6 +1016,7 @@ export function buildMotorcycleDetails({
       add('stanchion', 'metal', cyl(7, 4, 16) + move(0, 0, 38) + tip)
       add('stanchion', 'frame', box(10, 2, 1) + rot(0, 0, d * 30) + move(0, 0, 40) + tip)
       for (const y of [-30, 20]) bolt('yoke', move(d * 81, y, 15) + top, 1.25)
+      const outer = (x) => x + (adventure ? atlasCockpit.controlOffsetMm : 0)
       const base = upright ? [d * 31, 406, bars] : [d * 107, 418, 926]
       if (upright) {
         add('bar', 'frame', tube(16, [d * 32, 418, 950], base))
@@ -1028,12 +1030,12 @@ export function buildMotorcycleDetails({
           13,
           [0, 410, upright ? bars : 922],
           base,
-          [d * 145, 420, bars],
-          [d * 324, 327, bars - 21],
+          [d * (adventure ? 163 : 145), 420, bars],
+          [d * outer(324), 327, bars - 21],
         ),
       )
       // Centre of the 128 mm grip matches the IK palm target. Rotate about its own oblique axis.
-      const handle = rot(0, 90 + d * 6, 0) + rot(0, 0, -d * 27.75) + move(d * 269, 356, bars - 13)
+      const handle = rot(0, 90 + d * 6, 0) + rot(0, 0, -d * 27.75) + move(d * outer(269), 356, bars - 13)
       if (d > 0) group('throttle')
       add('grip', 'rubber', cyl(18, 128, 24) + handle)
       add('grip', 'tread', cyl(19, 2.4, 16) + move(0, 0, -54) + ' | array(13,(0,0,9))' + handle)
@@ -1043,7 +1045,7 @@ export function buildMotorcycleDetails({
       add('grip', 'alloy', cyl(18, 26, 24) + move(0, 0, d * 76) + handle)
       add('grip', 'metal', pipe(18.4, 15, 3, 24) + move(0, 0, d * 71) + handle)
       add('grip', 'titanium', cyl(9, 6, 6) + move(0, 0, d * 89) + handle)
-      const controls = rot(0, 0, -d * 26) + move(d * 190, 396, bars - 1)
+      const controls = rot(0, 0, -d * 26) + move(d * outer(190), 396, bars - 1)
       add('switch', 'ceramic', box(42, 64, 69, 9) + controls)
       add('switch', 'rubber', box(37, 67, 5, 2) + move(0, 0, -10) + controls)
       add(
@@ -1054,25 +1056,25 @@ export function buildMotorcycleDetails({
       add('switch', 'alloy', box(28, 16, 14, 3) + move(0, -33, -16) + controls)
       add('switch', 'metal', box(11, 2, 2) + move(0, -41, -15) + controls)
       for (const side of both) bolt('switch', move(side * 12, -6, 34) + controls, 0.64)
-      add('leverPin', 'alloy', box(42, 46, 36, 7) + move(d * 162, 428, bars))
-      bolt('leverPin', move(d * 176, 410, bars + 19), 1.25)
-      add('leverPin', 'metal', cyl(10, 28, 16) + move(d * 176, 410, bars))
+      add('leverPin', 'alloy', box(42, 46, 36, 7) + move(d * outer(162), 428, bars))
+      bolt('leverPin', move(d * outer(176), 410, bars + 19), 1.25)
+      add('leverPin', 'metal', cyl(10, 28, 16) + move(d * outer(176), 410, bars))
       group(d > 0 ? 'frontLever' : 'clutch')
       add(
         'lever',
         'alloy',
         tube(
           7,
-          [d * 176, 410, bars],
-          [d * 213, 451, bars - 5],
-          [d * 235, 453, bars - 8],
-          [d * 263, 444, bars - 16],
-          [d * 323, 408, bars - 32],
-          [d * 349, 400, bars - 36],
+          [d * outer(176), 410, bars],
+          [d * outer(213), 451, bars - 5],
+          [d * outer(235), 453, bars - 8],
+          [d * outer(263), 444, bars - 16],
+          [d * outer(323), 408, bars - 32],
+          [d * outer(349), 400, bars - 36],
         ),
       )
-      add('leverTip', 'alloy', 'sphere(11,segs=12)' + move(d * 349, 400, bars - 36))
-      add('lever', 'titanium', cyl(12, 19, 10) + move(d * 199, 436, bars))
+      add('leverTip', 'alloy', 'sphere(11,segs=12)' + move(d * outer(349), 400, bars - 36))
+      add('lever', 'titanium', cyl(12, 19, 10) + move(d * outer(199), 436, bars))
       group('steer')
       const z = bars + (adventure ? 196 : classic ? 155 : 146)
       const baseY = upright ? 482 : 556
@@ -1083,20 +1085,20 @@ export function buildMotorcycleDetails({
         upright
           ? tube(
               9,
-              [d * 167, 418, bars],
-              [d * 233, 460, bars + 79],
-              [d * 284, 517, z - 12],
-              [d * 346, 524, z],
+              [d * outer(167), 418, bars],
+              [d * outer(233), 460, bars + 79],
+              [d * outer(284), 517, z - 12],
+              [d * outer(346), 524, z],
             )
           : tube(
               13,
-              [d * 176, 571, 931],
+              [d * outer(176), 571, 931],
               [d * 222, 573, 990],
               [d * 292, 601, z - 13],
               [d * 353, 598, z],
             ),
       )
-      const mirror = rot(0, -d * 10, -d * 15) + move(d * 372, baseY, z)
+      const mirror = rot(0, -d * 10, -d * 15) + move(d * outer(372), baseY, z)
       const outline = [
         [-82, -5],
         [-73, -19],
@@ -1143,11 +1145,12 @@ export function buildMotorcycleDetails({
         add('signal', 'amber', tube(4, [d * 12, 59, 0], [d * 47, 54, 1], [d * 70, 42, 6]) + mirror)
       group('steer')
     }
-    const reservoir = move(145, 427, bars + 89)
+    const reservoirOffset = adventure ? atlasCockpit.controlOffsetMm : 0
+    const reservoir = move(145 + reservoirOffset, 427, bars + 89)
     add(
       'reservoir',
       'alloy',
-      tube(7, [159, 427, bars], [136, 436, bars + 42], [145, 427, bars + 67]),
+      tube(7, [159 + reservoirOffset, 427, bars], [136 + reservoirOffset, 436, bars + 42], [145 + reservoirOffset, 427, bars + 67]),
     )
     if (!detail) {
       add('reservoir', 'fluid', cyl(25, 39, 32) + reservoir)
@@ -1206,10 +1209,10 @@ export function buildMotorcycleDetails({
       'rubber',
       tube(
         4,
-        [158, 425, bars + 69],
-        [164, 414, bars + 57],
-        [174, 421, bars + 40],
-        [163, 433, bars + 17],
+        [158 + reservoirOffset, 425, bars + 69],
+        [164 + reservoirOffset, 414, bars + 57],
+        [174 + reservoirOffset, 421, bars + 40],
+        [163 + reservoirOffset, 433, bars + 17],
       ),
     )
     if (adventure) group('body')
