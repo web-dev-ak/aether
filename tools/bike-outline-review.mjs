@@ -98,7 +98,10 @@ try {
     0,
     'With motion, any pulse must stay inside the wheel openings',
   )
-  console.log('PASS parked and moving silhouette checks')
+  assert(metrics.roadContactShadow.baselineChanged > 12, 'The old motion pass must move the road shadow')
+  assert(metrics.roadContactShadow.candidateChanged < metrics.roadContactShadow.baselineChanged * 0.15,
+    'Keep the road shadow pinned without turning off distant motion and spokes')
+  console.log('PASS parked and moving silhouette and contact-shadow checks')
 } finally {
   await browser?.close()
   await server.close()

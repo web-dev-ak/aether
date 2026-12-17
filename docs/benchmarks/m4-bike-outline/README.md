@@ -37,3 +37,21 @@ The clean production build and 232 automated tests passed. The controlled
 fixture uses the actual Film shader with synthetic geometry in Chromium
 WebGL. It does not establish the result on a full Atlas live ride, at every
 quality tier, or on physical hardware. M4.6 remains open.
+
+## Follow-up: moving ground shadows
+
+The first pass protected the bike silhouette, but a real Atlas ride still
+showed faint duplicate arcs on the road. The bike's moving contact shadow
+is shaded into road pixels, so the original material-mask fix did not
+exclude it from scenery motion blur. The follow-up protects the short
+region near the actual tire contact points and their sun offset, while
+keeping the normal camera shutter on the rest of the scene.
+
+In a matched [Atlas gameplay comparison](native-contact-before-after.jpg)
+on dry Golden Plains (High, 640 × 360 software WebGL, 28 m/s, Blur 0.37),
+darkened ground pixels beneath the tire outlines fell from 16 to zero.
+Spoke blur and far-road blur remained effectively unchanged. The matched
+test used the same pose, camera, tire masks and Film-off control. This does
+not establish physical-GPU, Ultra or wet-weather results.
+[Gameplay measurements](native-contact-results.json) ·
+[Controlled contact-shadow regression](contact-shader-results.json)

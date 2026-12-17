@@ -190,6 +190,36 @@ function orbit(film: Before | After, blur: number) {
 const movingOld = orbit(oldFilm, defaultBlur),
   movingNew = orbit(newFilm, defaultBlur),
   movingOff = orbit(newFilm, 0)
+// Replay a moving road receiver containing a shadow whose pixels are
+// deliberately tagged as road. A silhouette mask alone cannot protect it.
+const projectShadow = add(new T.CircleGeometry(.13, 64), 0x343b36, .92, .69, -.55, -3.288)
+projectShadow.scale.y = .47
+function shadowOrbit(film: Before | After, blur: number) {
+  c.film = true
+  c.blur = blur
+  vehicle.visible = false
+  cam.position.x = -.26
+  cam.lookAt(0, 0, -3)
+  film.exposure=1
+  film.draw(scene, cam, atm, 1/60, 3, 0, 15, new T.Quaternion(), 0)
+  cam.position.x = 0
+  cam.lookAt(0, 0, -3)
+  film.exposure=1
+  film.draw(scene, cam, atm, 1/60, 3, 0, 15, new T.Quaternion(), 0,
+    { front: wheels[0], rear: wheels[1], wheelF: 15, wheelR: 15 })
+  return pixels()
+}
+const shadowStill = shadowOrbit(oldFilm, 0)
+const shadowBefore = shadowOrbit(oldFilm, defaultBlur)
+const shadowAfter = shadowOrbit(newFilm, defaultBlur)
+scene.remove(projectShadow)
+vehicle.visible = true
+const shadowChanges = (p: Uint8Array) => p.reduce((count, value, i) =>
+  count + Number(i%4===0 && (
+    Math.abs(value-shadowStill[i]) > 1 ||
+    Math.abs(p[i+1]-shadowStill[i+1]) > 1 ||
+    Math.abs(p[i+2]-shadowStill[i+2]) > 1
+  )), 0)
 function measure(data: ReturnType<typeof run>) {
   let affected = 0,
     maxDarkening = 0,
@@ -249,6 +279,7 @@ function showDiff(data: ReturnType<typeof run>) {
   newFilm: measure(next),
   unclassifiedGeometry: measure(unclassified),
   identicalBaselineDefaultBlur: old.all.every((p, i) => p === stock.all[i]),
+  roadContactShadow: { baselineChanged: shadowChanges(shadowBefore), candidateChanged: shadowChanges(shadowAfter) },
   maskPixels: mask.reduce((a, b) => a + b, 0),
   moving: {
     baseline: measure(movingOld),

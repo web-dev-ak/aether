@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { random } from './config'
 import { broadleafGeometry } from './broadleaf'
-import { crownMotion, detailRadius } from './foliage'
+import { crownMotion, detailRadius, lodCoverage } from './foliage'
 
 // A tapered trunk and successive whorls of bending shoots. UVs address
 // the bark strip and two separate branch sprays in the Fir Tree 01 atlas.
@@ -182,7 +182,7 @@ export class FirStand extends T.InstancedMesh<T.BufferGeometry, T.MeshBasicMater
       `,
         )
       shader.fragmentShader =
-        'uniform float frost;uniform sampler2D barkMap;varying float nearWeight;\n' +
+        'uniform float frost;uniform sampler2D barkMap;varying float nearWeight;\n' + lodCoverage +
         shader.fragmentShader.replace(
           '#include <map_fragment>',
           `
@@ -213,15 +213,29 @@ export class FirStand extends T.InstancedMesh<T.BufferGeometry, T.MeshBasicMater
         }
         `
         }
-        diffuseColor.a*=smoothstep(.01,.78,nearWeight);
+        // Match the darker atlas at the seam without changing the fully near crown.
+        diffuseColor.rgb*=mix(${broad ? '.68' : '.58'},1.,smoothstep(.31,.995,nearWeight));
       `,
         )
+      shader.fragmentShader = shader.fragmentShader.replace('#include <alphatest_fragment>', `
+        #include <alphatest_fragment>
+        if(nearWeight<.999&&treeThreshold()>=nearWeight)discard;
+      `)
     }
+  }
+  private detailSlots = new Map<T.InstancedBufferAttribute, number[]>()
+  private clearSlots() {
+    for (const [attribute, indices] of this.detailSlots) {
+      for (const index of indices) attribute.setX(index, 0)
+      attribute.needsUpdate = true
+    }
+    this.detailSlots.clear()
   }
   update(chunks: Map<number, T.Group>, origin: number, version: number, cam: T.Vector3, reach: number) {
     this.visible = reach > 0
     if (!this.visible) {
       this.version = -1
+      this.clearSlots()
       return
     }
     if (
@@ -236,6 +250,7 @@ export class FirStand extends T.InstancedMesh<T.BufferGeometry, T.MeshBasicMater
     this.origin = origin
     this.version = version
     this.count = 0
+    this.clearSlots()
     const matrix = this.treeMatrix,
       color = this.treeColor
     for (const group of chunks.values()) {
@@ -243,6 +258,8 @@ export class FirStand extends T.InstancedMesh<T.BufferGeometry, T.MeshBasicMater
       const trees = group.getObjectByName(this.broad ? 'grove' : 'trees')
       if (!(trees instanceof T.InstancedMesh)) continue
       const m = trees.instanceMatrix.array
+      const active = trees.geometry.getAttribute('detailActive') as T.InstancedBufferAttribute | undefined
+      const indices: number[] = []
       for (let i = 0; i < trees.count && this.count < capacity; i++) {
         const x = m[i * 16 + 12] - cam.x,
           z = m[i * 16 + 14] + group.position.z - cam.z
@@ -252,6 +269,14 @@ export class FirStand extends T.InstancedMesh<T.BufferGeometry, T.MeshBasicMater
         matrix.elements[14] += group.position.z
         this.setMatrixAt(this.count, matrix)
         this.setColorAt(this.count++, color)
+        if (active) {
+          indices.push(i)
+          active.setX(i, 1)
+        }
+      }
+      if (active && indices.length) {
+        this.detailSlots.set(active, indices)
+        active.needsUpdate = true
       }
     }
     for (const buffer of [this.instanceMatrix, this.instanceColor!]) {

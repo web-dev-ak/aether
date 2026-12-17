@@ -1,0 +1,94 @@
+{
+  "kind": "Synthetic geometry, actual AETHER Film shader on WebGL; not a gameplay or performance capture",
+  "release": "126e81a05e595d1310b55033e7b22e3d921cdf88",
+  "releaseSource": {
+    "film": "b3ca7463d7c375d3ae430358b24837e7af6640c107e96d0d7020d00db06cbee2",
+    "wheelExposure": "eca6f86dfe254a9b256d5ed279d636310161bb94407705837587fbd7e4c29526"
+  },
+  "candidateSource": {
+    "film": "91bc1f81ae33d7d82b4fce9a0cb262c52113bfa501dd9364b72a6729dafdeb18",
+    "wheelExposure": "50b8c0d7d95a286c261f229bcff520c86851e2106cf754af77fc259b39381542"
+  },
+  "size": [
+    640,
+    360
+  ],
+  "settings": {
+    "parked": true,
+    "dry": true,
+    "quality": 2,
+    "aperture": 0,
+    "defaultBlur": 0.37,
+    "minDarkeningRGB8": 1
+  },
+  "baseline": {
+    "affected": 13233,
+    "maxDarkening": 51.33333333333333,
+    "mean": 10.011083402604484,
+    "overTwoPixels": 8097,
+    "exteriorOutsideSpokeApertures": 8697
+  },
+  "defaultBlur": {
+    "affected": 13233,
+    "maxDarkening": 51.33333333333333,
+    "mean": 10.011083402604484,
+    "overTwoPixels": 8097,
+    "exteriorOutsideSpokeApertures": 8697
+  },
+  "filmOff": {
+    "affected": 0,
+    "maxDarkening": 0,
+    "mean": 0,
+    "overTwoPixels": 0,
+    "exteriorOutsideSpokeApertures": 0
+  },
+  "newFilm": {
+    "affected": 0,
+    "maxDarkening": 0,
+    "mean": 0,
+    "overTwoPixels": 0,
+    "exteriorOutsideSpokeApertures": 0
+  },
+  "unclassifiedGeometry": {
+    "affected": 13233,
+    "maxDarkening": 51.33333333333333,
+    "mean": 10.011083402604484,
+    "overTwoPixels": 8097,
+    "exteriorOutsideSpokeApertures": 8697
+  },
+  "identicalBaselineDefaultBlur": true,
+  "roadContactShadow": {
+    "baselineChanged": 158,
+    "candidateChanged": 0
+  },
+  "maskPixels": 16036,
+  "moving": {
+    "baseline": {
+      "affected": 13240,
+      "maxDarkening": 52.999999999999986,
+      "mean": 10.731218529707506,
+      "overTwoPixels": 8097,
+      "exteriorOutsideSpokeApertures": 8697
+    },
+    "candidate": {
+      "affected": 1560,
+      "maxDarkening": 20.333333333333343,
+      "mean": 7.165598290598269,
+      "overTwoPixels": 173,
+      "exteriorOutsideSpokeApertures": 0
+    },
+    "noBlur": {
+      "affected": 0,
+      "maxDarkening": 0,
+      "mean": 0,
+      "overTwoPixels": 0,
+      "exteriorOutsideSpokeApertures": 0
+    },
+    "shutter": 0.37,
+    "axleSweep": 0.14729299363057324,
+    "noBlurShutter": 0,
+    "noBlurAxleSweep": 0,
+    "pixelsChangedByMovingBlur": 3561
+  },
+  "errors": []
+}

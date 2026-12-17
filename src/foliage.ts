@@ -35,3 +35,15 @@ export const leafTest = `
     diffuseColor.a=edgeCoverage;
   }
 `
+
+
+// Shared complementary coverage leaves each texture's own cutout untouched.
+export const lodCoverage = `
+float treeThreshold(){
+  vec2 p=mod(floor(gl_FragCoord.xy),4.);
+  vec2 hi=floor(p*.5),lo=mod(p,2.);
+  float a=mod(lo.x+lo.y,2.)*2.+lo.y;
+  float b=mod(hi.x+hi.y,2.)*2.+hi.y;
+  return (4.*a+b+.5)/16.;
+}
+`
