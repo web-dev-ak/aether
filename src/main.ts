@@ -12,6 +12,8 @@ import {
   cameras,
   bikes,
   actions,
+  clock,
+  type Settings,
 } from './config'
 import { Assets } from './assets'
 import { Road, originAt } from './road'
@@ -118,7 +120,17 @@ async function init() {
     keys = new Set<number>(),
     ridingInput = new RideControls(),
     stack: Mode[] = []
-  const paint = () => menu.render(saved, world.selected)
+  const terrainKeys = ['biome', 'seed', 'bends', 'hills', 'peaks', 'width', 'surface'] as const
+  const atmosphereKeys = ['time', 'weather', 'rate'] as const
+  const atlasSettings = [...terrainKeys, ...atmosphereKeys] as const
+  let worldDraft: Settings | undefined
+  let beforeFjord: Settings | undefined
+  const paint = () => menu.render(
+    saved,
+    menu.mode === 'world' && worldDraft ? worldDraft : world.selected,
+    stack.at(-1) === 'menu',
+  )
+
   // Only the dedicated Vite benchmark build can install trace/replay hooks.
   const probe =
     import.meta.env.MODE === 'benchmark'
@@ -196,6 +208,14 @@ async function init() {
     if (!world.rebuilding) installRoad(relocate)
   }
   function open(mode: Mode, push = true) {
+    const leavingAtlas = menu.mode === 'world' && mode !== 'world' && !push
+    if (mode === 'world' && !worldDraft) {
+      worldDraft = world.selected
+      beforeFjord = undefined
+    } else if (leavingAtlas || mode === 'ride' || mode === 'menu') {
+      worldDraft = undefined
+      beforeFjord = undefined
+    }
     if (menu.mode === 'ride') document.getElementById('note')!.classList.remove('show')
     if (push) stack.push(menu.mode)
     menu.mode = mode
@@ -215,8 +235,10 @@ async function init() {
     report = count = 0
     due = previous = 0
     if (mode === 'ride' && parked) parked = false
-    if (mode !== 'ride') persist()
+    if (mode !== 'ride' && mode !== 'world' && !leavingAtlas) persist()
     paint()
+    if (mode === 'world') worldDraft && menu.updateAtlas(worldDraft, true)
+    else if (leavingAtlas) ui.querySelector<HTMLButtonElement>('[data-do="world"]')?.focus({ preventScroll: true })
   }
   function back() {
     if (menu.hidden) {
@@ -280,7 +302,8 @@ async function init() {
       bike.select()
       snap = true
     } else {
-      ride.state = { ...blank(), d: c.width * 0.25, v: 4, rpm: 1800 }
+      if (world.rebuilding) redraw(world.selected, true)
+      ride.state = { ...blank(), d: world.selected.width * 0.25, v: 4, rpm: 1800 }
     }
     trail.reset()
     ride.predict = 0
@@ -363,8 +386,97 @@ async function init() {
       target.dispose()
     }
   }
+  function previewWorld(id: number, focus = true) {
+    if (!worldDraft || !Number.isInteger(id) || id < 0 || id >= worlds.length) return
+    if (worldDraft.biome !== id) {
+      if (beforeFjord && id !== FJORD) {
+        // Keep manual changes, but don't carry the opt-in preset into another map.
+        for (const key of Object.keys(fjordRide) as (keyof typeof fjordRide)[]) {
+          if (worldDraft[key] === fjordRide[key]) Object.assign(worldDraft, { [key]: beforeFjord[key] })
+        }
+        beforeFjord = undefined
+      }
+      if (worldDraft.biome !== id) {
+        worldDraft.biome = id
+        if (id === FJORD) worldDraft.time = 16.55
+        else if (id === 9) worldDraft.time = 22
+        else if (worldDraft.time === 22) worldDraft.time = 17.7
+        worldDraft.weather = [0, 1, 4, 1, 0, 7, 2, 0, 9, 12, 2, 0, 1, 2, 3][id]
+      }
+    }
+    menu.updateAtlas(worldDraft, focus)
+  }
+  function stepWorld(direction: number, end = false) {
+    if (!worldDraft) return
+    const cards = [...ui.querySelectorAll<HTMLButtonElement>('.atlas-strip [data-world]')]
+    if (!cards.length) return
+    const index = cards.findIndex((b) => Number(b.dataset.world) === worldDraft?.biome)
+    const next = end ? (direction < 0 ? 0 : cards.length - 1) : (index + direction + cards.length) % cards.length
+    previewWorld(Number(cards[next].dataset.world))
+  }
+  function acceptWorld(rideNow: boolean) {
+    if (!worldDraft || (rideNow && stack.at(-1) !== 'menu')) return
+    const previousWorld = world.selected
+    const next = { ...previousWorld }
+    for (const key of atlasSettings) Object.assign(next, { [key]: worldDraft[key] })
+    for (const key of atmosphereKeys) Object.assign(c, { [key]: next[key] })
+    if (beforeFjord && worldDraft.biome === FJORD) {
+      const { bike: model, voice, paint, stripe, camera, hud, fov } = worldDraft
+      Object.assign(c, { bike: model, voice, paint, stripe, camera, hud, fov })
+      const gear = ride.bike.ratios.findIndex((ratio) => ride.state.v * ratio * 30.41 < ride.bike.red * 0.76)
+      ride.state.gear = gear < 0 ? ride.bike.ratios.length : gear + 1
+      ride.state.rpm = Math.max(ride.bike.idle, ride.bike.ratios[ride.state.gear - 1] * ride.state.v * 30.41)
+      ride.shiftDelay = 0
+      bike.select()
+    }
+    if (terrainKeys.some((key) => next[key] !== previousWorld[key]) || (rideNow && world.rebuilding))
+      redraw(next, rideNow)
+    snap = true
+    write(world.selected)
+    if (rideNow) start(false)
+    else back()
+  }
+
   function action(id: string) {
     sound.click()
+    if (menu.mode === 'world' && worldDraft) {
+      if (id.startsWith('world-pick-')) {
+        previewWorld(Number(id.slice(11)))
+        return
+      }
+      switch (id) {
+        case 'world-prev':
+        case 'world-next':
+          stepWorld(id === 'world-prev' ? -1 : 1)
+          return
+        case 'world-apply':
+        case 'world-ride':
+          acceptWorld(id === 'world-ride')
+          return
+        case 'back':
+          back()
+          return
+        case 'journey':
+          previewWorld(JOURNEY)
+          return
+        case 'fjord':
+          beforeFjord ??= { ...worldDraft }
+          Object.assign(worldDraft, fjordRide)
+          menu.updateAtlas(worldDraft)
+          toast('Fjord setup preview · applies when you use this world')
+          return
+        case 'roll':
+          worldDraft.seed = Math.floor(Math.random() * 999999999) + 1
+          menu.updateAtlas(worldDraft, false, false)
+          return
+        case 'link': {
+          const url = share(worldDraft)
+          void navigator.clipboard.writeText(url).then(() => toast('World link copied')).catch(() => prompt('Copy world link', url))
+          return
+        }
+      }
+    }
+
     if (id.startsWith('paint')) {
       c.paint = +id.slice(5)
       bike.select()
@@ -382,31 +494,6 @@ async function init() {
       return
     }
     switch (id) {
-      case 'journey':
-        if (c.time === 22) c.time = 17.7
-        if ([9, 11].includes(c.weather)) c.weather = 2
-        redraw({ ...world.selected, biome: JOURNEY })
-        paint()
-        toast('Endless Journey · Landscapes change as you ride')
-        break
-      case 'fjord': {
-        Object.assign(c, world.selected, fjordRide)
-        redraw(c)
-        const ratioIndex = ride.bike.ratios.findIndex(
-          (r) => ride.state.v * r * 30.41 < ride.bike.red * 0.76,
-        )
-        ride.state.gear = ratioIndex < 0 ? ride.bike.ratios.length : ratioIndex + 1
-        ride.state.rpm = Math.max(
-          ride.bike.idle,
-          ride.bike.ratios[ride.state.gear - 1] * ride.state.v * 30.41,
-        )
-        ride.shiftDelay = 0
-        bike.select()
-        snap = true
-        paint()
-        toast('Fjord Road · 270° twin · Rider view')
-        break
-      }
       case 'start':
       case 'resume':
         start(id === 'resume')
@@ -502,6 +589,7 @@ async function init() {
   })
   const touchIds = ['gas', 'brake', 'left', 'right', 'rear']
   ui.addEventListener('pointerdown', (e) => {
+    delete document.documentElement.dataset.atlasPad
     const b = (e.target as HTMLElement).closest('button')
     const id = touchIds.indexOf(b?.dataset.do ?? '')
     if (id >= 0) {
@@ -519,6 +607,19 @@ async function init() {
       key = el.dataset.key
     if (!key) return
     const v = el.type === 'checkbox' ? el.checked : Number(el.value)
+    if (menu.mode === 'world' && worldDraft && atlasSettings.some((k) => k === key)) {
+      if (el.nextElementSibling instanceof HTMLOutputElement)
+        el.nextElementSibling.value =
+          key === 'time' ? clock(+v) : String(v) + (key === 'rate' ? '×' : '')
+      if (e.type === 'input' && (el.tagName === 'SELECT' || terrainKeys.some((k) => k === key))) return
+      if (key === 'seed' && (!Number.isInteger(v) || +v < 1 || +v > 999999999)) {
+        el.value = String(worldDraft.seed)
+        return
+      }
+      Object.assign(worldDraft, { [key]: v })
+      menu.updateAtlas(worldDraft, false, false)
+      return
+    }
     if (el.nextElementSibling instanceof HTMLOutputElement)
       el.nextElementSibling.value =
         key === 'time'
@@ -652,6 +753,7 @@ async function init() {
   window.addEventListener('keydown', (e) => {
     if (!ready) return
     if (e.altKey || e.metaKey) return
+    delete document.documentElement.dataset.atlasPad
     if (bind >= 0) {
       e.preventDefault()
       const old = c.keys.indexOf(e.code)
@@ -671,6 +773,16 @@ async function init() {
       return
     if (e.code !== 'Escape' && ['INPUT', 'SELECT'].includes((e.target as HTMLElement)?.tagName))
       return
+    if (menu.mode === 'world' &&
+      ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.code)) {
+      const focused = e.target as HTMLElement
+      if (!focused.closest('.atlas-options') && !focused.closest('summary')) {
+        e.preventDefault()
+        stepWorld(['ArrowLeft', 'ArrowUp', 'Home'].includes(e.code) ? -1 : 1,
+          e.code === 'Home' || e.code === 'End')
+        return
+      }
+    }
     if (menu.mode === 'menu') {
       if (e.code === 'Enter') {
         if (!e.repeat) ui.querySelector<HTMLButtonElement>('nav .primary')?.click()
@@ -749,6 +861,53 @@ async function init() {
   canvas.ondblclick = () => view.reset()
   canvas.onwheel = (e) => (view.zoom = clamp(view.zoom * Math.exp(e.deltaY * 0.001), 0.43, 4))
   let lastButtons = 0
+  let atlasButtons = 0
+  function menuInput() {
+    const pad = navigator.getGamepads?.()[0]
+    if (!pad) {
+      atlasButtons = 0
+      return
+    }
+    const pressed = (i: number) => Boolean(pad.buttons[i]?.pressed)
+    const axes = [pad.axes[0] ?? 0, pad.axes[1] ?? 0]
+    const bits = [+pressed(0), +pressed(1), +pressed(3), +(pressed(14) || axes[0] < -0.57),
+      +(pressed(15) || axes[0] > 0.57), +(pressed(12) || axes[1] < -0.57),
+      +(pressed(13) || axes[1] > 0.57)]
+      .reduce((mask, bit, i) => mask | (bit << i), 0)
+    const tap = bits & ~atlasButtons
+    atlasButtons = bits
+    // Keep the riding camera-button edge in sync while its control loop is paused.
+    lastButtons = pad.buttons.slice(0, 6).reduce((mask, b, i) => mask | (+b.pressed << i), 0)
+    if (!tap) return
+    if (menu.mode === 'world') document.documentElement.dataset.atlasPad = '1'
+    if (tap & 2) {
+      back()
+      return
+    }
+    const active = document.activeElement as HTMLElement | null
+    if (menu.mode === 'world') {
+      if (tap & 4) action('world-apply')
+      else if (tap & 8) stepWorld(-1)
+      else if (tap & 16) stepWorld(1)
+      else if (tap & 32) ui.querySelector<HTMLElement>('[data-do="world-apply"]')?.focus()
+      else if (tap & 64) worldDraft && menu.updateAtlas(worldDraft, true)
+      else if (tap & 1) {
+        if (active && ui.contains(active) && active.matches('button, summary')) active.click()
+        else ui.querySelector<HTMLButtonElement>('.atlas-strip [aria-pressed="true"]')?.focus()
+      }
+      return
+    }
+    const buttons = [...ui.querySelectorAll<HTMLButtonElement>(menu.mode === 'menu' ? 'nav button' : 'button:not([disabled])')]
+    if (!buttons.length) return
+    if (tap & 1) (active && buttons.includes(active as HTMLButtonElement)
+      ? active : ui.querySelector<HTMLButtonElement>('.primary') ?? buttons[0]).click()
+    else if (tap & (8 | 16 | 32 | 64)) {
+      const index = buttons.indexOf(active as HTMLButtonElement), direction = tap & (8 | 32) ? -1 : 1
+      const from = index < 0 && direction < 0 ? 0 : index
+      buttons[(from + direction + buttons.length) % buttons.length].focus()
+    }
+  }
+
   function input(now: number, dt: number) {
     const pad = navigator.getGamepads?.()[0],
       axis = (i: number) => (Math.abs(pad?.axes[i] ?? 0) > 0.13 ? pad!.axes[i] : 0)
@@ -779,6 +938,13 @@ async function init() {
     due = previous && now - due < period ? due + period : now + period
     const dt = previous ? clamp((now - previous) / 1000, 0, 0.115) : 0.016
     previous = now
+    if (ready && menu.mode !== 'ride') menuInput()
+    if (menu.mode === 'world') {
+      // The static atlas already covers the screen. Don't expend the frame
+      // budget rendering the old world behind it while browsing a draft.
+      sound.update(ride, atm, !parked, false)
+      return
+    }
     const m = ride.state,
       riding = menu.mode === 'ride',
       photo = menu.mode === 'photo'

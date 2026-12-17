@@ -100,7 +100,9 @@ try {
       await screenshot('display')
       await floor.press('ArrowRight')
       await page.reload()
-      await page.locator('#loading').waitFor({ state: 'detached', timeout: Math.max(loadTimeout, 60000) })
+      await page
+        .locator('#loading')
+        .waitFor({ state: 'detached', timeout: Math.max(loadTimeout, 60000) })
       await click('settings')
       assert(await motion.isChecked())
       assert.equal(await zoom.inputValue(), '0')
@@ -171,9 +173,23 @@ try {
         'Adaptive scale floor, fixed-mode lock, reload and device display settings after resuming an older ride',
       )
       await click('world')
+      const beforeFjord = await page.evaluate(() => JSON.parse(localStorage.getItem('aether-1')))
+      await page.locator('.atlas-setup summary').click()
       await click('fjord')
-      assert.equal(await page.locator('select[data-key="biome"]').inputValue(), '11')
-      await click('back')
+      assert.equal(
+        await page.locator('.atlas-strip [data-world="11"]').getAttribute('aria-pressed'),
+        'true',
+      )
+      assert.equal(
+        await page.evaluate(() => JSON.parse(localStorage.getItem('aether-1')).biome),
+        beforeFjord.biome,
+      )
+      await click('world-apply')
+      await page.locator('#ui.menu').waitFor({ state: 'visible' })
+      assert.equal(
+        await page.evaluate(() => JSON.parse(localStorage.getItem('aether-1')).biome),
+        11,
+      )
       await click('garage')
       assert.equal(await page.locator('select[data-key="voice"]').inputValue(), '1')
       await click('rev')

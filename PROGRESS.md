@@ -1,14 +1,14 @@
 # AETHER — Phase tracker
 
-**15 of 71 tasks complete** · 16 in progress · 56 remaining · 0 of 8 visual studies passed
+**15 of 71 tasks complete** · 17 in progress · 56 remaining · 0 of 8 visual studies passed
 
 Counts measure checklist items. They do not estimate elapsed time or visual quality.
 
 [Interactive tracker](REALISM_PLAN.html#phase-tracker) · [Source checklist](REALISM_PLAN.md) · [Scene results](REALISM_PLAN.md#visual-review)
 
-Active — **M6.3 Finish the details closest to the eye** · [Priorities by visible impact](REALISM_PLAN.md#priorities-by-visible-impact)
+Active — **M8.1 Integrate the experience** · [Priorities by visible impact](REALISM_PLAN.md#priorities-by-visible-impact)
 
-**Current priority · M6.3 Six-bike detail pass.** Use the Atlas 1250 as the detailing reference without copying its parts onto other bike classes. [Fleet status and measured asset costs](docs/benchmarks/m6-fleet-parity/README.md) · [Matched model comparison](docs/benchmarks/m6-fleet-models/before-after.jpg) · [Atlas bodywork study](docs/benchmarks/m6-atlas-bodywork/README.md) · [Sampled rider clearance](docs/benchmarks/m6-atlas-clearance/README.md). Five bikes now have their own detail pass alongside the Atlas reference. Packed budgets, matched studio captures and targeted checks are verified; wet and dry on-road reviews remain open.
+**Current priority · M8.1 Full-screen menu and world previews.** Route Atlas now shows 15 distinct previews and keeps draft changes separate from the saved trip. The real desktop bundle verified browsing and selection; physical-device and complete-ride review remain open. [Menu comparison and browser evidence](docs/benchmarks/m8-world-menu/README.md)
 
 | Phase | Done | In progress | Left |
 | --- | --- | --- | --- |
@@ -20,7 +20,7 @@ Active — **M6.3 Finish the details closest to the eye** · [Priorities by visi
 | [M5 · Finish the road, land and water](#m5-finish-the-road-land-and-water) | 1 / 7 | 4 | 6 |
 | [M6 · Put a rider on a finished motorcycle](#m6-put-a-rider-on-a-finished-motorcycle) | 1 / 7 | 3 | 6 |
 | [M7 · Make the engine respond to the ride](#m7-make-the-engine-respond-to-the-ride) | 0 / 6 | 2 | 6 |
-| [M8 · Accept one complete ride](#m8-accept-one-complete-ride) | 0 / 5 | 0 | 5 |
+| [M8 · Accept one complete ride](#m8-accept-one-complete-ride) | 0 / 5 | 1 | 5 |
 | [M9 · Extend the world without losing quality](#m9-extend-the-world-without-losing-quality) | 0 / 7 | 0 | 7 |
 | [M10 · Verify the release](#m10-verify-the-release) | 0 / 6 | 0 | 6 |
 
@@ -103,7 +103,7 @@ Active — **M6.3 Finish the details closest to the eye** · [Priorities by visi
 
 ## M8 Accept one complete ride
 
-- [ ] [M8.1 Integrate the experience](REALISM_PLAN.md#m8-accept-one-complete-ride) · Planned
+- [ ] [M8.1 Integrate the experience](REALISM_PLAN.md#m8-accept-one-complete-ride) · In progress · [Evidence](docs/benchmarks/m8-world-menu/README.md)
 - [ ] [M8.2 Run the same maneuver across every system](REALISM_PLAN.md#m8-accept-one-complete-ride) · Planned
 - [ ] [M8.3 Play without the script](REALISM_PLAN.md#m8-accept-one-complete-ride) · Planned
 - [ ] [M8.4 Review and repair](REALISM_PLAN.md#m8-accept-one-complete-ride) · Planned

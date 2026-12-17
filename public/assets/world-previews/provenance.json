@@ -1,0 +1,275 @@
+{
+  "format": 1,
+  "sourceRevision": "8cc2624c1dae266844b018c5562ea68916a70bc5",
+  "description": "AETHER archival game captures; reduced to 960×540 WebP. Preview shots differ from a player’s current seed and lighting settings.",
+  "totalBytes": 834726,
+  "previews": [
+    {
+      "id": 0,
+      "file": "0.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 63690,
+      "quality": 73,
+      "sha256": "2ee9f0224be574bed584a77cfd6f952623ac0c59b216bbebd7abee0664e7448c",
+      "source": [
+        {
+          "path": "docs/benchmarks/m4-light/after/alpine.jpg",
+          "blob": "ac2f193030622a27ff782941065e8af7dd29ffe9",
+          "bytes": 603836
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "file": "1.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 38126,
+      "quality": 76,
+      "sha256": "7c62a4a902a00abce8bd4c5b32993b1eadf968f46c6203ac875ca0a90c8ca3d9",
+      "source": [
+        {
+          "path": "docs/benchmarks/m5-spiti/after/valley.jpg",
+          "blob": "73918363fe285c1edcba90979f72d4d3e1645ecd",
+          "bytes": 382877
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "file": "2.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 66148,
+      "quality": 73,
+      "sha256": "fe5b274096a82b77bfbc269af7a35add997f3f9172d005db088ebed8fdfda334",
+      "source": [
+        {
+          "path": "docs/benchmarks/m5-ghats/after/shelf.jpg",
+          "blob": "b6ccfe8e2c8a7d2d380679b493e9bdc9575caaca",
+          "bytes": 531179
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "file": "3.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 67168,
+      "quality": 61,
+      "sha256": "d3aeaf35ec220c82aab92626b0658c12f1c9ab2694673b8b6302405ceb9a1b9d",
+      "source": [
+        {
+          "path": "docs/benchmarks/m5-landscapes/after/flowers.jpg",
+          "blob": "237e6068016ba844b6a020c1cc79b4ae16b2b691",
+          "bytes": 593356
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "file": "4.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 45436,
+      "quality": 76,
+      "sha256": "9000c9f3948cf5408b23c658647b0edde520ad65afa8bba38bc07d67eaaf9549",
+      "source": [
+        {
+          "path": "docs/benchmarks/m5-coast/after/ridge.jpg",
+          "blob": "d5e7bd2e72aa36176e395c4e75a84a1b30e1137a",
+          "bytes": 440539
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "file": "5.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 66854,
+      "quality": 64,
+      "sha256": "e1870a542e096da2e2084d388f5c2f114b7f860f92a9521cf603e4b489551613",
+      "source": [
+        {
+          "path": "docs/benchmarks/m5-foliage/after/autumn.jpg",
+          "blob": "b095e7f08feb0e1557cd8f9bc27bfe7ad7c62124",
+          "bytes": 569355
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "file": "6.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 66462,
+      "quality": 70,
+      "sha256": "69304af0f9c71241658463f5e1f1fe93932a0d30bb71a173a4fc43848db21974",
+      "source": [
+        {
+          "path": "docs/benchmarks/m5-foliage/after/sakura.jpg",
+          "blob": "cd2e92bbfdc44b0a7d4e618b52bbc7f510e4237e",
+          "bytes": 534829
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "file": "7.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 28938,
+      "quality": 76,
+      "sha256": "21d6b18add474ee6ea3d61bc487e86cd8393fcdca9d53e86d9967c01492bbb7d",
+      "source": [
+        {
+          "path": "docs/benchmarks/m5-canyon/after/valley.jpg",
+          "blob": "8f16b1598a6c6a26caafb12203505e8172759d5b",
+          "bytes": 307059
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "file": "8.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 52732,
+      "quality": 76,
+      "sha256": "0dc5017df8692fc32e14d75991f5fb92bea3a64a0d97ead6ff1446c64ce1409f",
+      "source": [
+        {
+          "path": "docs/benchmarks/m5-landscapes/after/winter.jpg",
+          "blob": "d3af46f7a1b28ad41dfb8b0abcb561e633e3c1ac",
+          "bytes": 391547
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "file": "9.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 29816,
+      "quality": 76,
+      "sha256": "37e0dce0b71b0649bc91440f971ca80a3dc9fce5d5da2fda3b2b4a882be9626b",
+      "source": [
+        {
+          "path": "previews/world-9.jpg",
+          "blob": "5c322aa0d603e929eda48263f9121b4430818d7a",
+          "bytes": 210447
+        }
+      ],
+      "crop": {
+        "description": "Crop the verified Night Highway screenshot to exclude the previous world-picker controls",
+        "left": 0,
+        "top": 212,
+        "width": 1008,
+        "height": 567
+      }
+    },
+    {
+      "id": 10,
+      "file": "10.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 55658,
+      "quality": 76,
+      "sha256": "51684d318839685c158181e0e1657411dfb8da07df6b9ee833ef9a35775a221a",
+      "source": [
+        {
+          "path": "docs/benchmarks/m5-coast/journey.jpg",
+          "blob": "b61455c8d9c9d2f236174f84b1c12de58294d1b1",
+          "bytes": 480774
+        },
+        {
+          "path": "docs/benchmarks/m5-spiti/journey.jpg",
+          "blob": "dcf6b21ff6465294cb59f32660aab1ad37aa4b4f",
+          "bytes": 483023
+        }
+      ],
+      "crop": {
+        "description": "Side-by-side in-game Endless Journey coast and Himalayan route captures; 2 px separator",
+        "tiles": [
+          {
+            "id": "journey-coast",
+            "left": 0,
+            "width": 479
+          },
+          {
+            "id": "journey-ridge",
+            "left": 481,
+            "width": 479
+          }
+        ]
+      }
+    },
+    {
+      "id": 11,
+      "file": "11.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 66178,
+      "quality": 67,
+      "sha256": "4f35072b4ce954f0dd3438c84ff16cf511b42730971b7d349deec4b227d82522",
+      "source": [
+        {
+          "path": "docs/benchmarks/m4-light/after/shore.jpg",
+          "blob": "2475992383343a5e94c2e5d9d9e441dfb74d7b62",
+          "bytes": 647377
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "file": "12.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 65894,
+      "quality": 61,
+      "sha256": "08d39b67d823037c2d59f699ce65655fef8b9756220029436df138c5039a7ba4",
+      "source": [
+        {
+          "path": "docs/benchmarks/m5-landscapes/after/plains.jpg",
+          "blob": "fd5ac31e651b4bb3fee1af7f6b2d7294081a1ccf",
+          "bytes": 575926
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "file": "13.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 65928,
+      "quality": 67,
+      "sha256": "e79f221a762f814ffbe98a64e0c67a2fbee88a1cc1a8ae685a6bf5a88fc1b151",
+      "source": [
+        {
+          "path": "docs/benchmarks/m5-foliage/after/wood.jpg",
+          "blob": "f395a765af99e8a777d2d59cebe1509c58a76ea7",
+          "bytes": 549177
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "file": "14.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 55698,
+      "quality": 76,
+      "sha256": "1b8cbb55be6c03c669cc077d66d61362238b5c22b3b5e4c66fa73544aea8df8c",
+      "source": [
+        {
+          "path": "docs/benchmarks/m5-landscapes/after/moor.jpg",
+          "blob": "4972dd695e5d45d990cdd2a0af671b6a350f76bc",
+          "bytes": 469778
+        }
+      ]
+    }
+  ]
+}

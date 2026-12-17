@@ -41,6 +41,8 @@ import {
   cameras,
   clock,
   colors,
+  FJORD,
+  JOURNEY,
   toSpeed,
   unit,
   weathers,
@@ -51,6 +53,8 @@ import type { Ride } from './physics'
 import type { Atmosphere } from './atmosphere'
 import type { Snapshot } from './storage'
 import type { View } from './machine'
+import { Road } from './road'
+import { worldPreviews } from './world-previews'
 const icons = {
   ArrowRight,
   ArrowLeft,
@@ -124,6 +128,28 @@ const condition = (c: Settings, a: Atmosphere): Icon =>
             : a.clouds > 0.2
               ? 'CloudSun'
               : 'Sun'
+// Short, authored descriptions of the game's existing route art and surfaces.
+const atlasCopy = [
+  ['ALPINE / TARMAC', 'Mountain bends', 'Climb through clear lakes, pine valleys, and tight bends beneath the snowy peaks.'],
+  ['HIGH DESERT / TARMAC', 'High-altitude passes', 'A narrow road between bare Himalayan slopes, distant snow and open sky.'],
+  ['TROPICAL / TARMAC', 'Rainforest ridge', 'Follow a winding shelf road through dense broadleaf forest and the mist of the Ghats.'],
+  ['VALLEY / TARMAC', 'Open meadows', 'Take the long way through wildflowers and green ridges, with room to watch the light change.'],
+  ['COAST / TARMAC', 'Ocean cliffs', 'Ride the edge of the Pacific, with rocky headlands to one side and open water to the other.'],
+  ['WOODLAND / TARMAC', 'Golden canopy', 'A quieter road under the reds and golds of an autumn forest.'],
+  ['HILLS / TARMAC', 'Cherry blossoms', 'Flow through soft hills and flowering trees on a relaxed country ride.'],
+  ['DESERT / TARMAC', 'Canyon curves', 'Thread the gaps between rust-colored cliffs and wide desert shelves.'],
+  ['WINTER / TARMAC', 'Snow-lined bends', 'A cold route through snow-covered evergreens and open Nordic ridges.'],
+  ['NIGHT / TARMAC', 'After dark', 'Follow the road markings and your headlight through the dark.'],
+  ['MULTI-REGION / TARMAC', '12 changing landscapes', 'Start in the alpine country, then ride into forests, plains, canyons and new landscapes without stopping.'],
+  ['FJORD / TARMAC', 'Waterfront sweepers', 'A road beside deep water, steep mountains and sheltered coves.'],
+  ['PLAINS / TARMAC', 'Long horizons', 'Stretch out on open roads through golden grass and gently rolling country.'],
+  ['FOREST / TARMAC', 'Deep evergreen cover', 'Ride beneath old trees, through shaded curves and occasional clearings.'],
+  ['MOOR / TARMAC', 'Open uplands', 'A spare, sweeping route across grass, rock and exposed high country.'],
+]
+const atlasOrder = [JOURNEY, FJORD, ...worlds.map((_, i) => i).filter((i) => i !== JOURNEY && i !== FJORD)]
+const routeNumber = (i: number) => String(i + 1).padStart(2, '0')
+
+
 export const hudTab = 3
 export class Interface {
   private touch = matchMedia('(pointer: coarse)')
@@ -159,7 +185,59 @@ export class Interface {
     public c: Settings,
     public view: View,
   ) {}
-  render(saved?: Snapshot, c = this.c) {
+  updateAtlas(c: Settings, focus = false, scroll = true) {
+    const root = ui.querySelector<HTMLElement>('.route-atlas')
+    if (!root) return
+    const id = atlasCopy[c.biome] ? c.biome : JOURNEY
+    const text = (selector: string, value: string) => {
+      const element = root.querySelector(selector)!
+      if (element.textContent !== value) element.textContent = value
+    }
+    const [setting, character, description] = atlasCopy[id]
+    const art = worldPreviews[id]
+    const image = root.querySelector<HTMLImageElement>('[data-world-hero]')!
+    if (art && image.getAttribute('src') !== art.image) image.src = art.image
+    image.alt = art?.alt ?? ''
+    image.style.objectPosition = art?.position ?? 'center'
+    text('[data-world-title]', worlds[id])
+    text('[data-world-class]', setting)
+    text('[data-world-character]', character)
+    text('[data-world-description]', description)
+    text('[data-world-count]', routeNumber(atlasOrder.indexOf(id)) + ' / ' + worlds.length)
+    text('[data-world-road]', c.surface ? 'Gravel' : 'Asphalt')
+    text('[data-world-seed]', String(c.seed))
+    const strip = root.querySelector<HTMLElement>('.atlas-strip')!
+    let selected: HTMLButtonElement | undefined
+    for (const tile of strip.querySelectorAll<HTMLButtonElement>('[data-world]')) {
+      const active = Number(tile.dataset.world) === id
+      tile.setAttribute('aria-pressed', String(active))
+      tile.tabIndex = active ? 0 : -1
+      if (active) selected = tile
+    }
+    for (const input of root.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-key]')) {
+      const key = input.dataset.key as keyof Settings
+      const value = Number(c[key])
+      const rendered = String(value)
+      if (input.value !== rendered) input.value = rendered
+      if (input.nextElementSibling instanceof HTMLOutputElement)
+        input.nextElementSibling.value = key === 'time' ? clock(value) : value + (key === 'rate' ? '×' : '')
+    }
+    if (selected && scroll) {
+      const a = strip.getBoundingClientRect(), b = selected.getBoundingClientRect()
+      if (b.left < a.left + 3 || b.right > a.right - 3)
+        strip.scrollLeft += b.left - a.left - (strip.clientWidth - b.width) / 2
+    }
+    if (focus) selected?.focus({ preventScroll: true })
+    const road = new Road(c)
+    const points = Array.from({ length: 26 }, (_, i) => road.lateral(i * 40))
+    const min = Math.min(...points), width = Math.max(35, Math.max(...points) - min)
+    const path = points
+      .map((x, i) => (i ? 'L' : 'M') + (18 + 148 * (x - min) / width).toFixed(1) + ' ' + (106 - 3.6 * i).toFixed(1))
+      .join('')
+    root.querySelector('[data-world-trace]')?.setAttribute('d', path)
+  }
+
+  render(saved?: Snapshot, c = this.c, worldCanRide = true) {
     const { mode } = this
     ui.className = mode + (this.hidden ? ' hidden' : '')
     const tools = `<div class="tools">${circle('keys', 'Keyboard', 'Controls')}${circle('mute', c.mute ? 'VolumeX' : 'Volume2', c.mute ? 'Unmute' : 'Mute')}${circle('full', document.fullscreenElement ? 'Minimize' : 'Maximize', 'Toggle fullscreen')}</div>`
@@ -194,8 +272,7 @@ export class Interface {
         k,
         `<div class="slider"><input type="range" min="${min}" max="${max}" step="${step}" value="${v}"><output>${k === 'time' ? clock(v) : v + suffix}</output></div>`,
       )
-    const world = select('Environment', 'biome', worlds),
-      weather = select('Weather', 'weather', weathers),
+    const weather = select('Weather', 'weather', weathers),
       time = range('Time of day', 'time', 0, 23.99, 0.01)
     const auto = range('Cruise · km/h', 'cruise', 20, 200, 5),
       cam = select('Camera', 'camera', cameras)
@@ -219,14 +296,20 @@ export class Interface {
       const resume = saved
         ? btn('resume', 'Continue' + icon('ArrowRight'), undefined, 'primary')
         : ''
-      ui.innerHTML = `<div class="shade"></div>
+      const art = worldPreviews[c.biome]
+      const worldCard = `<button data-do="world" class="home-atlas" aria-label="Worlds">
+        ${art ? `<img src="${art.image}" alt="" decoding="async" style="object-position:${art.position ?? 'center'}">` : ''}
+        <span><small>ROUTE ATLAS</small><strong>Explore Worlds</strong></span>${icon('ArrowRight')}
+      </button>`
+
+      ui.innerHTML = `<div class="shade home-shade"></div>
         <div class="place">${icon('MountainSnow')}<b id="place"></b><span id="weather"></span></div>
         ${tools}
-        <main>
-          <div class="title"><span>Endless rides</span>${wordmark}</div>
+        <main class="home-menu">
+          <div class="title"><span>Endless rides</span>${wordmark}<p>The road is yours.</p></div>
           <div class="actions">
-            <nav aria-label="Main menu">${resume}${start}
-              ${btn('garage', 'Garage', 'Warehouse')}${btn('world', 'Worlds', 'Globe2')}${btn('settings', 'Settings', 'Settings2')}
+            <nav class="home-navigation" aria-label="Main menu">${resume}${start}
+              ${btn('garage', 'Garage', 'Warehouse')}${worldCard}${btn('settings', 'Settings', 'Settings2')}
             </nav>
             <div class="picker" role="group" aria-label="Motorcycle">
               ${circle('prev', 'ChevronLeft', 'Previous bike')}
@@ -276,22 +359,60 @@ export class Interface {
         btn('rev', 'Preview engine', 'AudioLines', 'secondary') +
         btn('back', 'Select motorcycle', 'Check', 'primary')
     }
-    if (mode === 'world')
-      html =
-        close('Worlds') +
-        btn('journey', 'Endless Journey · 12 landscapes', 'Globe2', 'secondary') +
-        btn('fjord', 'Fjord Road · Twin & rider view', 'MountainSnow', 'secondary') +
-        world +
+    if (mode === 'world') {
+      const cards = atlasOrder.map((id, i) => {
+        const art = worldPreviews[id]
+        return `<button class="atlas-tile" data-do="world-pick-${id}" data-world="${id}" tabindex="${id === c.biome ? 0 : -1}" aria-pressed="${id === c.biome}">
+          ${art ? `<img src="${art.image}" alt="" loading="${i < 6 || id === c.biome ? 'eager' : 'lazy'}" decoding="async" style="object-position:${art.position ?? 'center'}">` : ''}
+          <span class="atlas-tile-number">${routeNumber(i)}</span><span class="atlas-tile-name">${worlds[id]}</span>
+        </button>`
+      }).join('')
+      const advanced =
         `<div class="seed"><label>Seed <input type="number" min="1" max="999999999" data-key="seed" value="${c.seed}"></label>${circle('roll', 'Shuffle', 'Random seed')}${circle('link', 'Link2', 'Copy world link')}</div>` +
-        time +
-        weather +
-        range('Clock speed', 'rate', 0, 240, 1, c.rate, '×') +
-        range('Curves', 'bends', 0, 1.6, 0.1) +
-        range('Elevation', 'hills', 0, 1.6, 0.1) +
-        range('Mountains', 'peaks', 0.3, 1.6, 0.1) +
-        range('Road width · m', 'width', 6, 11, 0.2) +
+        time + weather + range('Clock speed', 'rate', 0, 240, 1, c.rate, '×') +
+        range('Curves', 'bends', 0, 1.6, 0.1) + range('Elevation', 'hills', 0, 1.6, 0.1) +
+        range('Mountains', 'peaks', 0.3, 1.6, 0.1) + range('Road width · m', 'width', 6, 11, 0.2) +
         select('Surface', 'surface', ['Asphalt', 'Gravel']) +
-        btn('back', 'Use this world', 'Check', 'primary')
+        btn('fjord', 'Fjord signature setup', 'MountainSnow', 'secondary')
+      ui.innerHTML = `<main class="route-atlas" aria-label="Route Atlas">
+        <div class="atlas-art"><img data-world-hero alt="" decoding="async" fetchpriority="high"></div>
+        <header class="atlas-top">
+          ${btn('back', 'Back', 'ArrowLeft', 'atlas-back')}
+          <div class="atlas-wordmark"><img src="${import.meta.env.BASE_URL}mark.svg" alt="" /> <span>AETHER</span></div>
+          <details class="atlas-setup"><summary>${icon('SlidersHorizontal')}<span>Route setup</span></summary>
+            <div class="atlas-options"><small>Draft settings</small><p>Changes apply when you use this world.</p>${advanced}</div>
+          </details>
+        </header>
+        <section class="atlas-hero">
+          <div class="atlas-copy" aria-live="polite">
+            <p class="atlas-kicker"><span></span> Route Atlas <i></i> <b data-world-count></b></p>
+            <h1 data-world-title></h1>
+            <p class="atlas-description" data-world-description></p>
+            <div class="atlas-tags"><span data-world-class></span><span data-world-character></span></div>
+            <div class="atlas-actions">
+              ${worldCanRide ? btn('world-ride', 'Ride this world', 'ArrowRight', 'primary atlas-ride') : ''}
+              ${btn('world-apply', 'Use this world', 'Check', worldCanRide ? 'atlas-confirm' : 'primary atlas-confirm')}
+            </div>
+          </div>
+          <div class="atlas-trace" aria-label="Seed route trace for the first kilometre">
+            <div><span>Route trace</span><b>01 KM</b></div>
+            <svg viewBox="0 0 180 120" aria-hidden="true"><path class="trace-grid" d="M17 15v94m36-94v94m36-94v94m36-94v94m36-94v94M12 19h156M12 43h156M12 67h156M12 91h156"/><path data-world-trace/></svg>
+            <div><span data-world-road></span><b>#<span data-world-seed></span></b></div>
+          </div>
+        </section>
+        <section class="atlas-deck" aria-label="Choose a world to preview">
+          <header><div><small>WORLD SELECT</small><strong>Explore the open road</strong></div>
+            <div class="atlas-deck-nav"><span class="atlas-hint atlas-key-hint">← → Preview · Esc Back</span><span class="atlas-hint atlas-pad-hint">D-pad Preview · Y Use world · B Back</span>
+              ${circle('world-prev', 'ChevronLeft', 'Previous world')}${circle('world-next', 'ChevronRight', 'Next world')}</div>
+          </header>
+          <div class="atlas-strip" role="group" aria-label="World previews">${cards}</div>
+          <footer><span>PREVIEW CAPTURED IN AETHER</span><span>Roads are generated from your seed.</span></footer>
+        </section>
+      </main>`
+      this.updateAtlas(c)
+      return
+    }
+
     if (mode === 'quick')
       html =
         close('Quick settings', 'On the road') +
@@ -300,7 +421,7 @@ export class Interface {
         cam +
         time +
         weather +
-        world +
+        btn('world', 'Browse worlds', 'Globe2', 'secondary') +
         range('Curves', 'bends', 0, 1.6, 0.1) +
         quality +
         range('Engine', 'engine') +

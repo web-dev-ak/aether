@@ -4,7 +4,10 @@ import { launchChromium } from './browser-launch.mjs'
 import { strict as assert } from 'node:assert'
 import fs from 'node:fs'
 const browser = await launchChromium()
-const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true })
+const page = await browser.newPage({
+  viewport: { width: 1440, height: 900 },
+  acceptDownloads: true,
+})
 const errors = [],
   results = {}
 page.on('console', (m) => {
@@ -121,17 +124,22 @@ try {
   await file.saveAs(outputDir + 'export.png')
   record('photoBytes', fs.statSync(outputDir + 'export.png').size)
   await press('Escape')
-  await press('m')
   for (const i of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 0]) {
-    await select('biome', i)
+    await press('m')
+    const option = page.locator('.atlas-strip [data-world="' + i + '"]')
+    await option.click()
+    assert.equal(await option.getAttribute('aria-pressed'), 'true')
+    await click('world-apply')
     await settled()
     await wait(270)
     if ([3, 4, 7, 8, 9].includes(i)) await shoot('world-' + i, 220)
     const a = await info()
     record('world' + i, [a.chunks, a.geometries, a.textures])
   }
+  await press('m')
+  await page.locator('.atlas-setup summary').click()
   await select('weather', 5)
-  await press('Escape')
+  await click('world-apply')
   await shoot('rain', 4300)
   record('rain', await info())
   await press('Escape')

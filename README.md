@@ -2,7 +2,7 @@
 
 A browser motorcycle game built with Three.js and TypeScript. Explore mountain passes, coastal roads and off-road terrain on six bikes.
 
-New profiles start in **Endless Journey**. On an existing profile, choose **Worlds → Endless Journey · 12 landscapes → Use this world**. The first stretch takes you from an alpine lake through old growth forest into golden plains and red canyon. Shuffle the seed to change the road, planting and later route order. To stay in one landscape, choose it from **Environment**. [Compare all 12 views](docs/benchmarks/m5-landscapes/compare.html).
+New profiles start in **Endless Journey**. Open the **Route Atlas** to see in-game previews of all 15 world options. Browse without changing your current world or saved ride. From the menu, choose **Ride this world** to start a new ride there, or **Use this world** to set the destination without starting. The first stretch of Endless Journey takes you from an alpine lake through old growth forest into golden plains and red canyon. Use the Atlas's ride setup to change the seed, weather, and time of day. [Compare the 12 Endless Journey landscapes](docs/benchmarks/m5-landscapes/compare.html).
 
 ![AETHER on Fjord Road](previews/range-fjord.jpg)
 
@@ -33,7 +33,7 @@ npm run build
 npm run preview
 ```
 
-The production site is written to `dist/`. Run `npm run check:handling` for a browser check of burnout, drifting, recovery and tunnel lighting. Browser checks default to Edge on Windows and Playwright-managed Chromium on macOS and Linux (`npx playwright install chromium`). Set `PW_CHANNEL` to select a browser channel or `PW_EXECUTABLE_PATH` to use an existing executable. Set `PW_SOFTWARE_WEBGL=1` for functional smoke checks on a machine without GPU acceleration, not for performance measurements.
+The production site is written to `dist/`. Run `npm run check:world-menu` after building to verify Route Atlas previews, selection and ride flow. Run `npm run check:handling` for a browser check of burnout, drifting, recovery and tunnel lighting. Browser checks default to Edge on Windows and Playwright-managed Chromium on macOS and Linux (`npx playwright install chromium`). Set `PW_CHANNEL` to select a browser channel or `PW_EXECUTABLE_PATH` to use an existing executable. Set `PW_SOFTWARE_WEBGL=1` for functional smoke checks on a machine without GPU acceleration, not for performance measurements.
 
 Browser benchmarks and fresh captures go under `.source/runs/` by default. The checked-in previews and archived benchmarks support the [progress tracker](PROGRESS.md) and [performance reports](PERFORMANCE.md). The [wheel-by-wheel surface study](docs/benchmarks/m3-wheel-surface/README.md) records the split-grip change and the next manual dry/wet comparison.
 
