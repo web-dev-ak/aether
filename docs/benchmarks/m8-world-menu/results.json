@@ -1,0 +1,178 @@
+{
+  "baselineRevision": "8cc2624",
+  "assetPack": {
+    "images": 15,
+    "totalBytes": 834726,
+    "dimensions": [
+      960,
+      540
+    ],
+    "hashes": [
+      {
+        "id": 0,
+        "file": "0.webp",
+        "sha256": "2ee9f0224be574bed584a77cfd6f952623ac0c59b216bbebd7abee0664e7448c"
+      },
+      {
+        "id": 1,
+        "file": "1.webp",
+        "sha256": "7c62a4a902a00abce8bd4c5b32993b1eadf968f46c6203ac875ca0a90c8ca3d9"
+      },
+      {
+        "id": 2,
+        "file": "2.webp",
+        "sha256": "fe5b274096a82b77bfbc269af7a35add997f3f9172d005db088ebed8fdfda334"
+      },
+      {
+        "id": 3,
+        "file": "3.webp",
+        "sha256": "d3aeaf35ec220c82aab92626b0658c12f1c9ab2694673b8b6302405ceb9a1b9d"
+      },
+      {
+        "id": 4,
+        "file": "4.webp",
+        "sha256": "9000c9f3948cf5408b23c658647b0edde520ad65afa8bba38bc07d67eaaf9549"
+      },
+      {
+        "id": 5,
+        "file": "5.webp",
+        "sha256": "e1870a542e096da2e2084d388f5c2f114b7f860f92a9521cf603e4b489551613"
+      },
+      {
+        "id": 6,
+        "file": "6.webp",
+        "sha256": "69304af0f9c71241658463f5e1f1fe93932a0d30bb71a173a4fc43848db21974"
+      },
+      {
+        "id": 7,
+        "file": "7.webp",
+        "sha256": "21d6b18add474ee6ea3d61bc487e86cd8393fcdca9d53e86d9967c01492bbb7d"
+      },
+      {
+        "id": 8,
+        "file": "8.webp",
+        "sha256": "0dc5017df8692fc32e14d75991f5fb92bea3a64a0d97ead6ff1446c64ce1409f"
+      },
+      {
+        "id": 9,
+        "file": "9.webp",
+        "sha256": "37e0dce0b71b0649bc91440f971ca80a3dc9fce5d5da2fda3b2b4a882be9626b"
+      },
+      {
+        "id": 10,
+        "file": "10.webp",
+        "sha256": "51684d318839685c158181e0e1657411dfb8da07df6b9ee833ef9a35775a221a"
+      },
+      {
+        "id": 11,
+        "file": "11.webp",
+        "sha256": "4f35072b4ce954f0dd3438c84ff16cf511b42730971b7d349deec4b227d82522"
+      },
+      {
+        "id": 12,
+        "file": "12.webp",
+        "sha256": "08d39b67d823037c2d59f699ce65655fef8b9756220029436df138c5039a7ba4"
+      },
+      {
+        "id": 13,
+        "file": "13.webp",
+        "sha256": "e79f221a762f814ffbe98a64e0c67a2fbee88a1cc1a8ae685a6bf5a88fc1b151"
+      },
+      {
+        "id": 14,
+        "file": "14.webp",
+        "sha256": "1b8cbb55be6c03c669cc077d66d61362238b5c22b3b5e4c66fa73544aea8df8c"
+      }
+    ]
+  },
+  "screenshots": [
+    {
+      "file": "world-menu-desktop.jpg",
+      "width": 1280,
+      "height": 800,
+      "kind": "real Interface and CSS in browser fixture",
+      "liveTerrain": false
+    },
+    {
+      "file": "world-menu-touch.jpg",
+      "width": 390,
+      "height": 844,
+      "kind": "real Interface and CSS in browser fixture",
+      "liveTerrain": false
+    }
+  ],
+  "fixture": {
+    "source": "actual app Interface, CSS, Road trace, and shipped art; no terrain renderer or startup",
+    "viewports": [
+      [
+        1280,
+        800
+      ],
+      [
+        390,
+        844
+      ],
+      [
+        320,
+        568
+      ]
+    ],
+    "checks": [
+      "Full viewport atlas coverage",
+      "No horizontal page overflow",
+      "Selected real preview decodes at 960×540"
+    ],
+    "allImagesDecodedBeforeCapture": 17
+  },
+  "production": {
+    "softwareWebGL": true,
+    "buildAssets": [
+      {
+        "path": "/assets/index-CYJzKOS2.js",
+        "sha256": "5484599acd931de11d36a113233ddae46ab06bef6b436d3aa2862682ad9aa58f"
+      },
+      {
+        "path": "/assets/index-DMC5Y0gZ.css",
+        "sha256": "cf9c9f26e003e1c6c2c9207ebc267ae1b78e9428b26f26ef0db3f2ae0f434df8"
+      }
+    ],
+    "desktopViewport": [
+      900,
+      580
+    ],
+    "desktopPassed": [
+      "Production bundle ready",
+      "Route Atlas opened through real pointer input",
+      "All 15 selected previews decoded with distinct alt text; browsing persisted nothing",
+      "Keyboard roving focus, Home/End, Enter as preview, Escape resets draft",
+      "Seed trace and weather stage in Route setup and are discarded on cancellation",
+      "Leaving staged Fjord signature restores the original route settings",
+      "Simulated gamepad D-pad previews without applying; B backs out",
+      "Title map confirm applies selection but preserves saved ride and returns to menu",
+      "Garage bike cycle and settings remain usable; saved slot preserved"
+    ],
+    "inProgress": [
+      "Focused new-ride HUD verification",
+      "Saved Sakura resume and pause/quick return not verified in software run"
+    ],
+    "touchViewport": [
+      390,
+      844
+    ],
+    "touchPassed": [
+      "Production bundle ready",
+      "Route Atlas opened through real pointer input",
+      "All 15 selected previews decoded with distinct alt text; browsing persisted nothing"
+    ],
+    "touchDecodedImages": 15,
+    "landscapeInitialFailure": "At 844×390 the center of a partially visible tile lay beneath the newly pinned action bar; tap stopped before applying. No runtime exception."
+  },
+  "legacyMenuBaseline": {
+    "result": "Pre-existing software action timeout on Next Bike after FPS corner layout check",
+    "viewport": [
+      1440,
+      850
+    ],
+    "actionTimeoutMs": 5000
+  }
+}

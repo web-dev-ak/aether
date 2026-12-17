@@ -4,7 +4,9 @@
 
 Build one stretch of road that feels worth riding twice. A rider should be able to slow down beside the fjord, hear the engine settle, look across real water at a fixed mountain ridge, turn onto the gravel, and feel the front tire find pavement again. The whole sequence has to hold up under the player's hands.
 
-**Current priority · M6.3 Six-bike detail pass.** Use the Atlas 1250 as the detailing reference without copying its parts onto other bike classes. [Fleet status and measured asset costs](docs/benchmarks/m6-fleet-parity/README.md) · [Matched model comparison](docs/benchmarks/m6-fleet-models/before-after.jpg) · [Atlas bodywork study](docs/benchmarks/m6-atlas-bodywork/README.md) · [Sampled rider clearance](docs/benchmarks/m6-atlas-clearance/README.md). Five bikes now have their own detail pass alongside the Atlas reference. Packed budgets, matched studio captures and targeted checks are verified; wet and dry on-road reviews remain open.
+**Current priority · M8.1 Full-screen menu and world previews.** Route Atlas now shows 15 distinct previews and keeps draft changes separate from the saved trip. The real desktop bundle verified browsing and selection; physical-device and complete-ride review remain open. [Menu comparison and browser evidence](docs/benchmarks/m8-world-menu/README.md)
+
+**Previous pass · M6.3 Six-bike detail pass.** Use the Atlas 1250 as the detailing reference without copying its parts onto other bike classes. [Fleet status and measured asset costs](docs/benchmarks/m6-fleet-parity/README.md) · [Matched model comparison](docs/benchmarks/m6-fleet-models/before-after.jpg) · [Atlas bodywork study](docs/benchmarks/m6-atlas-bodywork/README.md) · [Sampled rider clearance](docs/benchmarks/m6-atlas-clearance/README.md). Five bikes now have their own detail pass alongside the Atlas reference. Packed budgets, matched studio captures and targeted checks are verified; wet and dry on-road reviews remain open.
 
 **Parallel work · M5.3 Western Ghats vegetation.** The [understory pass](docs/benchmarks/m5-ghats/UNDERSTORY.md) added rooted fern and seedling forms and reduced packed geometry across the sampled Ghats chunks. The [earlier eight Agumbe views](docs/benchmarks/m5-ghats/compare.html#shelf) are a comparison reference. New matched live captures, crown diversity and a sustained wet cockpit ride still need review. [Location studies](docs/GEOGRAPHY.md)
 
@@ -18,7 +20,7 @@ Each task counts once. Remaining work includes active and blocked tasks. Counts 
 
 ### Priorities by visible impact
 
-Use this order for the wider realism program. The current fleet detail pass is the immediate assignment, and its comparisons still need the same chase and cockpit checks at riding speed. Keep the task IDs stable for evidence and use the milestone dependencies below for final sign-off.
+Use this order for the wider realism program. The current menu pass is the immediate assignment. Fleet details still need the same chase and cockpit checks at riding speed. Keep the task IDs stable for evidence and use the milestone dependencies below for final sign-off.
 
 | Order | Focus | What should change during a ride |
 | --- | --- | --- |
@@ -505,7 +507,7 @@ The lower traces show when the renderer changed scale on the same recorded route
 
 **Files** — [UI](src/ui.ts), [styles](src/style.css), [settings](src/storage.ts), [asset loading](src/assets.ts) and the M0 replay harness.
 
-- [ ] **M8.1 Integrate the experience.** The player can continue a trip or enter the ride with one primary action. Keep bike, route and conditions easy to reach, advanced settings secondary, the HUD quiet and FPS visible in the chosen corner. Preserve player preferences, remapping, touch safe areas, keyboard focus, contrast, reduced motion and automatic or manual gears.
+- [ ] **M8.1 Integrate the experience.** **In progress** · The player can continue a trip or enter the ride with one primary action. Keep bike, route and conditions easy to reach, advanced settings secondary, the HUD quiet and FPS visible in the chosen corner. Preserve player preferences, remapping, touch safe areas, keyboard focus, contrast, reduced motion and automatic or manual gears. Route Atlas preview coverage and desktop draft/apply behavior are verified. This scoped menu pass does not establish device coverage or a complete ride. [Evidence](docs/benchmarks/m8-world-menu/README.md)
 - [ ] **M8.2 Run the same maneuver across every system.** During a wet gravel exit, the front tire enters first. Its load, lateral grip, contact sound and spray change together. The rear follows after the wheelbase delay. Rear slip changes delivered torque, revs, rider posture, plume and track depth. As both tires regain pavement, slide and noise settle smoothly. The camera follows the same event once. Compare tick-by-tick telemetry with audio and video.
 - [ ] **M8.3 Play without the script.** Ride slowly, hold a constant speed, accelerate hard, change direction, look backward, stop under a tree, cross the shoulder, enter the gallery at night and return to a saved off-road pose. Use keyboard, gamepad and touch. Repeat the same maneuvers on the Alpine control route. Keep the existing route and menu tests passing.
 - [ ] **M8.4 Review and repair.** Assemble locked shots A–G, uncut real-time rides with audio, a matched comparison sheet, performance logs, device table, asset register and defects ranked by impact. Fix the worst immersion break, recapture its shot and repeat. Keep known flaws visible in the report.

@@ -293,10 +293,12 @@ try {
     assert.equal(runs.length, 12)
     console.log('Checked', runs.length, 'moving rides')
     await hidden.evaluate((el) => el.remove())
-    await page.locator('[data-do="world"]').click()
     for (const biome of [12, 13, 14, 10]) {
-      if (biome === 10) await page.locator('[data-do="journey"]').click()
-      else await page.locator('select[data-key="biome"]').selectOption(String(biome))
+      await page.locator('[data-do="world"]').click()
+      const option = page.locator('.atlas-strip [data-world="' + biome + '"]')
+      await option.click()
+      assert.equal(await option.getAttribute('aria-pressed'), 'true')
+      await page.locator('[data-do="world-apply"]').click()
       await page.waitForFunction(
         (b) => window.aether.ride.c.biome === b && !window.aether.world.rebuilding,
         biome,

@@ -4,9 +4,14 @@ import { launchChromium } from './browser-launch.mjs'
 import { preview } from 'vite'
 import assert from 'node:assert/strict'
 
-const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
+const software = process.env.PW_SOFTWARE_WEBGL === '1'
+const server = await preview({
+  build: { outDir: process.env.AETHER_UI_BUILD_DIR || 'dist' },
+  preview: { host: '127.0.0.1', port: 0 },
+})
 const browser = await launchChromium()
 const errors = []
+const actionTimeout = software ? 30000 : 5000
 const corners = ['top-right', 'top-left', 'bottom-right', 'bottom-left']
 
 try {
@@ -17,22 +22,45 @@ try {
       hasTouch: touch,
       reducedMotion: 'reduce',
     })
+    if (software)
+      await page.addInitScript(() => {
+        if (localStorage.getItem('aether-1')) return
+        localStorage.setItem(
+          'aether-1',
+          JSON.stringify({
+            biome: 12,
+            quality: 0,
+            density: 0.15,
+            scale: 0.48,
+            dynamic: false,
+            shadow: 0,
+            film: false,
+            limit: 24,
+            mute: true,
+          }),
+        )
+      })
     page.on('pageerror', (e) => errors.push(e.message))
     page.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text())
     })
+    page.setDefaultTimeout(software ? 60000 : 30000)
     const button = (id) => page.locator(`[data-do="${id}"]`).last()
     const press = (k) => page.keyboard.press(k)
-    const hit = (target) => (touch ? target.tap({ timeout: 5000 }) : target.click({ timeout: 5000 }))
+    const hit = (target) =>
+      touch ? target.tap({ timeout: actionTimeout }) : target.click({ timeout: actionTimeout })
     const click = (id) => hit(button(id))
     const meter = page.locator('#fps-meter')
     const option = (key) => page.locator(`select[data-key="${key}"]`)
     const set = (key, index) => option(key).selectOption(String(index))
     const ready = async () => {
-      await page.locator('#loading').waitFor({ state: 'detached', timeout: 45000 })
+      await page
+        .locator('#loading')
+        .waitFor({ state: 'detached', timeout: software ? 150000 : 45000 })
       await page.waitForFunction(() => Number(document.querySelector('#fps').textContent) > 0)
     }
     const shot = async (name) => {
+      if (process.env.AETHER_SKIP_MENU_CAPTURE === '1') return
       await page.waitForTimeout(1050)
       await page.mouse.move(1, 1)
       await page.screenshot({ path: `${outputDir}${name}.jpg`, quality: 94 })
@@ -90,8 +118,16 @@ try {
     assert.match(await page.locator('.picker').textContent(), /Spectre/)
     await click('prev')
     if (!touch) {
-      await press('ArrowRight')
-      await press('ArrowRight')
+      const nav = page.getByRole('navigation', { name: 'Main menu' })
+      const actions = await nav
+        .locator('button[data-do]')
+        .evaluateAll((buttons) => buttons.map((button) => button.dataset.do))
+      assert.ok(actions.includes('garage'))
+      // Traverse the real nav order, regardless of where Worlds is presented.
+      for (const action of actions.slice(0, actions.indexOf('garage') + 1)) {
+        await press('ArrowRight')
+        assert.equal(await page.evaluate(() => document.activeElement?.dataset.do), action)
+      }
       await press('Enter')
       assert(await page.locator('#ui.garage').isVisible())
       await press('Escape')
@@ -119,7 +155,9 @@ try {
     assert(await button('resume').isVisible())
     for (const [i, corner] of corners.entries()) {
       if (touch)
-        await page.setViewportSize(i % 2 ? { width: 844, height: 390 } : { width: 320, height: 568 })
+        await page.setViewportSize(
+          i % 2 ? { width: 844, height: 390 } : { width: 320, height: 568 },
+        )
       await hit(meter)
       await set('fpsCorner', i)
       await check(corner)
@@ -127,7 +165,9 @@ try {
       await check(corner)
       await click('resume')
       if (i === 0) await hit(page.locator(touch ? '.touch [data-do="auto"]' : '#auto'))
-      await page.waitForFunction(() => document.getElementById('auto')?.classList.contains('enabled'))
+      await page.waitForFunction(() =>
+        document.getElementById('auto')?.classList.contains('enabled'),
+      )
       await check(corner)
       await click('pause')
       await check(corner)
@@ -187,7 +227,10 @@ try {
       await click('back')
       assert(await page.locator('#ui.ride').isVisible())
     }
-    console.log(touch ? 'Touch' : 'Desktop', 'menu, FPS options, corner clearance and resume passed')
+    console.log(
+      touch ? 'Touch' : 'Desktop',
+      'menu, FPS options, corner clearance and resume passed',
+    )
     await page.close()
   }
   assert.deepEqual(errors, [])
