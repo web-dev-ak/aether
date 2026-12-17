@@ -1,3 +1,4 @@
+import { startOnRoad } from './start-on-road.mjs'
 import { preview } from 'vite'
 import { launchChromium } from './browser-launch.mjs'
 import { gzipSync } from 'node:zlib'
@@ -130,7 +131,7 @@ try {
         )
       }
       await page.evaluate(installTrace, { seconds, detail: omit !== 'light', omit, tape, start })
-      await page.keyboard.press('Enter')
+      await startOnRoad(page, 'keyboard')
       if (recording) await recordRide(page)
       await page.waitForFunction(() => window.traceReady, null, { timeout: seconds * 1000 + 30000 })
       await page.waitForTimeout(200)

@@ -1,4 +1,5 @@
 // Exercise the actual Garage, steering and surface changes on the two Atlas routes.
+import { startOnRoad } from './start-on-road.mjs'
 import assert from 'node:assert/strict'
 import { preview } from 'vite'
 import { launchChromium } from './browser-launch.mjs'
@@ -84,7 +85,7 @@ try {
     await page.waitForTimeout(600)
     await shot('garage')
     await click('back')
-    await click('start')
+    await startOnRoad(page)
     await page.addStyleTag({ content: 'body > :not(canvas){display:none!important}' })
     await page.keyboard.down('w')
     if (winter) await wait(() => window.aether.ride.state.v > 16)

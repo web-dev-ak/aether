@@ -1,3 +1,4 @@
+import { startOnRoad } from './start-on-road.mjs'
 import { newRun } from './run-output.mjs'
 const outputDir = newRun('roadcheck')
 import { launchChromium } from './browser-launch.mjs'
@@ -15,7 +16,7 @@ try {
   await p.locator('#loading').waitFor({ state: 'detached', timeout: 35000 })
   const shot = async (name) => p.screenshot({ path: outputDir + name + '.jpg', quality: 93 })
   await shot('fjord-menu')
-  await p.keyboard.press('Enter')
+  await startOnRoad(p, 'keyboard')
   await p.keyboard.press('f')
   await p.waitForTimeout(1600)
   const test = await p.evaluate(async () => {

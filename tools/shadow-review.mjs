@@ -1,3 +1,4 @@
+import { startOnRoad } from './start-on-road.mjs'
 import sharp from 'sharp'
 import { writeFileSync } from 'node:fs'
 import { launchChromium } from './browser-launch.mjs'
@@ -44,7 +45,7 @@ try {
   )
   await page.goto(server.resolvedUrls.local[0])
   await page.locator('#loading').waitFor({ state: 'detached', timeout: 60000 })
-  await page.keyboard.press('Enter')
+  await startOnRoad(page, 'keyboard')
   await page.keyboard.press('Escape')
   await page.addStyleTag({ content: 'body > :not(canvas){display:none!important}' })
   async function stage(s, time, camera, weather, d = 2.05, height = 1) {

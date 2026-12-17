@@ -1,3 +1,4 @@
+import { startOnRoad } from './start-on-road.mjs'
 import { newRun } from './run-output.mjs'
 const outputDir = newRun('accept')
 import { launchChromium } from './browser-launch.mjs'
@@ -72,7 +73,7 @@ try {
       return g.getParameter(g.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL)
     }),
   )
-  await click('start')
+  await startOnRoad(page)
   await page.keyboard.down('w')
   await wait(1750)
   await page.keyboard.up('w')

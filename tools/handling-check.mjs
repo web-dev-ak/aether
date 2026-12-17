@@ -1,3 +1,4 @@
+import { startOnRoad } from './start-on-road.mjs'
 import { preview } from 'vite'
 import { launchChromium } from './browser-launch.mjs'
 import assert from 'node:assert/strict'
@@ -38,7 +39,7 @@ try {
   const key = page.keyboard
   await page.goto(server.resolvedUrls.local[0])
   await page.locator('#loading').waitFor({ state: 'detached', timeout: 60000 })
-  await key.press('Enter')
+  await startOnRoad(page, 'keyboard')
   await key.down('s')
   await wait(() => window.aether.ride.state.v === 0)
   await key.down('w')
@@ -128,7 +129,7 @@ try {
   phone.on('pageerror', (e) => errors.push(e.message))
   await phone.goto(server.resolvedUrls.local[0])
   await phone.locator('#loading').waitFor({ state: 'detached', timeout: 60000 })
-  await phone.locator('[data-do=start]').last().tap()
+  await startOnRoad(phone, 'touch')
   const cdp = await phone.context().newCDPSession(phone)
   const press = async (...ids) => {
     const touchPoints = await Promise.all(

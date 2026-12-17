@@ -1,4 +1,5 @@
 // In-engine inspection cameras, in chassis metres. Keep lighting and surface shaders live.
+import { startOnRoad } from './start-on-road.mjs'
 import { preview } from 'vite'
 import { launchChromium } from './browser-launch.mjs'
 import { newRun, saveJSON, hash } from './run-output.mjs'
@@ -35,7 +36,7 @@ try {
   )
   await page.goto(server.resolvedUrls.local[0])
   await page.locator('#loading').waitFor({ state: 'detached', timeout: 60000 })
-  await page.locator('[data-do=start]').click()
+  await startOnRoad(page)
   await page.keyboard.press('p')
   await page.addStyleTag({ content: 'body > :not(canvas){display:none!important}' })
   await page.evaluate(() => {

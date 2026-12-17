@@ -1,3 +1,4 @@
+import { startOnRoad } from './start-on-road.mjs'
 import { preview } from 'vite'
 import { launchChromium } from './browser-launch.mjs'
 import assert from 'node:assert/strict'
@@ -18,7 +19,7 @@ try {
   await page.locator('#loading').waitFor({ state: 'detached', timeout: 60000 })
   if (process.argv.includes('--legacy-panel'))
     await page.addStyleTag({ content: '.panel {background:#111617df;backdrop-filter:blur(25px)}' })
-  await page.keyboard.press('Enter')
+  await startOnRoad(page, 'keyboard')
   await page.keyboard.press('f')
   await page.waitForFunction(() => window.aether?.ride.state.v > 12, null, { timeout: 20000 })
   for (const [relocate, delay] of [

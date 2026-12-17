@@ -218,11 +218,13 @@ export class Atmosphere {
   reseed() {
     this.peaks.reseed(this.c.seed)
   }
-  update(dt: number, cam: T.Camera, focus: T.Vector3, s: number, snap = false, low = false, d = 0) {
+  update(dt: number, cam: T.Camera, focus: T.Vector3, s: number, snap = false, low = false, d = 0, free?: { x: number; north: number }) {
     const { c, u, world: w } = this,
-      reg = region(s, c),
-      view = scenery(s, c),
+      climate = free ? { ...c, biome: [14, 14, 12, 7][c.offroad - 1] ?? 12 } : c,
+      reg = region(s, climate),
+      view = scenery(s, climate),
       t = c.time
+    this.peaks.visible = this.lake.visible = !free
     this.time += dt
     const day = Math.sin(((t - 6) * Math.PI) / 12),
       daylight = smooth((day + 0.14) / 0.21),
@@ -251,11 +253,12 @@ export class Atmosphere {
     this.snow = damp(this.snow, Math.max(coverage(view, 8), snow), 0.34, k)
     const fjord = reg === FJORD
     this.lake.position.y = w.waterY.value = u.waterY.value = waterLevel(c)
-    u.stationOffset.value = w.origin % 32768
+    const origin = free?.north ?? w.origin
+    u.stationOffset.value = origin % 32768
     u.veil.value = this.haze
     u.economy.value = +(low || c.quality === 0)
     this.temp = Math.round(
-      mix(temperatures[view.from], temperatures[view.to], view.t) + day * 6 - this.rain * 5,
+      (free ? [13, 4, 10, 19][c.offroad - 1] ?? 13 : mix(temperatures[view.from], temperatures[view.to], view.t)) + day * 6 - this.rain * 5,
     )
     u.daylight.value = daylight
     // Let the sky and its bounced light fade together in thick cloud and fog.
@@ -275,7 +278,7 @@ export class Atmosphere {
     w.seaLight.value = daylight * (1 - 0.55 * this.clouds)
     u.ice.value = mix(ice(view.from), ice(view.to), view.t)
     this.sky.position.copy(cam.position)
-    this.peaks.update(
+    if (!free) this.peaks.update(
       w.origin,
       cam,
       low || c.quality === 0,
@@ -312,18 +315,20 @@ export class Atmosphere {
     const right = this.shadowRight.set(this.sun.z, 0, -this.sun.x).normalize()
     const up = this.shadowUp.crossVectors(this.sun, right)
     const anchor = this.key.target.position.copy(focus)
-    anchor.z -= w.origin
+    anchor.x += free?.x ?? 0
+    anchor.z -= origin
     for (const axis of [right, up]) {
       const along = anchor.dot(axis)
       anchor.addScaledVector(axis, Math.round(along / texel) * texel - along)
     }
-    anchor.z += w.origin
+    anchor.x -= free?.x ?? 0
+    anchor.z += origin
     this.key.position.copy(anchor).addScaledVector(this.sun, 70)
     this.key.color
       .setHex(0xffbf83)
       .lerp(noon, highSun)
       .lerp(twilight, 1 - daylight)
-    const shade = tunnelShade(s, d, c.width)
+    const shade = free ? 0 : tunnelShade(s, d, c.width)
     this.key.intensity =
       (1 - shade * 0.96) * (0.39 + daylight * (fjord ? 3.96 : 3.54)) * (1 - this.clouds * 0.82)
     this.fill.intensity =
@@ -346,14 +351,14 @@ export class Atmosphere {
       .multiplyScalar((0.096 + 0.79 * daylight) * (1 - 0.45 * this.clouds))
     w.blades.color.setScalar(0.043 + 1.21 * daylight * (1 - 0.6 * this.clouds))
     w.broad.color.copy(w.pine.color)
-    w.firReach.value = low || c.quality < 2 ? 0 : 60 - 12 * coverage(view, WOODS)
+    w.firReach.value = free || low || c.quality < 2 ? 0 : 60 - 12 * coverage(view, WOODS)
     for (const stand of [w.firs, w.deciduous]) {
       stand.material.color.copy(w.pine.color)
       stand.sun.value.copy(this.sun)
-      stand.update(w.chunks, w.origin, w.canopyVersion, cam.position, w.firReach.value)
+      if (!free) stand.update(w.chunks, w.origin, w.canopyVersion, cam.position, w.firReach.value)
     }
     this.drops.position.copy(cam.position)
-    const cover = tunnelCover(s, d, c.width)
+    const cover = free ? 0 : tunnelCover(s, d, c.width)
     this.drops.visible = cover < 1 && this.rain > 0.01
     if (this.drops.visible) {
       const a = this.drops.geometry.getAttribute('position'),

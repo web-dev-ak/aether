@@ -1,3 +1,4 @@
+import { startOnRoad } from './start-on-road.mjs'
 import { newRun } from './run-output.mjs'
 const outputDir = newRun('play')
 import { launchChromium } from './browser-launch.mjs'
@@ -42,7 +43,7 @@ try {
   console.log(await metrics())
   await shot('menu')
   if (process.argv[2] !== 'menu') {
-    await click('start')
+    await startOnRoad(page)
     await press('f')
     await shot('ride', 3200)
     console.log(await metrics())

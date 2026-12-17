@@ -70,3 +70,39 @@ test('dust and spray originate at the individual tire on the material', () => {
   effect.update(ride, sky, true)
   expect(effect.particles.visible).toBe(false)
 })
+
+test('free-roam dust ignores the road roof and subsides on wet soil without standing water', () => {
+  const ride = new Ride(new Road({ ...defaults, surface: 1 }))
+  const effect = new Spray()
+  const sky = { wet: 0, snow: 0, u: { daylight: { value: 1 } } } as Atmosphere
+  const u = effect.uniforms
+  Object.assign(ride.state, { s: 1936, d: 0, v: 33, looseF: 0.2, looseR: 0.6 })
+  effect.update(ride, sky, false)
+  expect(effect.particles.visible).toBe(false)
+
+  for (const map of [1, 2, 3, 4]) {
+    ride.c.offroad = map
+    sky.wet = 0
+    effect.update(ride, sky, false)
+    expect(effect.particles.visible).toBe(true)
+    expect(u.frontFlow.value).toBeCloseTo(0.146)
+    expect(u.strength.value).toBeCloseTo(0.438)
+    expect(u.dust.value.toArray()).toEqual([0.2, 0.6])
+
+    sky.wet = 0.6
+    effect.update(ride, sky, false)
+    expect(u.frontFlow.value).toBeCloseTo(0.0584)
+    expect(u.strength.value).toBeCloseTo(0.1752)
+    expect(u.dust.value.x).toBeCloseTo(0.08)
+    expect(u.dust.value.y).toBeCloseTo(0.24)
+
+    sky.wet = 1
+    effect.update(ride, sky, false)
+    expect(effect.particles.visible).toBe(false)
+  }
+
+  ride.c.offroad = 0
+  sky.wet = 0
+  effect.update(ride, sky, false)
+  expect(effect.particles.visible).toBe(false)
+})

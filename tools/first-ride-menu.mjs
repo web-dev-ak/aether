@@ -227,16 +227,21 @@ try {
       await responsive("First ride home", "menu");
       pass("Production loader clears and the first ride menu is visible");
       assert.equal(await button("resume").count(), 0);
-      assert.doesNotMatch(await button("world").textContent(), /New\s+Ride/i);
       assert.equal(await saved(), null, "Expected a genuinely fresh ride slot");
-      assert.match(await button("start").textContent(), /Start\s+Ride/i);
+      assert.match(await button("world-onroad").textContent(), /On\s+Road/i);
+      assert.match(await button("world-offroad").textContent(), /Off\s+Road/i);
+      await click("world-onroad");
+      await mode("world");
       assert.equal(
-        await button("start").evaluate((node) =>
-          node.classList.contains("primary"),
-        ),
-        true,
+        (await ui.locator("[data-world-title]").textContent()).trim(),
+        "Endless Journey",
       );
-      await click("start");
+      assert.equal(
+        await saved(),
+        null,
+        "Viewing the default On Road route must not start a ride",
+      );
+      await click("world-ride");
       await mode("ride");
       assert.equal(await section("world").count(), 0);
       await page.waitForFunction(
@@ -253,7 +258,7 @@ try {
       assert.equal(result.defaultRide.biome, 10, "Default Endless Journey");
       assert.equal(result.defaultRide.bike, 0, "Default Vortex R1000");
       pass(
-        "First Start Ride goes directly to the live default ride; no world or bike setup required",
+        "On Road shows the default route; one confirmation starts the live default ride",
       );
 
       await click("quick");
@@ -375,17 +380,18 @@ try {
         (await button("resume").getAttribute("title")) || "",
         /Endless Journey/,
       );
-      assert.match(await button("world").textContent(), /New\s+Ride/i);
+      assert.match(await button("world-onroad").textContent(), /On\s+Road/i);
+      assert.match(await button("world-offroad").textContent(), /Off\s+Road/i);
       const beforeNewRide = await saved();
-      await click("world");
+      await click("world-onroad");
       await mode("world");
       if (touch) await click("back");
       else await press("Escape");
       await mode("menu");
-      if (!touch) await openerFocused("world");
+      if (!touch) await openerFocused("world-onroad");
       assert.deepEqual(await saved(), beforeNewRide);
       pass(
-        "Returning Continue and alternate New Ride remain distinct; cancelling New Ride preserves the save",
+        "Returning Continue and the mode entries remain distinct; cancelling On Road preserves the save",
       );
       await click("resume");
       await mode("ride");

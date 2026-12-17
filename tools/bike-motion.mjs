@@ -1,3 +1,4 @@
+import { startOnRoad } from './start-on-road.mjs'
 import { preview } from 'vite'
 import { launchChromium } from './browser-launch.mjs'
 import { gzipSync } from 'node:zlib'
@@ -67,7 +68,7 @@ try {
               window.still = renderer.domElement.toDataURL('image/jpeg', 0.96)
           }
         })
-        await page.keyboard.press('Enter')
+        await startOnRoad(page, 'keyboard')
         await page.waitForFunction(() => window.still, null, { timeout: 45000 })
         const { capture, still } = await page.evaluate(() => ({
           capture: window.capture,

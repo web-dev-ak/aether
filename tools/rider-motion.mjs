@@ -1,5 +1,6 @@
 // A live ride through the benchmark build, following the bike with the
 // game's photo camera. Only the inspection camera is scripted.
+import { startOnRoad } from './start-on-road.mjs'
 import { preview } from 'vite'
 import { launchChromium } from './browser-launch.mjs'
 import assert from 'node:assert/strict'
@@ -41,7 +42,7 @@ try {
   )
   await page.goto(server.resolvedUrls.local[0])
   await page.locator('#loading').waitFor({ state: 'detached', timeout: 60000 })
-  await page.keyboard.press('Enter')
+  await startOnRoad(page, 'keyboard')
   await page.keyboard.press('f')
   await page.waitForFunction(() => window.aether.ride.state.v > 14, null, { timeout: 18000 })
   const download = page.waitForEvent('download')

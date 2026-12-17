@@ -1,3 +1,4 @@
+import { startOnRoad } from './start-on-road.mjs'
 import { newRun } from './run-output.mjs'
 const outputDir = newRun('fjord')
 // Real-time local capture, including the actual motor and environmental mix.
@@ -21,7 +22,7 @@ try {
   )
   await page.goto('http://127.0.0.1:5180/' + (alpine ? '' : '?ride=fjord'))
   await page.locator('#loading').waitFor({ state: 'detached', timeout: 40000 })
-  await page.keyboard.press('Enter')
+  await startOnRoad(page, 'keyboard')
   await page.keyboard.press('r')
   await page.waitForFunction(() => window.aether.sound.mode === 'worklet')
   if (alpine)

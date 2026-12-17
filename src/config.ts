@@ -177,6 +177,8 @@ export const colors = ['#bd161c', '#dfed5b', '#ebeeed', '#4e91ee', '#23544c', '#
 export const defaults = {
   seed: 8347291,
   biome: 0,
+  offroad: 0,
+  trail: true,
   bike: 0,
   paint: 0,
   stripe: true,

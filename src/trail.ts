@@ -113,7 +113,7 @@ export class Trail {
   reset() {
     this.count = this.head = 0
   }
-  update(ride: Ride, atm: Atmosphere, origin: number, height: number, park: boolean) {
+  update(ride: Ride, atm: Atmosphere, origin: number, height: number, park: boolean, originX = 0) {
     const m = ride.state
     this.ribbon.visible = this.cloud.visible = false
     if (park) {
@@ -143,12 +143,12 @@ export class Trail {
         (moved > 0.32 || (heat > 0.03 && m.clock - latest.time >= 1 / 40)))
     ) {
       const rear = geometry[ride.c.bike][1]
-      const p = ride.road.at(m.s)
+      const p = ride.frame(m.s)
       const patch = offset(p, m.d, -Math.cos(m.heading) * rear, -Math.sin(m.heading) * rear)
-      const q = groundPoint(ride.road.at(patch.s), patch.d)
+      const q = groundPoint(ride.frame(patch.s), patch.d)
       const at = this.contacts[this.head]
       at.x = q.x
-      at.y = elevation(ride.road, patch.s, patch.d) + 0.009
+      at.y = (ride.freeTerrain ? ride.freeTerrain.height(q.x, q.z) : elevation(ride.road, patch.s, patch.d)) + 0.009
       at.z = q.z
       at.bank = ride.pose(p).bank
       at.yaw = p.yaw + m.heading
@@ -181,7 +181,7 @@ export class Trail {
         this.rubber.setX(i * 2 + k, p.ink * (1 - smooth((m.clock - p.time - 3) / 2)))
         this.trail.setXYZ(
           i * 2 + k,
-          p.x + dx * Math.cos(p.yaw),
+          p.x - originX + dx * Math.cos(p.yaw),
           p.y + dx * p.bank,
           p.z + origin + dx * Math.sin(p.yaw),
         )
@@ -193,7 +193,7 @@ export class Trail {
         h = this.dustSeeds[2 * id + 1]
       this.centers.setXYZ(
         n,
-        p.x +
+        p.x - originX +
           (r - 0.5) * (0.28 + (smoke ? 3.6 : 2.2) * t) +
           atm.wind * t * 0.45 -
           Math.sin(p.yaw) * t,
@@ -215,6 +215,6 @@ export class Trail {
     this.cloud.visible = n > 0
     this.dust.uniforms.pixels.value = height
     this.dust.uniforms.day.value =
-      0.07 + atm.u.daylight.value * 0.74 * (1 - 0.68 * tunnelShade(m.s, m.d, ride.c.width))
+      0.07 + atm.u.daylight.value * 0.74 * (1 - 0.68 * (ride.freeRoam ? 0 : tunnelShade(m.s, m.d, ride.c.width)))
   }
 }

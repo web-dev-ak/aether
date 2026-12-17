@@ -8,6 +8,7 @@ Counts measure checklist items. They do not estimate elapsed time or visual qual
 
 Active — **M3.2 Solve wheel contact** · [Priorities by visible impact](REALISM_PLAN.md#priorities-by-visible-impact)
 
+**Current priority · Dedicated off-road free roam.** The first playable pass adds separate On Road and Off Road choices, four regions, optional trails and two-axis travel. A desktop production candidate passed Chachuna’s live trail departure, reload and Continue, plus On Road re-entry. Visual parity and device checks remain open. [Design and verification](docs/benchmarks/m10-offroad-mode/README.md)
 
 | Phase | Done | In progress | Left |
 | --- | --- | --- | --- |

@@ -167,6 +167,7 @@ export class Landscape extends Materials {
     public scene: T.Scene,
     assets: Assets,
     public c: Settings,
+    private container: T.Object3D = scene,
   ) {
     super(assets)
     this.active = this.loading = new TerrainRing(terrainSettings(c))
@@ -193,7 +194,7 @@ export class Landscape extends Materials {
       true,
       assets.textures.bark,
     )
-    scene.add(this.firs, this.deciduous)
+    this.container.add(this.firs, this.deciduous)
     this.canopy.receive(this.deciduous.material, true)
     for (const surface of [this.road, this.side, this.land]) this.groundShade.receive(surface)
     this.canopy.receive(this.firs.material, true)
@@ -507,7 +508,7 @@ export class Landscape extends Materials {
     this.loading.chunks.set(tile.index, group)
     if (!this.rebuilding) {
       if (Math.abs(tile.index - this.last) <= 1) this.canopyVersion++
-      this.scene.add(group)
+      this.container.add(group)
     }
     this.lod(tile.index, group)
   }
@@ -622,7 +623,7 @@ export class Landscape extends Materials {
     Object.assign(this.c, this.active.settings)
     this.last = NaN
     this.stream(s, originAt(s))
-    for (const g of this.chunks.values()) this.scene.add(g)
+    for (const g of this.chunks.values()) this.container.add(g)
     this.canopyVersion++
     this.clear(outgoing)
     return true

@@ -64,10 +64,11 @@ export class Presentation {
     const ride = this.source,
       current = ride.state,
       p = this.previous
-    if (!this.valid || Math.abs(p.s - current.s) > 2 || current.clock < p.clock) return ride
+    if (!this.valid || Math.abs(p.s - current.s) > 2 || (ride.freeRoam && Math.abs(p.d - current.d) > 2) || current.clock < p.clock) return ride
     const out: State = this.visual.state,
       t = clamp(remainder / step)
     this.visual.road = ride.road
+    this.visual.freeTerrain = ride.freeTerrain
     this.visual.shiftDelay = ride.shiftDelay
     Object.assign(out, current)
     for (const f of fields) out[f] = mix(p[f], current[f], t)

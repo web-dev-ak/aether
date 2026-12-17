@@ -165,7 +165,7 @@ export function renderSettings(c: Settings, tab: number, backLabel = 'Back'): st
           ),
       ) +
       section(
-        'Auto-ride',
+        'Auto-ride · On Road',
         select(
           'style',
           'Pace through turns',
@@ -187,7 +187,7 @@ export function renderSettings(c: Settings, tab: number, backLabel = 'Back'): st
         check(
           'assist',
           'Road edge assist',
-          'Helps steer the motorcycle away from the edge of the road.',
+          'On Road only. Helps steer the motorcycle away from the edge of the road.',
         ) +
           check(
             'abs',

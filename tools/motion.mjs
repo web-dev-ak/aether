@@ -1,3 +1,4 @@
+import { startOnRoad } from './start-on-road.mjs'
 import { newRun } from './run-output.mjs'
 const outputDir = newRun('motion')
 // Record the real game canvas and the in-game audio bus using the browser.
@@ -14,7 +15,7 @@ page.on('console', (m) => {
 try {
   await page.goto('http://127.0.0.1:5180/')
   await page.locator('#loading').waitFor({ state: 'detached', timeout: 28000 })
-  await page.locator('[data-do="start"]').click()
+  await startOnRoad(page)
   await page.keyboard.press('r')
   await page.evaluate(() => {
     const { ride, view } = window.aether

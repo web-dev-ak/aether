@@ -1,5 +1,5 @@
 import { bikes, clamp, damp, mix, smooth, type Settings } from './config'
-import { Road, point } from './road'
+import { Road, point, type Sample } from './road'
 import { footprint, loose, offset } from './ground'
 import { waterAt } from './road-water'
 export const step = 1 / 120
@@ -105,12 +105,35 @@ function suspension(x: number, dx: number, target: number, rate: number, dt: num
   const bumpStop = Math.max(0, x - 0.049) * 1.75 + Math.min(0, x + 0.029) * 1.1
   return dx + ((target - x - bumpStop) * rate * rate - damping * rate * valve) * dt
 }
+// One absolute X/Z coordinate system for the rendered tiles and wheel contacts.
+export type FreeTerrain = {
+  height(x: number, z: number): number
+  loose(x: number, z: number): number
+  trailX(z: number): number
+  trailCover?(x: number, z: number): number
+  trailHeading(x: number, z: number): number
+}
+function freeFootprint(terrain: FreeTerrain, s: number, d: number, heading: number, front: number, rear: number) {
+  const sin = Math.sin(heading), cos = Math.cos(heading)
+  const height = (forward: number, right: number) =>
+    terrain.height(d + forward * sin + right * cos, -s - forward * cos + right * sin)
+  const hf = height(front, 0), hr = height(-rear, 0)
+  const base = front + rear
+  const y = (hf * rear + hr * front) / base
+  return {
+    x: d, y, z: -s,
+    grade: (hf - hr) / base,
+    bank: (height(0, 0.45) - height(0, -0.45)) / 0.9,
+    curve: 2 * (y - height(0, 0)) / (front * rear),
+  }
+}
 export class Ride {
   state = blank()
   shiftDelay = 0
   target = 0
   predict = 0
   collisions = 0
+  freeTerrain?: FreeTerrain
   constructor(public road: Road) {}
   get c() {
     return this.road.c
@@ -118,22 +141,39 @@ export class Ride {
   get bike() {
     return bikes[this.c.bike]
   }
+  get freeRoam() {
+    return Boolean(this.freeTerrain)
+  }
+  get onTrail() {
+    const { freeTerrain, state: { s, d } } = this
+    return Boolean(freeTerrain && this.c.trail && (freeTerrain.trailCover
+      ? freeTerrain.trailCover(d, -s) > 0.55 : Math.abs(d - freeTerrain.trailX(-s)) <= 2.1))
+  }
   get offRoad() {
-    return Math.abs(this.state.d) > this.c.width / 2
+    return this.freeRoam || Math.abs(this.state.d) > this.c.width / 2
   }
   get dirt() {
-    return Math.max(this.c.surface, loose(this.c, this.state.d))
+    return this.freeTerrain ? this.freeTerrain.loose(this.state.d, -this.state.s)
+      : Math.max(this.c.surface, loose(this.c, this.state.d))
   }
-  pose(p = this.road.at(this.state.s)) {
+  frame(s: number): Sample {
+    return this.freeTerrain
+      ? { x: 0, y: 0, s, k: 1, curv: 0, grade: 0, yaw: 0, nx: 1, nz: 0, bank: 0 }
+      : this.road.at(s)
+  }
+  pose(p = this.frame(this.state.s)) {
     const { d, heading } = this.state
     const [front, rear] = geometry[this.c.bike]
+    if (this.freeTerrain) return freeFootprint(this.freeTerrain, p.s, d, heading, front, rear)
     if (Math.abs(d) + Math.abs(Math.sin(heading)) * Math.max(front, rear) > this.c.width * 0.5)
       return footprint(this.road, p, d, heading, front, rear)
     return { ...point(p, d), grade: p.grade, bank: p.bank, curve: 0 }
   }
   recover() {
     const m = this.state
-    Object.assign(m, blank(), { s: m.s, km: m.km, d: this.c.width * 0.25, auto: m.auto })
+    Object.assign(m, blank(), this.freeTerrain
+      ? { s: m.s, d: m.d, km: m.km, heading: m.heading, clock: m.clock }
+      : { s: m.s, km: m.km, d: this.c.width * 0.25, auto: m.auto })
     this.shiftDelay = this.predict = 0
   }
   shift(by: number) {
@@ -152,9 +192,10 @@ export class Ride {
     const m = this.state,
       c = this.c,
       bike = this.bike,
-      p = this.road.at(m.s)
-    const grip = (1 - 0.32 * wet - 0.27 * snow) * (c.surface === 1 ? 0.76 : 1)
-    if (Math.abs(input.turn) > 0.06 || input.brake > 0.04 || input.rear) m.auto = false
+      free = this.freeTerrain,
+      p = this.frame(m.s)
+    const grip = (1 - 0.32 * wet - 0.27 * snow) * (!free && c.surface === 1 ? 0.76 : 1)
+    if (free || Math.abs(input.turn) > 0.06 || input.brake > 0.04 || input.rear) m.auto = false
     const auto = m.auto,
       v = m.v,
       h = c.handling
@@ -218,13 +259,16 @@ export class Ride {
         : ((m.gas * torque * ratio * 0.91) / rollingRadius) *
           (1 - 0.88 * smooth((0.16 - this.shiftDelay) / 0.032) * smooth(this.shiftDelay / 0.075)) *
           (h === 0 ? 0.76 : 1)
-    const dirt = loose(c, m.d)
+    const dirt = free ? free.loose(m.d, -m.s) : loose(c, m.d)
     const sin = Math.sin(m.heading),
       cos = Math.cos(m.heading)
     // A bike can straddle the road edge. Sample the two tire tracks, not
     // the centre of the chassis, and keep the inexpensive dry-pavement path.
     m.waterF = m.waterR = m.looseF = m.looseR = 0
-    if (wet > 0.0001 || Math.abs(m.d) + Math.abs(sin) * Math.max(front, rear) > c.width * 0.5) {
+    if (free) {
+      m.looseF = free.loose(m.d + front * sin, -m.s - front * cos)
+      m.looseR = free.loose(m.d - rear * sin, -m.s + rear * cos)
+    } else if (wet > 0.0001 || Math.abs(m.d) + Math.abs(sin) * Math.max(front, rear) > c.width * 0.5) {
       const f = offset(p, m.d, front * cos, front * sin)
       const r = offset(p, m.d, -rear * cos, -rear * sin)
       m.looseF = loose(c, f.d)
@@ -235,14 +279,16 @@ export class Ride {
         m.waterR = waterAt(this.road.at(r.s), r.s, r.d, c.width, wet, paved * (1 - m.looseR))
       }
     }
-    const terrain =
-      Math.max(dirt, m.looseF, m.looseR) > 0
+    const terrain = free
+      ? freeFootprint(free, m.s, m.d, m.heading, front, rear)
+      : Math.max(dirt, m.looseF, m.looseR) > 0
         ? footprint(this.road, p, m.d, m.heading, front, rear)
         : undefined
-    const grade = terrain ? mix(p.grade, clamp(terrain.grade, -0.5, 0.5), dirt) : p.grade
-    const bank = terrain ? mix(p.bank, clamp(terrain.bank, -0.32, 0.32), dirt) : p.bank
+    const terrainWeight = free ? 1 : dirt
+    const grade = terrain ? mix(p.grade, clamp(terrain.grade, -0.5, 0.5), terrainWeight) : p.grade
+    const bank = terrain ? mix(p.bank, clamp(terrain.bank, -0.32, 0.32), terrainWeight) : p.bank
     // Tread on loose ground loses grip progressively over the gravel apron.
-    const shoulder = c.surface ? 0.83 : 0.65
+    const shoulder = free ? 0.59 : c.surface ? 0.83 : 0.65
     const frictionF = mu * grip * mix(1, shoulder, m.looseF)
     const frictionR = mu * grip * mix(1, shoulder, m.looseR)
     const friction = mix(frictionR, frictionF, bias)
@@ -250,13 +296,13 @@ export class Ride {
     const drag = 0.6125 * bike.drag * v * v + mass * (resistance + g * grade)
     const engineBrake = mass * (1 - m.gas) * (0.31 + load * 1.48) * clamp(v / 3)
     // Road vertical curvature changes total normal load on crests and in dips.
-    const pf = this.road.at(m.s + front / p.k),
-      pr = this.road.at(m.s - rear / p.k)
+    const pf = this.frame(m.s + front / p.k),
+      pr = this.frame(m.s - rear / p.k)
     const vertical = terrain ? clamp(v * v * terrain.curve * 0.28, -2.7, 3.4) : 0
     const normal =
       mass *
       clamp(
-        g / Math.hypot(1, grade) + mix((v * v * (pf.grade - pr.grade)) / base, vertical, dirt),
+        g / Math.hypot(1, grade) + mix((v * v * (pf.grade - pr.grade)) / base, vertical, terrainWeight),
         3,
         16,
       )
@@ -319,8 +365,10 @@ export class Ride {
     // through a damped steering input, never an instantaneous heading change.
     const forward = v * cos - m.side * sin
     const across = v * sin + m.side * cos
-    const travel = 1 / Math.hypot(1, grade * dirt)
-    const move = offset(p, m.d, forward * travel * dt, across * travel * dt)
+    const travel = 1 / Math.hypot(1, grade * terrainWeight)
+    const move = free
+      ? { s: m.s + forward * travel * dt, d: m.d + across * travel * dt }
+      : offset(p, m.d, forward * travel * dt, across * travel * dt)
     const ds = (move.s - m.s) / dt
     const fast = smooth((v - 6) / 25)
     const steering = input.turn * (0.74 + 0.26 * Math.abs(input.turn))
@@ -344,12 +392,12 @@ export class Ride {
     const aligned =
       (1 - dirt) * facing * (1 - smooth(m.freeTurn)) * (1 - smooth((Math.abs(m.heading) - 0.035) / 0.13))
     const edge =
-      c.assist && m.d * across > 0 ? smooth((Math.abs(m.d) - c.width * 0.32) / (c.width * 0.155)) : 0
+      !free && c.assist && m.d * across > 0 ? smooth((Math.abs(m.d) - c.width * 0.32) / (c.width * 0.155)) : 0
     // Only nudge an unintended outward drift. A released bar requests
     // upright travel, never a return to a particular lane or heading.
     const correction = (h === 0 && c.assist ? follow : 0) - edge * clamp(across * 1.3, -2, 2)
     const manual =
-      m.steer * maxLat * (1 - (0.14 - h * 0.045) * fast - 0.12 * slide) + aligned * correction
+      m.steer * maxLat * (1 - (0.14 - h * 0.045) * fast - 0.12 * slide) + (free ? 0 : aligned * correction)
     // When taking over far from the lane, leave space to unwind the lean
     // and brake lateral motion before the opposite shoulder.
     const error = c.width * 0.25 - m.d
@@ -416,7 +464,8 @@ export class Ride {
       rolling,
     )
     m.side = clamp(u + (dt * (fyF + fyR)) / mass, -0.28 * v, 0.28 * v) * rolling
-    m.heading += m.yawRate * dt - (terrain ? this.road.at(move.s).yaw - p.yaw : p.curv * p.k * ds * dt)
+    m.heading += m.yawRate * dt - (free ? 0 : terrain ? this.road.at(move.s).yaw - p.yaw : p.curv * p.k * ds * dt)
+    if (free && Math.abs(m.heading) > Math.PI) m.heading = Math.atan2(Math.sin(m.heading), Math.cos(m.heading))
     m.d = move.d
     m.s = move.s
     m.km += (Math.hypot(v, m.side) * dt) / 1000
@@ -430,7 +479,9 @@ export class Ride {
     let wheelF = 0,
       wheelR = 0
     if (terrain) {
-      const after = footprint(this.road, this.road.at(m.s), m.d, m.heading, front, rear)
+      const after = free
+        ? freeFootprint(free, m.s, m.d, m.heading, front, rear)
+        : footprint(this.road, this.road.at(m.s), m.d, m.heading, front, rear)
       const rise = (after.y - terrain.y) / dt
       const rotation = (after.grade - terrain.grade) / dt
       // Remove sustained climbing speed. Only the change in vertical
@@ -446,8 +497,10 @@ export class Ride {
     }
     const rate = (16 + bike.rate * 0.74) * (1 - 0.19 * dirt),
       spring = mass * rate * rate * 0.5
-    const dive = (m.loadF - mass * g * bias) / spring + bump(pf.s)
-    const squat = (m.loadR - mass * g * (1 - bias)) / (spring * 1.24) + bump(pr.s)
+    const phase = free ? m.s * 0.74 + m.d * 0.67 : m.s
+    const projected = cos * 0.74 + sin * 0.67
+    const dive = (m.loadF - mass * g * bias) / spring + bump(free ? phase + front * projected : pf.s)
+    const squat = (m.loadR - mass * g * (1 - bias)) / (spring * 1.24) + bump(free ? phase - rear * projected : pr.s)
     m.forkRate = suspension(m.fork, m.forkRate, dive, rate, dt, wheelF)
     m.shockRate = suspension(m.shock, m.shockRate, squat, rate * 1.1, dt, wheelR)
     m.fork = clamp(m.fork + (m.forkRate + wheelF) * dt, -0.043, 0.078)

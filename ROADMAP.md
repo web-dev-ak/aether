@@ -1,5 +1,9 @@
 # AETHER milestone report
 
+**Active work · Dedicated off-road free roam.** [Design and verification](docs/benchmarks/m10-offroad-mode/README.md). Off Road offers four seeded regions, optional dirt trails and travel on both terrain axes, separate from leaving an existing road. A desktop production candidate passed live trail departure, reload and Continue; reference quality and physical-device checks remain open.
+
+**Parallel work · Night aurora.** [Sky checks](docs/benchmarks/m4-night-aurora/README.md). Share Night Highway’s aurora across road and off-road maps at night, with daylight unchanged and visibility still governed by cloud and haze.
+
 **Latest fix · Atlas rear-shock mounts.** [Model and motion evidence](docs/benchmarks/m6-atlas-rear-shock/README.md). Frame and swingarm brackets now visibly pin the shock at both ends. Both mounts stayed aligned in 107 sampled rear suspension poses; simulation physics is unchanged and road-speed review remains open.
 
 **Previous pass · First-ride menu overhaul.** [Menu guide and verification](docs/benchmarks/m8-first-ride-menu/README.md). Start a fresh ride from the title, see the saved route before continuing, and use Ride Setup for quick changes. Settings keeps Advanced tuning available. Live Garage customization, key rebinding and photo capture need separate checks.
@@ -41,6 +45,8 @@ With Node and npm installed, run `npm ci` and `npm run dev` from the source fold
 Start a fresh Alpine Pass ride to see the first lake opening. Drag to look across the water and press **F** for auto-ride. The existing **Mountains** control changes the relief. The **Continue** button still loads the saved route. Run `npm run test:highlands` on the local development server to check the scenery in Edge. Run `node tools/fjord.mjs --alpine` to record the pass with the live audio mix.
 
 ## Riding off-road
+
+The instructions below apply to **existing road rides**. The separate [Off Road mode](docs/benchmarks/m10-offroad-mode/README.md) has independent regions and rules.
 
 Steer through a gap in the guardrail. The start of Alpine Pass has open ground on both sides. The full HUD shows the road relative to the bike. Steer back through an opening, press **R** or use **Pause → Return to road** to recover. **F** rejoins the lane and starts auto-ride. Recovery keeps the odometer. **Continue** restores the saved off-road position.
 

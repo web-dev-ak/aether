@@ -1,3 +1,4 @@
+import { startOnRoad } from './start-on-road.mjs'
 import { newRun } from './run-output.mjs'
 const outputDir = newRun('highlands', process.env.STUDY ? '.source' : undefined)
 import { launchChromium } from './browser-launch.mjs'
@@ -68,7 +69,7 @@ async function frame(name, s, yaw = 0, camera = 0, pitch = 0, hour = undefined, 
 try {
   await go('')
   await shot('menu')
-  await page.locator('nav [data-do=start]').click()
+  await startOnRoad(page)
   await page.waitForTimeout(1630)
   await frame('pass', 0)
   await frame('lake', 0, -0.92, 0, -0.053)
@@ -79,23 +80,23 @@ try {
     await frame('mist', 2660, 0, 0, 0, 16, 7)
     await frame('blue', 12314, 0, 0, 0, 19.2)
     await go('?ride=fjord')
-    await page.locator('nav [data-do=start]').click()
+    await startOnRoad(page)
     await frame('fjord', 23, -0.39, 2, 0, 16.55)
     await frame('shore', 265, -1.19, 0, 0.02)
     await go('?biome=8&time=16.5')
-    await page.locator('nav [data-do=start]').click()
+    await startOnRoad(page)
     await frame('winter', 0, 0, 0, 0, 16.5)
     await go('?biome=7&time=17.4')
-    await page.locator('nav [data-do=start]').click()
+    await startOnRoad(page)
     await frame('mesa', 60, 0, 0, 0, 17.4)
     await go('?biome=4&time=13.5')
-    await page.locator('nav [data-do=start]').click()
+    await startOnRoad(page)
     await frame('coast', 50, -0.39, 0, 0, 13.5)
     await page.addInitScript(() =>
       localStorage.setItem('aether-1', JSON.stringify({ quality: 0, shadow: 0, film: false })),
     )
     await go('?biome=0')
-    await page.locator('nav [data-do=start]').click()
+    await startOnRoad(page)
     await frame('low', 132, 0, 0, 0, 17.7)
     const status = await page.evaluate(() => {
       const a = window.aether

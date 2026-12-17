@@ -1,0 +1,104 @@
+{
+  "production": true,
+  "software": true,
+  "touch": false,
+  "viewport": {
+    "width": 900,
+    "height": 580
+  },
+  "previews": [
+    {
+      "region": "Caucasus Steppe",
+      "path": "/route-previews/offroad-caucasus.svg",
+      "width": 1440,
+      "height": 900,
+      "alt": "Illustration of a dirt track through sunlit golden ridges."
+    },
+    {
+      "region": "Icelandic Highlands",
+      "path": "/route-previews/offroad-iceland.svg",
+      "width": 1440,
+      "height": 900,
+      "alt": "Illustration of a volcanic gravel trail among moss and glacial peaks."
+    },
+    {
+      "region": "Patagonian Steppe",
+      "path": "/route-previews/offroad-patagonia.svg",
+      "width": 1440,
+      "height": 900,
+      "alt": "Illustration of a sandy trail through Patagonian scrub below the Andes."
+    },
+    {
+      "region": "Chachuna Valley",
+      "path": "/route-previews/offroad-chachuna.svg",
+      "width": 1440,
+      "height": 900,
+      "alt": "Illustration of a winding track above the eroded gullies of Chachuna Valley."
+    }
+  ],
+  "actions": [
+    {
+      "label": "Fresh title offers the separate On Road and Off Road entries",
+      "ms": 23926
+    },
+    {
+      "label": "The existing 15 On Road choices remain selectable without writing a ride",
+      "ms": 24695
+    },
+    {
+      "label": "All four Off Road regions show distinct decoded previews, with Escape/Back leaving the save untouched",
+      "ms": 38096
+    },
+    {
+      "label": "Chachuna Valley starts a real ride with an Off Road save and the default visible trail",
+      "ms": 56783
+    },
+    {
+      "label": "Live keyboard steering leaves the trail without changing the selected region",
+      "ms": 65492
+    },
+    {
+      "label": "Explicit Apply turns the optional trail off for the active Off Road ride",
+      "ms": 66817
+    },
+    {
+      "label": "Switching the draft back to On Road from Pause does not replace the active Off Road trip",
+      "ms": 66895
+    },
+    {
+      "label": "A full reload retains the existing save with the trail disabled",
+      "ms": 83764
+    },
+    {
+      "label": "Continue restores the Off Road region, trail, bike, seed and both axes of the saved position",
+      "ms": 92340
+    },
+    {
+      "label": "Explicitly starting an On Road world returns to the original road ride mode",
+      "ms": 96632
+    }
+  ],
+  "errors": [],
+  "captureLimitations": [
+    "offroad-region-selector: page.screenshot: Timeout 12000ms exceeded."
+  ],
+  "offroad": {
+    "place": "Chachuna Valley",
+    "speed": 14
+  },
+  "continued": {
+    "place": "Chachuna Valley",
+    "speed": 31
+  },
+  "onroad": {
+    "place": "Golden Plains",
+    "speed": 14
+  },
+  "status": "passed",
+  "scope": "Worker-enabled RC2; desktop only. Live steering, disabling the trail, full reload and Continue were exercised in Chachuna Valley. Other Off Road regions were exercised in the picker and separate CPU suite.",
+  "bundle": {
+    "index-CSoE7Y9X.css": "4cc3433c7fb2c33b9797dd192d7618d412f54e2ea74a3ef217ffc0e871fba911",
+    "index-DDe2ChYF.js": "ce417c86bb18320003feef07ec5e1020988fe9f23e0e7d0e664a66b889c331fa",
+    "offroad-worker-Con7Lb3X.js": "17d6ee057973ae604f39166bae9ac09458fe765e2bb41975a634bbd49d993707"
+  }
+}

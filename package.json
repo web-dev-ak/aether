@@ -54,6 +54,7 @@
     "assets:pavement": "node tools/pavement-map.mjs",
     "test:menu": "node tools/menu.mjs",
     "check:world-menu": "node tools/world-menu.mjs",
+    "check:offroad-mode": "node tools/offroad-mode-smoke.mjs",
     "check:first-ride-menu": "node tools/first-ride-menu.mjs",
     "test:production": "node tools/production.mjs"
   },

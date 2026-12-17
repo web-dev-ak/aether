@@ -33,6 +33,9 @@ import { latest, preferences, save, share, write } from './storage'
 import { Sound } from './audio'
 import { contactSolver } from './contact'
 import { RideControls } from './controls'
+import { OffroadWorld, type OffroadRegion } from './offroad-world'
+import { createFreeTerrain } from './offroad-terrain'
+import { offroadCatalog } from './offroad-catalog'
 
 const loader = document.querySelector<HTMLDivElement>('#loading')!
 async function init() {
@@ -92,7 +95,9 @@ async function init() {
   ])
   let saved = resume
   calibrating = false
-  const world = new Landscape(scene, assets, c),
+  const roadScene = new T.Group()
+  scene.add(roadScene)
+  const world = new Landscape(scene, assets, c, roadScene),
     atm = new Atmosphere(scene, world, c),
     bike = new Machine(scene, assets, c, world.canopy),
     mirrors = new Mirrors(atm.peaks, world.firReach)
@@ -101,6 +106,7 @@ async function init() {
   bike.root.add(spray.particles)
   let parked = true,
     origin = 0,
+    originX = 0,
     previous = 0,
     accumulator = 0,
     lastSave = 0,
@@ -124,7 +130,13 @@ async function init() {
   let gatedRideButtons = 0
   const terrainKeys = ['biome', 'seed', 'bends', 'hills', 'peaks', 'width', 'surface'] as const
   const atmosphereKeys = ['time', 'weather', 'rate'] as const
-  const atlasSettings = [...terrainKeys, ...atmosphereKeys] as const
+  const layoutKeys = [...terrainKeys, 'offroad', 'trail'] as const
+  const atlasSettings = [...layoutKeys, ...atmosphereKeys] as const
+  let freeWorld: OffroadWorld | undefined
+  let freeKey = ''
+  const selected = () => c.offroad ? { ...c } : world.selected
+  let lastOffroadDraft = c.offroad || 1
+  let beforeOffroad: Pick<Settings, 'time' | 'weather'> | undefined
   let worldDraft: Settings | undefined
   let beforeFjord: Settings | undefined
   const focusTarget = (el: Element | null) => {
@@ -152,7 +164,7 @@ async function init() {
       : []
     menu.render(
       saved,
-      menu.mode === 'world' && worldDraft ? worldDraft : world.selected,
+      menu.mode === 'world' && worldDraft ? worldDraft : selected(),
       stack.at(-1)?.mode === 'menu',
       { backLabel: backLabel(), distance: ride.state.km, auto: ride.state.auto },
     )
@@ -203,7 +215,7 @@ async function init() {
     // Separate thresholds keep shadows and post-processing from flickering
     // as the resolution controller probes for headroom.
     film.reduced = c.dynamic && scale < (film.reduced ? 0.85 : 0.8)
-    world.detail(film.reduced)
+    if (!freeWorld) world.detail(film.reduced)
     const size = Math.min(
       scale < 0.6 ? 512 : film.reduced ? 768 : c.dynamic ? 2048 : 4096,
       [512, 1024, 2048, 4096][c.shadow],
@@ -216,10 +228,10 @@ async function init() {
     }
   }
   function persist() {
-    if (!parked) saved = save(world.selected, ride.state)
-    else write(world.selected)
+    if (!parked) saved = save(selected(), ride.state)
+    else write(selected())
   }
-  const layout = () => [c.seed, c.biome, c.bends, c.width, c.hills, c.peaks].join('/')
+  const layout = () => [c.seed, c.biome, c.bends, c.width, c.hills, c.peaks, c.offroad, c.trail].join('/')
   let activeLayout = layout()
   let activeSeed = c.seed
   function installRoad(relocate = false) {
@@ -237,18 +249,74 @@ async function init() {
     activeSeed = c.seed
     activeLayout = layout()
   }
-  function redraw(next = world.selected, relocate = false) {
+  function redraw(next = selected(), relocate = false) {
+    const nextFree = next.offroad > 0
+    if (nextFree) {
+      const region = (next.offroad - 1) as OffroadRegion
+      const map = { seed: next.seed, region, trail: next.trail }
+      const key = [map.seed, map.region, map.trail].join('/')
+      if (!freeWorld || key !== freeKey) {
+        freeWorld?.dispose()
+        freeWorld = new OffroadWorld(map)
+        scene.add(freeWorld.group)
+        ride.freeTerrain = createFreeTerrain(map)
+        freeKey = key
+        relocate = true
+      }
+      roadScene.visible = false
+      for (const key of [...layoutKeys, 'quality', 'density'] as const) Object.assign(c, { [key]: next[key] })
+      ride.road = new Road(c)
+      ride.predict = 0
+      activeSeed = c.seed
+      activeLayout = layout()
+      if (relocate) {
+        poseReset()
+        snap = true
+      }
+      return
+    }
+    if (freeWorld) {
+      freeWorld.dispose()
+      freeWorld = undefined
+      ride.freeTerrain = undefined
+      freeKey = ''
+      relocate = true
+      // The road background may have been hidden while visiting a dirt world.
+      atm.reseed()
+    }
+    roadScene.visible = true
+    c.offroad = 0
+    c.trail = next.trail
     world.reset(next, relocate)
     if (!world.rebuilding) installRoad(relocate)
   }
+  function poseReset() {
+    presentation.reset()
+    trail.reset()
+    view.instant = true
+  }
+  function placeAtStart(moving: boolean) {
+    const contact = ride.freeTerrain
+    const d = contact ? (c.trail ? contact.trailX(0) : 0) : selected().width * 0.25
+    ride.state = {
+      ...blank(), d, v: moving ? 4 : 0, rpm: moving ? 1800 : 1300,
+      heading: contact && c.trail ? contact.trailHeading(d, 0) : 0,
+    }
+    poseReset()
+  }
+  const routeName = (s: number) => c.offroad
+    ? offroadCatalog[c.offroad - 1]?.name ?? 'Off Road'
+    : worlds[region(s, c)]
   function open(mode: Mode, push = true, opener?: string, restore?: string) {
     const leavingAtlas = menu.mode === 'world' && mode !== 'world' && !push
     if (mode === 'world' && !worldDraft) {
-      worldDraft = world.selected
+      worldDraft = selected()
       beforeFjord = undefined
+      beforeOffroad = undefined
     } else if (leavingAtlas || mode === 'ride' || mode === 'menu') {
       worldDraft = undefined
       beforeFjord = undefined
+      beforeOffroad = undefined
     }
     if (menu.mode === 'ride') document.getElementById('note')!.classList.remove('show')
     if (push) stack.push({
@@ -324,7 +392,7 @@ async function init() {
         film: filmEnabled,
         blur,
       } = c
-      Object.assign(c, saved.c, {
+      Object.assign(c, { offroad: 0, trail: true }, saved.c, {
         fpsCorner,
         fpsStyle,
         fpsSize,
@@ -346,13 +414,14 @@ async function init() {
         blur,
       })
       ride.state = { ...blank(), ...saved.m }
-      quality()
       redraw(c, true)
+      if (ride.freeRoam) ride.state.auto = false
+      quality()
       bike.select()
       snap = true
     } else {
-      if (world.rebuilding) redraw(world.selected, true)
-      ride.state = { ...blank(), d: world.selected.width * 0.25, v: 4, rpm: 1800 }
+      if (world.rebuilding) redraw(selected(), true)
+      placeAtStart(true)
     }
     trail.reset()
     ride.predict = 0
@@ -364,19 +433,18 @@ async function init() {
     else if (matchMedia('(pointer: coarse)').matches) toast('Hold Ride to accelerate')
     else {
       const label = (i: number) => c.keys[i].replace('Key', '')
-      toast(`${label(0)} to accelerate   ·   ${label(10)} for auto-ride`)
+      toast(ride.freeRoam ? `${label(0)} to accelerate   ·   ${label(2)} / ${label(3)} to steer` : `${label(0)} to accelerate   ·   ${label(10)} for auto-ride`)
     }
   }
   function returnToRoad() {
     ride.recover()
-    trail.reset()
-    presentation.reset()
-    view.instant = true
+    poseReset()
     // Auto re-entry can run inside a fixed tick. Its remaining time must
     // still be consumed once by the outer loop.
-    toast('Back on the road')
+    toast(ride.freeRoam ? 'Bike reset in place' : 'Back on the road')
   }
   function toggle() {
+    if (ride.freeRoam) return
     const rejoin = !ride.state.auto && (ride.offRoad || Math.cos(ride.state.heading) < 0.55)
     if (rejoin) returnToRoad()
     ride.state.auto = !ride.state.auto
@@ -435,41 +503,71 @@ async function init() {
       target.dispose()
     }
   }
+  const roadWeather = [0, 1, 4, 1, 0, 7, 2, 0, 9, 12, 2, 0, 1, 2, 3]
+  function leaveFjord() {
+    if (!worldDraft || !beforeFjord) return
+    // Keep manual changes without carrying a signature bike or road preset into a new map.
+    for (const key of Object.keys(fjordRide) as (keyof typeof fjordRide)[]) {
+      if (worldDraft[key] === fjordRide[key]) Object.assign(worldDraft, { [key]: beforeFjord[key] })
+    }
+    beforeFjord = undefined
+  }
   function previewWorld(id: number, focus = true) {
     if (!worldDraft || !Number.isInteger(id) || id < 0 || id >= worlds.length) return
-    if (worldDraft.biome !== id) {
-      if (beforeFjord && id !== FJORD) {
-        // Keep manual changes, but don't carry the opt-in preset into another map.
-        for (const key of Object.keys(fjordRide) as (keyof typeof fjordRide)[]) {
-          if (worldDraft[key] === fjordRide[key]) Object.assign(worldDraft, { [key]: beforeFjord[key] })
+    const fromDirt = worldDraft.offroad > 0
+    if (worldDraft.biome !== id || fromDirt) {
+      if (id !== FJORD) leaveFjord()
+      if (fromDirt) {
+        if (beforeOffroad) Object.assign(worldDraft, beforeOffroad)
+        else {
+          worldDraft.time = 17.7
+          worldDraft.weather = roadWeather[worldDraft.biome] ?? 0
         }
-        beforeFjord = undefined
+        worldDraft.offroad = 0
       }
-      if (worldDraft.biome !== id) {
+      if (worldDraft.biome !== id || (fromDirt && !beforeOffroad)) {
         worldDraft.biome = id
         if (id === FJORD) worldDraft.time = 16.55
         else if (id === 9) worldDraft.time = 22
         else if (worldDraft.time === 22) worldDraft.time = 17.7
-        worldDraft.weather = [0, 1, 4, 1, 0, 7, 2, 0, 9, 12, 2, 0, 1, 2, 3][id]
+        worldDraft.weather = roadWeather[id] ?? 0
       }
     }
+    if (fromDirt) paint()
+    menu.updateAtlas(worldDraft, focus)
+  }
+  function previewOffroad(id: number, focus = true) {
+    if (!worldDraft || !Number.isInteger(id) || !offroadCatalog[id - 1]) return
+    const fromRoad = !worldDraft.offroad
+    if (fromRoad) {
+      leaveFjord()
+      beforeOffroad = { time: worldDraft.time, weather: worldDraft.weather }
+    }
+    if (worldDraft.offroad !== id) {
+      const map = offroadCatalog[id - 1]
+      Object.assign(worldDraft, { offroad: id, time: map.time, weather: map.weather })
+    }
+    lastOffroadDraft = id
+    if (fromRoad) paint()
     menu.updateAtlas(worldDraft, focus)
   }
   function stepWorld(direction: number, end = false) {
     if (!worldDraft) return
     const cards = [...ui.querySelectorAll<HTMLButtonElement>('.atlas-strip [data-world]')]
     if (!cards.length) return
-    const index = cards.findIndex((b) => Number(b.dataset.world) === worldDraft?.biome)
+    const index = cards.findIndex((b) => Number(b.dataset.world) === (worldDraft?.offroad || worldDraft?.biome))
     const next = end ? (direction < 0 ? 0 : cards.length - 1) : (index + direction + cards.length) % cards.length
-    previewWorld(Number(cards[next].dataset.world))
+    const id = Number(cards[next].dataset.world)
+    if (worldDraft.offroad) previewOffroad(id)
+    else previewWorld(id)
   }
   function acceptWorld(rideNow: boolean) {
     if (!worldDraft || (rideNow && stack.at(-1)?.mode !== 'menu')) return
-    const previousWorld = world.selected
+    const previousWorld = selected()
     const next = { ...previousWorld }
     for (const key of atlasSettings) Object.assign(next, { [key]: worldDraft[key] })
     for (const key of atmosphereKeys) Object.assign(c, { [key]: next[key] })
-    if (beforeFjord && worldDraft.biome === FJORD) {
+    if (beforeFjord && !worldDraft.offroad && worldDraft.biome === FJORD) {
       const { bike: model, voice, paint, stripe, camera, hud, fov } = worldDraft
       Object.assign(c, { bike: model, voice, paint, stripe, camera, hud, fov })
       const gear = ride.bike.ratios.findIndex((ratio) => ride.state.v * ratio * 30.41 < ride.bike.red * 0.76)
@@ -478,17 +576,31 @@ async function init() {
       ride.shiftDelay = 0
       bike.select()
     }
-    if (terrainKeys.some((key) => next[key] !== previousWorld[key]) || (rideNow && world.rebuilding))
-      redraw(next, rideNow)
+    const switchedMap = next.offroad !== previousWorld.offroad || Boolean(next.offroad && next.seed !== previousWorld.seed)
+    if (layoutKeys.some((key) => next[key] !== previousWorld[key]) || (rideNow && world.rebuilding))
+      redraw(next, rideNow || switchedMap)
+    if (!rideNow && switchedMap) placeAtStart(!parked)
     snap = true
-    write(world.selected)
+    write(selected())
     if (rideNow) start(false)
     else back()
   }
 
   function action(id: string) {
     sound.click()
+    if (id === 'world-onroad' || id === 'world-offroad') {
+      if (menu.mode !== 'world') open('world', true, id)
+      if (worldDraft) {
+        if (id === 'world-offroad') previewOffroad(worldDraft.offroad || lastOffroadDraft)
+        else previewWorld(worldDraft.biome)
+      }
+      return
+    }
     if (menu.mode === 'world' && worldDraft) {
+      if (id.startsWith('offroad-pick-')) {
+        previewOffroad(Number(id.slice('offroad-pick-'.length)))
+        return
+      }
       if (id.startsWith('world-pick-')) {
         previewWorld(Number(id.slice(11)))
         return
@@ -532,21 +644,22 @@ async function init() {
       c.camera = next
       view.reset()
       paint(true)
-      write(world.selected)
+      write(selected())
       return
     }
     if (id.startsWith('garage-pick-')) {
       const next = Number(id.slice('garage-pick-'.length))
       if (menu.mode !== 'garage' || !Number.isInteger(next) || next < 0 || next >= bikes.length) return
       selectBike(next, id)
-      write(world.selected)
+      write(selected())
       return
     }
+    if (id === 'auto' && ride.freeRoam) return
     if (id.startsWith('paint')) {
       c.paint = +id.slice(5)
       bike.select()
       paint(true)
-      write(world.selected)
+      write(selected())
       return
     }
     if (id.startsWith('tab')) {
@@ -569,8 +682,7 @@ async function init() {
         persist()
         parked = true
         stack.length = 0
-        ride.state = blank()
-        view.instant = true
+        placeAtStart(false)
         open('menu', false)
         break
       case 'back':
@@ -603,14 +715,14 @@ async function init() {
         sound.rev = ride.bike.red * 0.66
         break
       case 'roll':
-        redraw({ ...world.selected, seed: Math.floor(Math.random() * 999999999) + 1 })
+        redraw({ ...selected(), seed: Math.floor(Math.random() * 999999999) + 1 })
         paint()
         break
       case 'link':
         void navigator.clipboard
-          .writeText(share(world.selected))
+          .writeText(share(selected()))
           .then(() => toast('World link copied'))
-          .catch(() => prompt('Copy world link', share(world.selected)))
+          .catch(() => prompt('Copy world link', share(selected())))
         break
       case 'prev':
       case 'next':
@@ -636,7 +748,7 @@ async function init() {
       default:
         open(id as Mode, true, id)
     }
-    write(world.selected)
+    write(selected())
   }
   function selectBike(next: number, focus: string) {
     c.bike = next
@@ -683,7 +795,7 @@ async function init() {
       if (el.nextElementSibling instanceof HTMLOutputElement)
         el.nextElementSibling.value =
           key === 'time' ? clock(+v) : String(v) + (key === 'rate' ? '×' : '')
-      if (e.type === 'input' && (el.tagName === 'SELECT' || terrainKeys.some((k) => k === key))) return
+      if (e.type === 'input' && (el.tagName === 'SELECT' || layoutKeys.some((k) => k === key))) return
       if (key === 'seed' && (!Number.isInteger(v) || +v < 1 || +v > 999999999)) {
         el.value = String(worldDraft.seed)
         return
@@ -699,7 +811,7 @@ async function init() {
             ':' +
             String(Math.floor(+v * 60) % 60).padStart(2, '0')
           : String(v)
-    const next = world.selected
+    const next = selected()
     const custom = ['scale', 'density', 'shadow'].includes(key)
     const rebuild =
       (custom && next.quality !== 5) ||
@@ -712,6 +824,7 @@ async function init() {
         'quality',
         'density',
         'surface',
+        'trail',
         'seed',
       ].includes(key)
     if (e.type === 'input' && (rebuild || el.tagName === 'SELECT')) return
@@ -749,7 +862,7 @@ async function init() {
     if (key === 'biome' || key === 'quality') paint(true)
     if (['quality', 'scale', 'shadow', 'dynamic', 'minScale', 'limit'].includes(key)) quality()
     if (key === 'touch') resize()
-    write(world.selected)
+    write(selected())
   }
   ui.addEventListener('input', change)
   ui.addEventListener('change', change)
@@ -841,7 +954,7 @@ async function init() {
       if (old !== -1) c.keys[old] = c.keys[bind]
       c.keys[bind] = e.code
       bind = -1
-      write(world.selected)
+      write(selected())
       paint(true)
       toast('Controls updated')
       return
@@ -973,10 +1086,11 @@ async function init() {
     }
     const active = document.activeElement as HTMLElement | null
     if (menu.mode === 'world') {
-      if (tap & 4) action('world-apply')
+      const apply = ui.querySelector<HTMLButtonElement>('[data-do="world-apply"]') ?? ui.querySelector<HTMLButtonElement>('[data-do="world-ride"]')
+      if (tap & 4) apply?.click()
       else if (tap & 8) stepWorld(-1)
       else if (tap & 16) stepWorld(1)
-      else if (tap & 32) ui.querySelector<HTMLElement>('[data-do="world-apply"]')?.focus()
+      else if (tap & 32) apply?.focus()
       else if (tap & 64) worldDraft && menu.updateAtlas(worldDraft, true)
       else if (tap & 1) {
         if (active && ui.contains(active) && active.matches('button, summary')) active.click()
@@ -1041,14 +1155,15 @@ async function init() {
     const m = ride.state,
       riding = menu.mode === 'ride',
       photo = menu.mode === 'photo'
-    if (world.activate(m.s)) installRoad()
+    if (!freeWorld && world.activate(m.s)) installRoad()
     if (riding) {
       adaptation = undefined
       probe?.begin(now, dt)
       // A world rebuild or late worker must not move the bike behind a
       // frozen image. Keep the last pose and discard only the wait time.
-      if (!world.coversRide(m.s)) {
-        world.stream(m.s, originAt(m.s))
+      if (freeWorld ? !freeWorld.covers(m.d, -m.s) : !world.coversRide(m.s)) {
+        if (freeWorld) freeWorld.stream(m.d, -m.s, originAt(m.d), -originAt(m.s))
+        else world.stream(m.s, originAt(m.s))
         resolution.pause()
         previous = due = 0
         probe?.finish(false, accumulator / step)
@@ -1063,8 +1178,8 @@ async function init() {
         presentation.beforeStep()
         ride.tick(controls, atm.wet, atm.snow)
         if (beforeGear !== m.gear && ride.shiftDelay > 0) sound.shift(m.clock)
-        world.checkScenery(ride)
-        if (collision(ride, presentation.previous.d)) {
+        if (!freeWorld) world.checkScenery(ride)
+        if (!freeWorld && collision(ride, presentation.previous.d)) {
           trail.reset()
           presentation.reset()
           view.instant = true
@@ -1081,13 +1196,13 @@ async function init() {
     const visual = riding ? presentation.sample(accumulator) : ride
     const station = visual.state.s
     origin = originAt(station)
-    // The previous rendered camera and its predecessor bound the recent sweep.
-    world.stream(station, origin, riding ? visual.state : undefined, cam)
-    if (
-      !world.chunks.has(world.last) ||
-      !world.chunks.has(world.last - 1) ||
-      (!ready && !world.nearDetailReady())
-    ) {
+    originX = freeWorld ? originAt(visual.state.d) : 0
+    // Free-roam rebases both horizontal axes; road streaming retains its measured sweep.
+    if (freeWorld) freeWorld.stream(visual.state.d, -station, originX, -origin)
+    else world.stream(station, origin, riding ? visual.state : undefined, cam)
+    if (freeWorld ? !freeWorld.covers(visual.state.d, -station) : (
+      !world.chunks.has(world.last) || !world.chunks.has(world.last - 1) || (!ready && !world.nearDetailReady())
+    )) {
       if (riding) {
         resolution.pause()
         probe?.finish(false, accumulator / step)
@@ -1111,6 +1226,7 @@ async function init() {
       menu.hideRider,
       menu.mode !== 'photo' && (c.camera === 2 || c.camera === 3),
       view.look,
+      originX,
     )
     view.update(visual, bike, dt, menu.mode, parked)
     const flash = atm.update(
@@ -1121,6 +1237,7 @@ async function init() {
       snap,
       film.reduced,
       visual.state.d,
+      freeWorld ? { x: originX, north: origin } : undefined,
     )
     bike.assets.surfaceWater.value = atm.wet
     const kit = bike.pilot.weather.value
@@ -1141,8 +1258,10 @@ async function init() {
         load.y = damp(load.y, atm.snow * speed, 0.32, dt)
       }
     }
-    world.groundShade.follow(bike)
-    world.groundShade.refresh(bike.root.position,origin,world.canopyVersion,world.chunks)
+    if (!freeWorld) {
+      world.groundShade.follow(bike)
+      world.groundShade.refresh(bike.root.position, origin, world.canopyVersion, world.chunks)
+    }
     const canopyUpdated = world.canopy.draw(
       renderer,
       scene,
@@ -1150,13 +1269,13 @@ async function init() {
       atm.sun,
       origin,
       world.canopyVersion,
-      c.shadow > 0 ? atm.u.daylight.value * (1 - atm.clouds * 0.86) : 0,
+      !freeWorld && c.shadow > 0 ? atm.u.daylight.value * (1 - atm.clouds * 0.86) : 0,
       film.reduced,
     )
     // Reflection cameras use the full distant canopy. Detailed branches
     // only render on the main view layer.
     world.leafPass.value = -1
-    const lakeUpdated = atm.lake.capture(
+    const lakeUpdated = !freeWorld && atm.lake.capture(
       renderer,
       scene,
       cam,
@@ -1167,7 +1286,7 @@ async function init() {
       canopyUpdated,
     )
     spray.update(visual, atm, parked || menu.mode === 'garage')
-    trail.update(visual, atm, origin, canvas.height, parked || menu.mode === 'garage')
+    trail.update(visual, atm, origin, canvas.height, parked || menu.mode === 'garage', originX)
     snap = false
     sound.rev *= Math.exp(-dt * 1.44)
     sound.update(ride, atm, !parked && !riding && menu.mode !== 'garage', flash)
@@ -1177,7 +1296,7 @@ async function init() {
     if (menu.mode === 'ride') ui.classList.toggle('cinema', c.camera === 4 && m.auto)
     mirrors.draw(
       now,
-      !parked && !photo && menu.mode !== 'garage' && bike.onboard && c.quality > 0,
+      !freeWorld && !parked && !photo && menu.mode !== 'garage' && bike.onboard && c.quality > 0,
       bike,
       scene,
       renderer,
@@ -1294,7 +1413,7 @@ async function init() {
     }
     draw(dt)
     if (now - lastHud > 48) {
-      menu.hud(ride, atm, worlds[region(m.s, c)])
+      menu.hud(ride, atm, routeName(m.s))
       lastHud = now
     }
     if (!ready) {
@@ -1335,12 +1454,8 @@ async function init() {
                 (resolution.lastChange?.reason ?? 'base')
               : 'Fixed resolution',
             info.render.calls + ' calls  ' + info.render.triangles + ' triangles',
-            world.chunks.size +
-              ' chunks  ' +
-              world.pending.size +
-              ' pending  ' +
-              world.ms.toFixed(1) +
-              ' ms',
+            freeWorld ? freeWorld.tileCount + ' off-road tiles' : world.chunks.size +
+              ' chunks  ' + world.pending.size + ' pending  ' + world.ms.toFixed(1) + ' ms',
             info.memory.geometries + ' geometries  ' + info.memory.textures + ' textures',
             'Load F/R   ' + Math.round(m.loadF) + ' / ' + Math.round(m.loadR) + ' N',
             'Slip F/R   ' + (100 * m.slipF).toFixed(1) + ' / ' + (100 * m.slipR).toFixed(1) + ' %',
@@ -1358,8 +1473,12 @@ async function init() {
     frame++
     if (riding) probe?.finish(true, accumulator / step)
   }
+  if (c.offroad) {
+    redraw({ ...c }, true)
+    placeAtStart(false)
+    freeWorld?.stream(ride.state.d, -ride.state.s)
+  } else world.stream(0, 0)
   quality()
-  world.stream(0, 0)
   // First rasterization of the map, tachometer and speed glyphs can block
   // the browser compositor. Exercise the actual layout under the opaque
   // loader without starting a simulation, audio playback or an input mode.
@@ -1367,12 +1486,13 @@ async function init() {
   const instruments = new Interface(c, view)
   instruments.mode = 'ride'
   instruments.render()
-  instruments.hud(ride, atm, worlds[region(ride.state.s, c)])
+  instruments.hud(ride, atm, routeName(ride.state.s))
   if (import.meta.env.DEV || import.meta.env.MODE === 'benchmark')
     Object.assign(window, {
       aether: {
         ride,
         world,
+        get freeWorld() { return freeWorld },
         view,
         bike,
         atm,
@@ -1388,6 +1508,7 @@ async function init() {
           fps,
           frame,
           origin,
+          originX,
           scale: resolution.scale,
           reduced: film.reduced,
           adaptation,

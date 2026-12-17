@@ -7,13 +7,18 @@ export interface Snapshot {
   at: number
 }
 const storage = 'aether-1'
+const normalizeMode = (c: Settings) => {
+  c.offroad = Number.isInteger(c.offroad) && c.offroad >= 1 && c.offroad <= 4 ? c.offroad : 0
+  c.trail = c.trail !== false
+  return c
+}
 export function preferences(): Settings {
   try {
-    return {
+    return normalizeMode({
       ...structuredClone(defaults),
       biome: JOURNEY,
       ...JSON.parse(localStorage.getItem(storage) || '{}'),
-    }
+    })
   } catch {
     return { ...structuredClone(defaults), biome: JOURNEY }
   }
@@ -46,7 +51,7 @@ export async function latest(): Promise<Snapshot | undefined> {
     store.close()
     if (record && (!snap || record.at > snap.at)) snap = record
   } catch {}
-  return snap?.version === 1 ? snap : undefined
+  return snap?.version === 1 && snap.c && snap.m ? { ...snap, c: normalizeMode(snap.c) } : undefined
 }
 export function save(c: Settings, m: State): Snapshot {
   const snap: Snapshot = { version: 1, c: structuredClone(c), m: { ...m }, at: Date.now() }
@@ -75,7 +80,22 @@ const params = {
 } as const
 export function share(c: Settings, read = false) {
   const url = new URL(location.href)
-  if (!read) url.searchParams.delete('ride')
+  if (!read) {
+    url.searchParams.delete('ride')
+    if (c.offroad) {
+      url.searchParams.set('offroad', String(c.offroad))
+      url.searchParams.set('trail', c.trail ? '1' : '0')
+    } else {
+      url.searchParams.delete('offroad')
+      url.searchParams.delete('trail')
+    }
+  } else if (url.searchParams.has('offroad')) {
+    c.offroad = Number(url.searchParams.get('offroad'))
+    if (url.searchParams.has('trail')) c.trail = url.searchParams.get('trail') !== '0'
+    normalizeMode(c)
+  } else if (url.searchParams.has('biome') || url.searchParams.has('ride')) {
+    c.offroad = 0 // Explicit legacy road links don't inherit a previous dirt session.
+  }
   for (const k of Object.keys(params) as (keyof typeof params)[]) {
     if (!read) url.searchParams.set(k, String(c[k]))
     else if (url.searchParams.has(k)) {

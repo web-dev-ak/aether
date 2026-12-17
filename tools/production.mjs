@@ -70,7 +70,8 @@ try {
       )
       await screenshot('touch-display')
       await btn('back').tap()
-      await btn('start').tap()
+      await btn('world-onroad').tap()
+      await btn('world-ride').tap()
       assert(await btn('gas').isVisible())
       await page.locator('.touch [data-do="auto"]').tap()
       await page.waitForTimeout(2400)
@@ -130,7 +131,8 @@ try {
       await click('bind0')
       await key('KeyI')
       await click('back')
-      await click('start')
+      await click('world-onroad')
+      await click('world-ride')
       const began = Date.now()
       await page.keyboard.down('i')
       await page.waitForTimeout(2000)
@@ -192,7 +194,7 @@ try {
       tested.push(
         'Adaptive scale floor, fixed-mode lock, reload and device display settings after resuming an older ride',
       )
-      await click('world')
+      await click('world-onroad')
       const beforeFjord = await page.evaluate(() => JSON.parse(localStorage.getItem('aether-1')))
       await page.locator('.atlas-setup summary').click()
       await click('fjord')
@@ -216,7 +218,7 @@ try {
       await click('rev')
       await page.waitForTimeout(500)
       await click('back')
-      await click('world')
+      await click('world-onroad')
       assert.equal(
         await page.locator('.atlas-strip [data-world="11"]').getAttribute('aria-pressed'),
         'true',
