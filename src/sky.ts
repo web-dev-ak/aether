@@ -17,11 +17,27 @@ export function weatherNoise() {
   tex.needsUpdate = true
   return tex
 }
+// Mip-filter the small stars so they stay steady in turns and in the mirrors.
+export function starMap() {
+  const rng = random(94531)
+  const pixels = new Uint8Array(512 * 512)
+  for (let i = 0; i < pixels.length; i++) {
+    if (rng() < 0.022) pixels[i] = 18 + 237 * rng() ** 5
+  }
+  const stars = new T.DataTexture(pixels, 512, 512, T.RedFormat)
+  stars.wrapS = stars.wrapT = T.RepeatWrapping
+  stars.magFilter = T.LinearFilter
+  stars.minFilter = T.LinearMipmapLinearFilter
+  stars.generateMipmaps = true
+  stars.needsUpdate = true
+  return stars
+}
 export const skyShader =
   cloudField +
   `
 varying vec3 v;
-uniform sampler2D weather;
+uniform sampler2D weather,stars;
+uniform float highway;
 uniform vec3 fog,sun;
 uniform float daylight,highSun,storm,clock,economy;
 float field(vec2 p){
@@ -40,6 +56,54 @@ float cover(vec2 p) {
  v+=.073*field(p);
  v+=.037*field(warp*p);
  return v;
+}
+// A folded curtain with a luminous lower edge and softly fading high rays.
+// Evaluate on a horizontal unit circle so the folds meet behind the camera.
+vec3 curtain(vec2 bearing,float h,float phase,float t){
+ vec2 q=mat2(.96,-.28,.28,.96)*bearing;
+ float x=q.x+phase;
+ float fold=sin(6.*x+t+.5*sin(12.*x-t))+.32*sin(16.*x-t);
+ float warp=field(q*13.+vec2(t,phase*21.))-.5;
+ float y=h-(.223+.066*fold+.044*warp+.07*q.x+.052*phase);
+ float ray=x+.16*y+.023*fold+.017*warp+.36*y*y;
+ float strands=field(vec2(ray*104.-t,t*.41+phase*13.));
+ float detail=field(vec2(ray*396.+t*2.,t*.29+phase*41.));
+ float height=.107+.067*strands+.019*detail;
+ float tail=max(y,0.)/height;
+ float density=smoothstep(-.042,.012,y)*exp(-tail*2.45);
+ float veil=.19*exp(-abs(y)*14.);
+ float pulse=.25+.75*smoothstep(.05,.96,field(q*4.+vec2(phase*8.,t*.55)));
+ vec3 tint=mix(vec3(.18,1.42,.67),vec3(.018,.69,.94),smoothstep(0.,.49,tail));
+ tint=mix(tint,vec3(.69,.12,1.22),smoothstep(.32,1.22,tail));
+ return tint*pulse*(veil+density*(.39+.49*strands+.24*detail));
+}
+vec3 highwaySky(vec3 d){
+ float h=max(d.y,0.);
+ vec2 bearing=d.xz/max(.001,length(d.xz));
+ // Stereographic projection keeps the stellar field fixed in the world.
+ vec2 uv=d.xz/(1.+h);
+ float points=texture2D(stars,uv*1.67).r;
+ float specks=texture2D(stars,mat2(2.4,-1.8,1.8,2.4)*uv).r;
+ float t=clock*.075;
+ vec3 aurora=curtain(bearing,h,0.,t)+.48*curtain(bearing,h,.28,-t*.72);
+ float arc=dot(bearing,vec2(.86,-.51));
+ aurora*=smoothstep(.38,.95,abs(arc))*(1.-smoothstep(.58,.94,h));
+ // The bright core and a winding dark dust lane share an inclined galactic plane.
+ float latitude=dot(d,normalize(vec3(.54,1.,.36)));
+ float warp=cover(uv*10.+32.)-.5;
+ float dust=cover(uv*39.+warp*2.);
+ float grain=cover(uv*179.+dust);
+ float dist=latitude+.097*warp+.041*(dust-.5);
+ float band=exp(-abs(dist)*11.);
+ float core=exp(-abs(dist)*23.)*(.42+1.4*smoothstep(.27,.8,dust+warp*.45));
+ float lane=smoothstep(.002,.042,abs(dist-.011+.043*(grain-.5)));
+ float clouds=(.21+.79*lane)*(.27+grain*1.5)*(.24+1.4*dust);
+ vec3 nebula=mix(vec3(.17,.28,.72),vec3(1.,.46,.38),smoothstep(.31,.8,dust+warp*.65));
+ vec3 sky=vec3(.004,.007,.04)+vec3(.065,.111,.29)*exp(-h*6.);
+ sky+=vec3(.18,.024,.092)*exp(-h*8.)*(.5-.5*bearing.x);
+ sky+=nebula*(.13*band+.46*core)*clouds;
+ sky+=(vec3(.77,.89,1.)*points+vec3(1.,.81,.78)*specks*.53)*(.8+band*2.6*clouds);
+ return sky+aurora;
 }
 void main(){
  vec3 d=normalize(v);
@@ -68,6 +132,10 @@ void main(){
  float star=step(.998,fract(sin(dot(cells,vec2(17.62,72.87)))*41983.));
  vec3 dark=vec3(.003,.008,.024)+vec3(.026,.04,.067)*exp(-altitude*5.);
  dark+=(star*.65*smoothstep(.14,.38,d.y)+smoothstep(.9998,.99993,mu))*(1.-body);
+ if(highway>0. && daylight<1.){
+   float transmission=1.-body*(.38+.62*storm);
+   dark=mix(dark,highwaySky(d),highway*transmission);
+ }
  vec3 c=mix(dark,sky,daylight);
  gl_FragColor=vec4(mix(fog,c,smoothstep(-.04,.122,d.y)),1.);
  #include <tonemapping_fragment>

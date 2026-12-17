@@ -2,7 +2,7 @@ import * as T from 'three'
 import { Range } from './range'
 import { Lake } from './lake'
 import { rearViewLayer } from './mirrors'
-import { skyShader, weatherNoise } from './sky'
+import { skyShader, starMap, weatherNoise } from './sky'
 import { installAir } from './air'
 import {
   FJORD,
@@ -28,6 +28,7 @@ const clearSky = new T.Color(0xbad6eb),
 const noon = new T.Color(0xfff2de),
   twilight = new T.Color(0xa0c3ff)
 const canyonAir = new T.Color(0xce9575)
+const auroraLight = new T.Color(0x87e8ff)
 const temperatures = [16, 7, 26, 20, 23, 14, 19, 33, -7, 15, 0, 13, 25, 12, 9]
 const relief = [1, 1.39, 0.61, 0.29, 0.32, 0.46, 0.51, 0.79, 0.85, 0.56, 1, 0.9, 0.071, 0.59, 0.47]
 const forecast = [
@@ -121,6 +122,8 @@ export class Atmosphere {
       crag: { value: tex.gneiss },
       rockNormal: { value: tex['gneiss-nor'] },
       weather,
+      stars: { value: starMap() },
+      highway: { value: 0 },
       economy: { value: 0 },
       frost: world.snow,
       veil: air.airHaze,
@@ -255,6 +258,9 @@ export class Atmosphere {
       mix(temperatures[view.from], temperatures[view.to], view.t) + day * 6 - this.rain * 5,
     )
     u.daylight.value = daylight
+    // Let the sky and its bounced light fade together in thick cloud and fog.
+    u.highway.value =
+      coverage(view, 9) * (1 - smooth((this.clouds - 0.24) / 0.74)) * (1 - this.haze ** 2)
     u.highSun.value = highSun
     u.clock.value = this.time
     u.storm.value = this.clouds
@@ -284,6 +290,10 @@ export class Atmosphere {
       .lerp(this.condition === 11 ? dust : overcast, this.clouds)
     this.fog.color.lerp(canyonAir, desert)
     this.fog.color.multiplyScalar(0.03 + (fjord ? 0.53 : 0.77) * daylight)
+    const glow = u.highway.value * (1 - daylight)
+    this.fog.color.r += 0.038 * glow
+    this.fog.color.g += 0.05 * glow
+    this.fog.color.b += 0.136 * glow
     const clearDensity = low ? 0.00174 : fjord ? 0.00084 : 0.00093
     this.fog.density = clearDensity * (1 - 0.58 * w.ridge.value) + this.haze ** 2 * 0.031
     const flash = c.flash && !snap && this.condition === 6 && this.time >= this.nextFlash
@@ -318,7 +328,8 @@ export class Atmosphere {
       (1 - shade * 0.96) * (0.39 + daylight * (fjord ? 3.96 : 3.54)) * (1 - this.clouds * 0.82)
     this.fill.intensity =
       (1 - shade * 0.75) * (0.24 + daylight * (0.9 - 0.09 * highSun) + this.flash)
-    this.fill.color.setHex(0xb5d5ff)
+    this.fill.color.setHex(0xb5d5ff).lerp(auroraLight, glow)
+    this.fill.intensity += 0.15 * glow * (1 - shade)
     this.fill.groundColor.setHex(0x837766)
     this.scene.environmentIntensity =
       (1 - shade * 0.76) * (0.17 + (0.74 - 0.08 * highSun) * daylight) * (1 - 0.32 * this.clouds)
