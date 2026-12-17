@@ -1,0 +1,17 @@
+{
+  "browser": "158.0.8127.0",
+  "worklet": "motor.worklet-B4sZe0jW.js",
+  "sha256": "33f9e539eb56117d8ee55c5134855c0cbdca50c3b30df601553d4536ff177ad8",
+  "rate": 48000,
+  "expected": [
+    3072,
+    12672,
+    22272
+  ],
+  "onsets": [
+    0,
+    null,
+    null
+  ],
+  "peak": 0.623786211013794
+}

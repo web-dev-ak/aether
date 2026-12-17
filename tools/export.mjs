@@ -13,6 +13,8 @@ import {
 import { MeshoptEncoder } from 'meshoptimizer'
 import { bakeVisibility } from './component-occlusion.mjs'
 import { flexLines, streetCircuit } from './atlas-lines.mjs'
+import { monarchCircuit } from './monarch.mjs'
+import { spectreCircuit } from './spectre.mjs'
 await MeshoptEncoder.ready
 const io = new NodeIO()
   .registerExtensions(ALL_EXTENSIONS)
@@ -126,10 +128,16 @@ for (let file of fs.readdirSync('models').filter((f) => f.endsWith('.pipe'))) {
     )
   }
   if (id === 'atlas') await flexLines(doc, nodes.steer)
-  if (id === 'vortex' || id === 'nomad') {
+  if (['vortex', 'nomad', 'phantom', 'monarch', 'spectre'].includes(id)) {
     const bars = Math.round(pivots.frontLever[1] * 1000)
     const axle = Math.round(-pivots.front[2] * 1000)
-    await flexLines(doc, nodes.steer, streetCircuit(bars, axle, id === 'nomad'))
+    const circuit =
+      id === 'monarch'
+        ? monarchCircuit(bars, axle)
+        : id === 'spectre'
+          ? spectreCircuit(streetCircuit, bars, axle)
+          : streetCircuit(bars, axle, id !== 'vortex')
+    await flexLines(doc, nodes.steer, circuit)
   }
   await pack(doc, id)
 }

@@ -3,6 +3,10 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $source = Get-Content -LiteralPath (Join-Path $root 'REALISM_PLAN.md') -Encoding utf8 -Raw
+$cover = [regex]::Match($source, '(?m)^\*\*Endless Rides · Working plan for Codex · ([^·\r\n]+) · (Baseline [^*\r\n]+)\*\*\r?$')
+if (!$cover.Success) { throw 'Missing plan date or baseline in the Markdown preamble' }
+$coverLabel = [Net.WebUtility]::HtmlEncode($cover.Groups[1].Value.Trim()) +
+    ' &nbsp; · &nbsp; ' + [Net.WebUtility]::HtmlEncode($cover.Groups[2].Value.Trim())
 $tasks = @()
 $phases = @()
 foreach ($line in ($source -split '\r?\n')) {
@@ -327,7 +331,7 @@ img{width:80%;margin:auto}
 <header>
 <div class="kicker">Endless Rides &nbsp; / &nbsp; Production</div>
 <h1>Realism<br>plan</h1>
-<small>14 December 2026 &nbsp; · &nbsp; Baseline v2.5</small>
+<small>@@COVER@@</small>
 <div class="folio">Alpine Pass &nbsp; / &nbsp; In game</div>
 </header>
 <article>
@@ -560,5 +564,5 @@ locate()
 </body>
 </html>
 '@
-$page = $template.Replace('@@NAV@@',$links.ToString()).Replace('@@INTRO@@',$intro).Replace('@@SECTIONS@@',$sections.ToString())
+$page = $template.Replace('@@COVER@@',$coverLabel).Replace('@@NAV@@',$links.ToString()).Replace('@@INTRO@@',$intro).Replace('@@SECTIONS@@',$sections.ToString())
 Set-Content -LiteralPath (Join-Path $root 'REALISM_PLAN.html') -Value $page.Replace('@@REFERENCES@@',$data).Replace('@@TRACKER@@',$trackerData) -Encoding utf8

@@ -1,9 +1,13 @@
 // Shared Sculta-Pipe tooling for the detailed bikes. All coordinates in mm, +Y forward.
 // Keep the silhouettes and rider contact points editable independently of the exporter.
 import { buildAtlas } from './atlas.mjs'
+import { buildSpectre, spectreCircuit } from './spectre.mjs'
+import { buildVortexDetail } from './vortex-detail.mjs'
+import { buildNomadDetail } from './nomad-detail.mjs'
 import { sockets, streetCircuit } from './atlas-lines.mjs'
 export function buildMotorcycleDetails({
   adventure,
+  spectre = false,
   classic,
   f,
   r,
@@ -77,6 +81,43 @@ export function buildMotorcycleDetails({
     add(name, 'metal', cyl(5.5 * size, 4 * size, adventure && size <= 1.25 ? 8 : 12) + pose)
     add(name, 'alloy', cyl(3 * size, 1.3 * size, 6) + move(0, 0, 2 * size) + pose)
   }
+  const superbike = spectre
+    ? buildSpectre({
+        add,
+        box,
+        move,
+        rot,
+        pipe,
+        cyl,
+        pts,
+        pod,
+        skin,
+        panel,
+        bolt,
+        loop,
+        both,
+      })
+    : null
+  const detail = adventure || spectre
+    ? null
+    : (classic ? buildNomadDetail : buildVortexDetail)({
+        add,
+        box,
+        move,
+        rot,
+        pipe,
+        cyl,
+        tube,
+        axle,
+        bolt,
+        side,
+        extr,
+        pts,
+        panel,
+        turn,
+        loop,
+      })
+
   function header(x) {
     const end = classic ? Math.sign(x) * 76 : x * 0.46 + 72
     const path = [
@@ -119,24 +160,27 @@ export function buildMotorcycleDetails({
   function body() {
     for (const d of both) {
       const face = (x, y, z) => rot(0, d * 90, 0) + move(d * x, y, z)
-      // Ribbed engine casing, starter cover, oil sight plug, side coolant plumbing.
-      add(
-        'cover',
-        'frame',
-        turn(
-          [
-            [77, -4],
-            [76, 1],
-            [66, 5],
-            [38, 7],
-            [30, 10],
-          ],
-          36,
-        ) + face(233, 36, 389),
-      )
-      add('cover', 'metal', pipe(33, 31, 2, 32) + face(241, 36, 389))
-      add('cover', 'alloy', cyl(19, 6, 12) + face(244, 36, 389))
-      add('fasteners', 'metal', cyl(5, 7, 6) + move(66, 0, 0) + radial(6) + face(239, 36, 389))
+      if (classic) detail.engine(d, face, radial)
+      else {
+        // Ribbed engine casing, starter cover, oil sight plug, side coolant plumbing.
+        add(
+          'cover',
+          'frame',
+          turn(
+            [
+              [77, -4],
+              [76, 1],
+              [66, 5],
+              [38, 7],
+              [30, 10],
+            ],
+            36,
+          ) + face(233, 36, 389),
+        )
+        add('cover', 'metal', pipe(33, 31, 2, 32) + face(241, 36, 389))
+        add('cover', 'alloy', cyl(19, 6, 12) + face(244, 36, 389))
+        add('fasteners', 'metal', cyl(5, 7, 6) + move(66, 0, 0) + radial(6) + face(239, 36, 389))
+      }
       add('startMotor', 'frame', cyl(40, 11, 24) + face(207, 154, 481))
       add('startMotor', 'alloy', cyl(27, 15, 16) + face(208, 154, 481))
       add('startMotor', 'titanium', cyl(5, 5, 6) + move(35, 0, 0) + radial(4) + face(214, 154, 481))
@@ -197,12 +241,13 @@ export function buildMotorcycleDetails({
           [-140, 464],
           [-282, 493],
         ],
-        9,
-        d * 193,
+        spectre ? 5 : 9,
+        d * (spectre ? 164 : 193),
       ),
     )
+    const heel = d * (spectre ? 170 : 199)
     for (const y of [-250, -215, -180])
-      add('rearset', 'titanium', tube(4, [d * 199, y, 425], [d * 199, y - 22, 463]))
+      add('rearset', 'titanium', tube(spectre ? 2.4 : 4, [heel, y, 425], [heel, y - 22, 463]))
     bolt('pivot', face(208, -136, 428), 2.25)
     add('pivot', 'titanium', pipe(28, 21, 6, 24) + face(192, -136, 428))
     // Linkage rotates around the rearset boss independently from the swingarm.
@@ -279,7 +324,7 @@ export function buildMotorcycleDetails({
   }
   function bodywork() {
     // Separate twin pipes on the roadster, upswept short titanium can on the sport.
-    for (const d of classic ? both : [1]) {
+    for (const d of superbike ? [] : classic ? both : [1]) {
       const angle = classic ? 15 : 31
       const t = rot(90 - angle, 0, 0) + move(d * 218, -338, 231)
       const len = classic ? 392 : 322
@@ -322,7 +367,8 @@ export function buildMotorcycleDetails({
           z < 95 ? 'bronze' : 'metal',
           pipe(z < 95 ? 43 : 69, z < 95 ? 37 : 63, 4, 30) + at(z),
         )
-      add('heatshield', 'alloy', pipe(69, 65, classic ? 171 : 68, 32) + at(classic ? 213 : 165))
+      if (classic) detail.exhaust(d, t)
+      else add('heatshield', 'alloy', pipe(69, 65, 68, 32) + at(165))
       add('clamp', 'frame', pipe(72, 65, 21, 36) + at(len - 74))
       const sy = -338 - (len - 74) * Math.cos((angle * Math.PI) / 180)
       const sz = 231 + (len - 74) * Math.sin((angle * Math.PI) / 180)
@@ -351,9 +397,11 @@ export function buildMotorcycleDetails({
       add('outlet', 'frame', pipe(33, 31, 5, 28) + at(len + 23))
       add('endcap', 'metal', cyl(3, 4, 8) + move(55, 0, 17) + radial(8) + at(len))
     }
+    superbike?.exhaust()
     tank()
     tail()
-    if (!classic) fairing()
+    if (superbike) superbike.fairing()
+    else if (!classic) fairing()
     else {
       for (const d of both) {
         add(
@@ -367,32 +415,7 @@ export function buildMotorcycleDetails({
             [-97, 141, 159, 697, 775],
           ]),
         )
-        add(
-          'stripe',
-          'accent',
-          tube(
-            2.8,
-            [d * 124, -389, 718],
-            [d * 154, -321, 707],
-            [d * 166, -210, 701],
-            [d * 169, -150, 712],
-          ),
-        )
-        for (const y of [-226, -197, -168])
-          add(
-            'vent',
-            'alloy',
-            side(
-              [
-                [y, 642],
-                [y + 11, 645],
-                [y - 6, 679],
-                [y - 16, 677],
-              ],
-              6,
-              d * 166,
-            ),
-          )
+        detail.flank(d)
         add('badge', 'frame', cyl(43, 6, 32) + axle + move(d * 201, 174, 889))
         add('badge', 'titanium', pipe(41, 38, 4, 32) + axle + move(d * 205, 174, 889))
         add(
@@ -426,12 +449,26 @@ export function buildMotorcycleDetails({
     }
   }
   function tank() {
-    const e = classic ? 0.89 : 0.71
-    add(
-      'tank',
-      'paint',
-      skin(
-        [
+    // Keep the Spectre's sport tuck clear of the swept glove cuffs.
+    // Its flatter front shoulders are narrower than the Vortex tank.
+    const e = spectre ? 1.06 : classic ? 0.89 : 0.71
+    const rows = spectre
+      ? [
+          [-145, 815, 71, 34, 35],
+          [-124, 826, 96, 49, 49],
+          [-82, 838, 124, 77, 72],
+          [-22, 851, 150, 100, 91],
+          [48, 868, 176, 113, 111],
+          [111, 881, 184, 119, 117],
+          [168, 887, 190, 120, 124],
+          [206, 888, 190, 120, 125],
+          [247, 887, 187, 117, 121],
+          [287, 884, 176, 106, 109],
+          [321, 879, 158, 96, 99],
+          [356, 866, 116, 70, 72],
+          [394, 851, 82, 45, 45],
+        ]
+      : [
           [-145, 817, 64, 23, 34],
           [-124, 823, 96, 54, 48],
           [-82, 838, 122, 81, 69],
@@ -445,12 +482,9 @@ export function buildMotorcycleDetails({
           [321, 870, 152, 96, 112],
           [356, 860, 112, 71, 76],
           [389, 847, 63, 41, 44],
-        ],
-        e,
-        48,
-      ),
-      70,
-    )
+        ]
+    add('tank', 'paint', skin(rows, e, 48), 70)
+    superbike?.tankPads(rows, e)
     if (!classic)
       add(
         'spine',
@@ -475,16 +509,19 @@ export function buildMotorcycleDetails({
         ]),
       )
     const lid = move(0, 185, 1006)
-    add('cap', 'alloy', cyl(65, 12, 48) + lid)
-    add('cap', 'metal', pipe(62, 45, 7, 48) + move(0, 0, 6) + lid)
-    add('cap', 'frame', pipe(44, 39, 5, 40) + move(0, 0, 7) + lid)
-    add('cap', 'titanium', cyl(38, 6, 40) + move(0, 0, 7) + lid)
-    add('cap', 'alloy', cyl(4.7, 2, 12) + move(53, 0, 10) + radial(7) + lid)
-    add('cap', 'metal', cyl(2.5, 2, 6) + move(53, 0, 10.6) + radial(7) + lid)
-    add('key', 'frame', box(44, 52, 6, 2) + move(0, 4, 12) + lid)
-    add('key', 'titanium', box(38, 38, 6, 2) + move(0, 8, 14) + lid)
-    add('key', 'tread', box(13, 4, 2) + move(0, 2, 17) + lid)
-    add('key', 'metal', cyl(6, 46, 16) + axle + move(0, 30, 15) + lid)
+    if (detail) detail.cap(lid, radial)
+    else {
+      add('cap', 'alloy', cyl(65, 12, 48) + lid)
+      add('cap', 'metal', pipe(62, 45, 7, 48) + move(0, 0, 6) + lid)
+      add('cap', 'frame', pipe(44, 39, 5, 40) + move(0, 0, 7) + lid)
+      add('cap', 'titanium', cyl(38, 6, 40) + move(0, 0, 7) + lid)
+      add('cap', 'alloy', cyl(4.7, 2, 12) + move(53, 0, 10) + radial(7) + lid)
+      add('cap', 'metal', cyl(2.5, 2, 6) + move(53, 0, 10.6) + radial(7) + lid)
+      add('key', 'frame', box(44, 52, 6, 2) + move(0, 4, 12) + lid)
+      add('key', 'titanium', box(38, 38, 6, 2) + move(0, 8, 14) + lid)
+      add('key', 'tread', box(13, 4, 2) + move(0, 2, 17) + lid)
+      add('key', 'metal', cyl(6, 46, 16) + axle + move(0, 30, 15) + lid)
+    }
   }
   function tail() {
     const y = r - (classic ? 111 : 121),
@@ -597,34 +634,37 @@ export function buildMotorcycleDetails({
           ),
         )
       }
-    // Recessed stop lamp, light pipes and a separate set of point emitters.
-    add('stopHousing', 'alloy', box(217, 51, 56, 13) + move(0, 21, -21) + end)
-    add('stopHousing', 'lensRed', box(205, 14, 44, 6) + move(0, -5, -19) + end)
-    for (const d of both) {
-      add(
-        'stop',
-        'brake',
-        tube(
-          5.4,
-          [d * 4, -14, -32],
-          [d * 69, -14, -32],
-          [d * 92, -14, -20],
-          [d * 94, -14, -9],
-          [d * 61, -14, -7],
-          [d * 7, -14, -12],
-        ) + end,
-      )
-      add(
-        'stop',
-        'brake',
-        cyl(3, 4, 8) +
-          rot(90, 0, 0) +
-          move(d * 9, -13, -21) +
-          ' | array(8,(' +
-          d * 8 +
-          ',0,0))' +
-          end,
-      )
+    if (detail) detail.stopLamp(end)
+    else {
+      // Recessed stop lamp, light pipes and a separate set of point emitters.
+      add('stopHousing', 'alloy', box(217, 51, 56, 13) + move(0, 21, -21) + end)
+      add('stopHousing', 'lensRed', box(205, 14, 44, 6) + move(0, -5, -19) + end)
+      for (const d of both) {
+        add(
+          'stop',
+          'brake',
+          tube(
+            5.4,
+            [d * 4, -14, -32],
+            [d * 69, -14, -32],
+            [d * 92, -14, -20],
+            [d * 94, -14, -9],
+            [d * 61, -14, -7],
+            [d * 7, -14, -12],
+          ) + end,
+        )
+        add(
+          'stop',
+          'brake',
+          cyl(3, 4, 8) +
+            rot(90, 0, 0) +
+            move(d * 9, -13, -21) +
+            ' | array(8,(' +
+            d * 8 +
+            ',0,0))' +
+            end,
+        )
+      }
     }
     const plate = rot(-26, 0, 0) + move(0, classic ? -160 : -108, -170) + end
     for (const d of both) {
@@ -634,8 +674,11 @@ export function buildMotorcycleDetails({
         tube(10, [d * 50, 50, -40], [d * 42, -31, -76], [d * 47, classic ? -149 : -99, -151]) + end,
       )
       add('carrier', 'alloy', tube(8, [d * 38, -47, -97], [d * 108, -68, -98]) + end)
-      add('carrier', 'carbon', box(61, 29, 24, 9) + move(d * 125, -71, -99) + end)
-      add('indicator', 'amber', box(52, 9, 12, 4) + move(d * 125, -85, -99) + end)
+      if (!detail) {
+        add('carrier', 'carbon', box(61, 29, 24, 9) + move(d * 125, -71, -99) + end)
+        add('indicator', 'amber', box(52, 9, 12, 4) + move(d * 125, -85, -99) + end)
+      } else if (classic) detail.rearSignal(d, end)
+      else detail.signal(d, end)
       bolt('carrier', rot(90, 0, 0) + move(d * 61, -10, 30) + plate, 0.84)
     }
     add('carrier', 'alloy', box(172, 13, 108, 5) + plate)
@@ -769,12 +812,7 @@ export function buildMotorcycleDetails({
           [d * 235, 255, 611],
         ),
       )
-      for (let k = 0; k < 3; k++)
-        add(
-          'louvre',
-          'frame',
-          tube(4, [d * 223, 165 + 12 * k, 523 + 30 * k], [d * 227, 241 + 14 * k, 552 + 30 * k]),
-        )
+      detail.outlet(d)
       add(
         'sidePanel',
         'paint',
@@ -802,23 +840,12 @@ export function buildMotorcycleDetails({
           [d * 220, 471, 712],
         ),
       )
-      add(
-        'aero',
-        'carbon',
-        panel(d, [
-          [63, 188, 206, 692, 699],
-          [165, 214, 236, 679, 726],
-          [247, 222, 251, 688, 762],
-          [356, 218, 251, 734, 791],
-          [462, 191, 234, 782, 804],
-        ]),
-      )
+      detail.wing(d)
       add(
         'slash',
         'accent',
         tube(3, [d * 218, 107, 755], [d * 232, 167, 779], [d * 243, 257, 797], [d * 244, 358, 814]),
       )
-      add('trim', 'accent', tube(4, [d * 247, 234, 711], [d * 252, 285, 734], [d * 251, 361, 766]))
       for (const [x, y, z] of [
         [245, 307, 566],
         [242, 347, 789],
@@ -845,20 +872,7 @@ export function buildMotorcycleDetails({
         0.66,
       ),
     )
-    add(
-      'intake',
-      'alloy',
-      skin(
-        [
-          [610, 783, 126, 32, 27],
-          [718, 784, 178, 44, 33],
-          [799, 798, 142, 56, 26],
-          [871, 820, 90, 30, 27],
-          [904, 839, 42, 14, 17],
-        ],
-        0.58,
-      ),
-    )
+    detail.intake()
     for (const d of both) {
       add(
         'cheek',
@@ -884,28 +898,7 @@ export function buildMotorcycleDetails({
           [888, 59, 91, 823, 837],
         ]),
       )
-      const strip = [
-        [d * 46, 902, 857],
-        [d * 81, 890, 859],
-        [d * 126, 863, 868],
-        [d * 165, 824, 886],
-        [d * 195, 775, 908],
-        [d * 207, 739, 920],
-      ]
-      add('socket', 'glass', tube(23, ...strip))
-      add(
-        'daylight',
-        'led',
-        tube(4.8, ...strip.map(([x, y, z], i) => [x + d * (i * 3 + 1), y + 20 - i * 2, z + 13])),
-      )
-      add(
-        'intakeRim',
-        'frame',
-        tube(6, ...strip.map(([x, y, z], i) => [x + d * i * 3, y + 13 - i, z - 19])),
-      )
-      const light = rot(-82, 0, -d * 29) + move(d * 106, 888, 856)
-      add('projector', 'metal', pipe(19, 14, 12, 24) + light)
-      add('projector', 'led', cyl(13, 10, 24) + move(0, 0, 4) + light)
+      detail.optics(d)
       add(
         'cheek',
         'ceramic',
@@ -968,42 +961,7 @@ export function buildMotorcycleDetails({
   function cockpit() {
     group('steer')
     const upright = classic || adventure
-    if (classic) {
-      const lamp = rot(-82, 0, 0) + move(0, 597, 866)
-      add(
-        'lampShell',
-        'alloy',
-        turn(
-          [
-            [38, -94],
-            [77, -80],
-            [98, -60],
-            [110, -23],
-            [110, 39],
-            [107, 56],
-          ],
-          40,
-        ) + lamp,
-      )
-      add('lampRing', 'metal', pipe(111, 99, 24, 48) + move(0, 0, 58) + lamp)
-      add('lampRing', 'frame', pipe(98, 90, 13, 48) + move(0, 0, 67) + lamp)
-      add('lens', 'glass', cyl(91, 12, 48) + move(0, 0, 62) + lamp)
-      add('halo', 'led', pipe(87, 83, 4, 48) + move(0, 0, 69) + lamp)
-      for (const d of both) {
-        const optic = move(0, d * 36, 69) + lamp
-        add('lampRing', 'titanium', pipe(27, 22, 7, 28) + optic)
-        add('lowBeam', 'led', cyl(21, 6, 24) + optic)
-        add(
-          'lampMount',
-          'frame',
-          tube(13, [d * 110, 488, 803], [d * 113, 599, 855], [d * 107, 457, 894]),
-        )
-        bolt('lampRing', rot(0, d * 90, 0) + move(d * 125, 599, 855), 2)
-        add('lampMount', 'alloy', cyl(10, 82, 12) + axle + move(d * 145, 577, 804))
-        add('signal', 'amber', cyl(16, 28, 20) + rot(90, 0, 0) + move(d * 182, 586, 804))
-      }
-      add('lowBeam', 'titanium', box(178, 11, 6, 2) + move(0, 0, 73) + lamp)
-    }
+    if (classic) detail.headlight()
     // Recesses in the top bridge, concentric fasteners and fork preload adjusters.
     const top = rot(26, 0, 0) + move(0, 410, 950)
     const bridge = [
@@ -1191,12 +1149,58 @@ export function buildMotorcycleDetails({
       'alloy',
       tube(7, [159, 427, bars], [136, 436, bars + 42], [145, 427, bars + 67]),
     )
-    add('reservoir', 'fluid', cyl(25, 39, 32) + reservoir)
-    add('reservoir', 'titanium', cyl(25, 12, 32) + move(0, 0, 17) + reservoir)
-    add('reservoir', 'frame', cyl(28, 14, 32) + move(0, 0, 30) + reservoir)
-    add('reservoir', 'rubber', box(4, 4, 12) + move(0, 27, 30) + radial(20) + reservoir)
-    add('reservoir', 'metal', pipe(20, 18, 1, 24) + move(0, 0, 37) + reservoir)
-    add('reservoir', 'alloy', cyl(26, 6, 32) + move(0, 0, -21) + reservoir)
+    if (!detail) {
+      add('reservoir', 'fluid', cyl(25, 39, 32) + reservoir)
+      add('reservoir', 'titanium', cyl(25, 12, 32) + move(0, 0, 17) + reservoir)
+      add('reservoir', 'frame', cyl(28, 14, 32) + move(0, 0, 30) + reservoir)
+      add('reservoir', 'rubber', box(4, 4, 12) + move(0, 27, 30) + radial(20) + reservoir)
+      add('reservoir', 'metal', pipe(20, 18, 1, 24) + move(0, 0, 37) + reservoir)
+      add('reservoir', 'alloy', cyl(26, 6, 32) + move(0, 0, -21) + reservoir)
+    } else {
+      // Separation at each radius prevents the cap flickering through the
+      // fluid body. The bright level band sits just below the dark gasket.
+      add(
+        'reservoir',
+        'fluid',
+        turn(
+          [
+            [22, -21],
+            [24, -18],
+            [25, -12],
+            [25, 12],
+            [24.9, 16],
+            [23.1, 19],
+          ],
+          32,
+        ) + reservoir,
+      )
+      add('reservoir', 'gold', pipe(25.45, 24.5, 1.2, 32) + move(0, 0, 4.6) + reservoir)
+      add('reservoir', 'metal', pipe(25.8, 24.7, 5, 32) + move(0, 0, 19.0) + reservoir)
+      add('reservoir', 'tread', cyl(25.9, 3, 32) + move(0, 0, 22.6) + reservoir)
+      add(
+        'reservoir',
+        classic ? 'titanium' : 'alloy',
+        turn(
+          [
+            [26.4, 24],
+            [28.2, 26],
+            [28.2, 33],
+            [26.4, 36],
+            [23, 38],
+          ],
+          32,
+        ) + reservoir,
+      )
+      add('reservoir', 'metal', pipe(21, 19, 1.4, 24) + move(0, 0, 38) + reservoir)
+      for (const i of [0, 70, 140, 210, 280])
+        add('reservoir', 'frame', box(2.1, 2, 6) + move(27.7, 0, 30) + rot(0, 0, i) + reservoir)
+      add('reservoir', 'alloy', cyl(26, 4, 32) + move(0, 0, -21) + reservoir)
+      for (const [height, w] of [
+        [-7, 13],
+        [9, 10],
+      ])
+        add('reservoir', 'tread', box(w, 1, 1) + move(0, -25, height) + reservoir)
+    }
     add(
       'line',
       'rubber',
@@ -1212,25 +1216,8 @@ export function buildMotorcycleDetails({
     const cluster =
       rot(-38, 0, 0) + move(0, adventure ? 598 : 535, adventure ? 1194 : classic ? 1069 : 1032)
     add('bracket', 'frame', tube(11, [0, 520, 941], [0, 544, classic ? 1040 : 1015]))
-    if (classic) {
-      const t = rot(90, 0, 0) + cluster
-      add(
-        'cluster',
-        'frame',
-        turn(
-          [
-            [26, -57],
-            [68, -52],
-            [82, -43],
-            [89, -35],
-          ],
-          44,
-        ) + t,
-      )
-      add('cluster', 'alloy', cyl(89, 72, 48) + t)
-      add('cluster', 'metal', pipe(89, 82, 10, 48) + move(0, 0, 35) + t)
-      add('cluster', 'ceramic', pipe(82, 76, 7, 48) + move(0, 0, 36) + t)
-    } else {
+    if (detail) detail.cluster(cluster)
+    else {
       add('cluster', 'alloy', box(244, 59, 139, 17) + cluster)
       add('cluster', 'ceramic', box(233, 8, 126, 3) + move(0, -31, 0) + cluster)
       for (const d of both)
@@ -1284,10 +1271,13 @@ export function buildMotorcycleDetails({
   }
   return {
     body,
-    header,
+    header: superbike?.header ?? header,
     cockpit() {
       cockpit()
-      sockets({ add, group, pts, cyl, move, axle }, streetCircuit(bars, f, classic))
+      const circuit = spectre
+        ? spectreCircuit(streetCircuit, bars, f)
+        : streetCircuit(bars, f, classic)
+      sockets({ add, group, pts, cyl, move, axle }, circuit)
     },
   }
 }

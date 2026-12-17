@@ -347,8 +347,8 @@
     "source": "models/monarch.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 566228,
-    "sha256": "81619f02ba6440603b10eafc1b61c7c1378f94b417e50d67b55bec519ec65ab1"
+    "bytes": 801836,
+    "sha256": "3f0e030c4773d2d0091d357f36ee53d45c1b881e2cec9674bcae1d92ce937c24"
   },
   {
     "file": "assets/nomad.glb",
@@ -356,8 +356,8 @@
     "source": "models/nomad.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 1158644,
-    "sha256": "e771529e6d5ad685fe92244c1b8f4a96f6d4be02b168fcd16217a609494a8b8f"
+    "bytes": 1269804,
+    "sha256": "2fc3040b9177c3016fea73d63fa876037f8c72e1c2210d443d318cf5b9f78747"
   },
   {
     "file": "assets/phantom.glb",
@@ -365,8 +365,8 @@
     "source": "models/phantom.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 562016,
-    "sha256": "f8a6defcb3adf2af5f2fce386f012d615e584c18ef98c428403ebb8870726b99"
+    "bytes": 1150716,
+    "sha256": "e05fcb6999ea1fd620e3238bd16df86b37f9cabe3470791e92a8507b8003158d"
   },
   {
     "file": "assets/spectre.glb",
@@ -374,8 +374,8 @@
     "source": "models/spectre.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 593768,
-    "sha256": "4e3720555556e1f915052f49fd070587160c1dce3ab8505805537c1ccbe87f6a"
+    "bytes": 1194132,
+    "sha256": "3dc0583d3797c0be1a901f3c618dc2e1e566aea4241d6e7821300f75ee33498e"
   },
   {
     "file": "assets/viaduct.glb",
@@ -392,8 +392,8 @@
     "source": "models/vortex.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 1180644,
-    "sha256": "5dd8473d965b869bd33feaafd0d4630e96c337d283d4cb9d9223f5b644989e35"
+    "bytes": 1229900,
+    "sha256": "fdcc55e17650b68e8570fd97f3b70cd333c372dc37b1b4c70b241a0c1d5b8fac"
   },
   {
     "file": "assets/parts/alloy-wheel.glb",
@@ -428,8 +428,8 @@
     "source": "models/parts/fairing.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 114000,
-    "sha256": "b9298167832220fa2f4eb23bda21632d26f4b7b0eb74dae82047636f68d1b7fa"
+    "bytes": 143744,
+    "sha256": "a026f11674c4592cd062b343150d3fc056590d9bd742936756a6a93d1d111cd6"
   },
   {
     "file": "assets/parts/fork-sliders.glb",
@@ -482,8 +482,8 @@
     "source": "models/parts/fuel-tank.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 33156,
-    "sha256": "f2d6f99fc95a8e256fda3fe99b26ec6ead04c6d7342d18ffe005a01a7d230eaa"
+    "bytes": 30104,
+    "sha256": "23d8c2d0b9384cdbee302b02b0cf855ad2890771c65a53615b5bd98ceab1ebfe"
   },
   {
     "file": "assets/parts/handlebars.glb",
@@ -491,8 +491,8 @@
     "source": "models/parts/handlebars.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 96380,
-    "sha256": "83a299f2faea34b193db3c41d8481f272f07714f56a77d999c4183a1cb38a396"
+    "bytes": 112992,
+    "sha256": "6d8bc9e02856d708d67a218b455d8cd5c145860c34cfb4d3064208b273bfa145"
   },
   {
     "file": "assets/parts/mirror-pair.glb",
