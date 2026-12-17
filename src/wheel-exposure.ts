@@ -76,13 +76,22 @@ vec3 wheelColor(vec3 color,vec3 ray,float z,float mask,vec4 hub,vec3 axis,float 
       vec4 clip=projection*vec4(p,1.);
       vec2 uv=clip.xy/clip.w*.5+.5;
       if(any(lessThan(uv,vec2(0.)))||any(greaterThan(uv,vec2(1.))))continue;
-      vec4 tap=textureLod(colorBuffer,uv,0.);
+      vec4 tap=sceneTexel(uv);
       bool same=abs(tap.a-id)<.46;
       if(same){
-        // At macro distances even 25 sample centres can span multiple
-        // pixels. Integrate a wider footprint between successive taps.
+        // Soften widely spaced taps only with nearby texels of this axle.
+        // A regular mip level mixes fork, road and tyre into a ghost edge.
         vec3 spoke=tap.rgb;
-        if(footprint>0.)spoke=mix(spoke,textureLod(colorBuffer,uv,1.3).rgb,.78*footprint);
+        if(footprint>0.){
+          vec4 a=sceneTexel(uv+pixel*vec2(1.,0.));
+          vec4 b=sceneTexel(uv-pixel*vec2(1.,0.));
+          vec4 c=sceneTexel(uv+pixel*vec2(0.,1.));
+          vec4 d=sceneTexel(uv-pixel*vec2(0.,1.));
+          vec3 local=(tap.rgb
+            +(abs(a.a-id)<.45?a.rgb:tap.rgb)+(abs(b.a-id)<.45?b.rgb:tap.rgb)
+            +(abs(c.a-id)<.45?c.rgb:tap.rgb)+(abs(d.a-id)<.45?d.rgb:tap.rgb))*.2;
+          spoke=mix(tap.rgb,local,.75*footprint);
+        }
         sum+=spoke;
         weight+=1.;
       }else if(openSpokes && !vehicle(tap.a) && distanceAt(uv)>-p.z+.014){

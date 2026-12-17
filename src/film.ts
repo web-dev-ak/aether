@@ -5,7 +5,7 @@ import { WheelExposure, wheelExposure, type Wheels } from './wheel-exposure'
 
 // Single resolve pass over the linear HDR scene. UI stays in DOM space.
 // Opposite depth samples cancel most of the response on sloping surfaces.
-const fragmentShader = `
+export const filmResolve = `
 varying vec2 st;
 uniform sampler2D colorBuffer,depthBuffer;
 uniform vec2 pixel, planes;
@@ -18,6 +18,12 @@ uniform float aperture, focus, exposure, shutter;
 float distanceAt(vec2 p){
  float d=textureLod(depthBuffer,p,0.).r;
  return planes.x/(1.-d*(1.-planes.x/planes.y));
+}
+// Alpha is a material ID, not opacity. Fetch taps on the source texel grid
+// rather than turning (for example) wheel + road into the foliage ID.
+vec4 sceneTexel(vec2 uv) {
+ ivec2 size=textureSize(colorBuffer,0);
+ return texelFetch(colorBuffer,clamp(ivec2(floor(uv*vec2(size))),ivec2(0),size-1),0);
 }
 ${wheelExposure}
 // Screen-space ray march from wet asphalt. Only pavement writes a mask
@@ -78,11 +84,15 @@ vec3 reflection(vec3 base,vec3 start,vec3 roadNormal,float mask){
  }
  return result;
 }
-float horizon(vec2 p,float z,float r){
+float horizon(vec2 p,float z,float r,bool onBike){
  float dz=z-distanceAt(p);
+ // Sparse screen-space taps must not paint offset copies of the bike onto
+ // the road, or paint the road onto the chassis. The tyres retain their
+ // actual world-space contact shadows.
+ if(abs(dz)>=.48 || vehicle(sceneTexel(p).a)!=onBike)return 0.;
  return clamp(dz/r,-1.,1.)*(1.-smoothstep(.12,.48,abs(dz)));
 }
-float obscurance(float z){
+float obscurance(float z,bool onBike){
  float result=0.;
  float size=clamp(.114/(pixel.y*z),4.,27.);
  vec2 dir=vec2(.798,.602);
@@ -90,7 +100,7 @@ float obscurance(float z){
   float f=(float(i)+1.)/4.;
   vec2 delta=dir*pixel*size*f;
   float r=max(.012,f*z*size*pixel.y);
-  float near=horizon(st+delta,z,r)+horizon(st-delta,z,r);
+  float near=horizon(st+delta,z,r,onBike)+horizon(st-delta,z,r,onBike);
   result+=max(0.,near-.085);
   dir=mat2(.362,.932,-.932,.362)*dir;
  }
@@ -105,21 +115,25 @@ vec3 film(vec3 x){
 
 void main(){
  float z=distanceAt(st);
- vec4 sampleColor=texture2D(colorBuffer,st);
+ vec4 sampleColor=sceneTexel(st);
+ bool onBike=vehicle(sampleColor.a);
  vec3 color=sampleColor.rgb;
  if(!reduced){
- vec4 a=texture2D(colorBuffer,st+pixel*vec2(-1.,0.));
- vec4 b=texture2D(colorBuffer,st+pixel*vec2(1.,0.));
- vec4 c=texture2D(colorBuffer,st+pixel*vec2(0.,-1.));
- vec4 d=texture2D(colorBuffer,st+pixel*vec2(0.,1.));
- vec3 local=(a.rgb+b.rgb+c.rgb+d.rgb)*.25;
+ vec4 a=sceneTexel(st+pixel*vec2(-1.,0.));
+ vec4 b=sceneTexel(st+pixel*vec2(1.,0.));
+ vec4 c=sceneTexel(st+pixel*vec2(0.,-1.));
+ vec4 d=sceneTexel(st+pixel*vec2(0.,1.));
+ // Keep the local edge filter within the same surface side. Replacing a
+ // rejected sample with the center preserves the original kernel energy.
+ vec3 local=((vehicle(a.a)==onBike?a.rgb:color)+(vehicle(b.a)==onBike?b.rgb:color)
+   +(vehicle(c.a)==onBike?c.rgb:color)+(vehicle(d.a)==onBike?d.rgb:color))*.25;
  float contrast=abs(luminance(local)-luminance(color))/(.05+luminance(local));
  float amount=.34*smoothstep(.18,.87,contrast)-.058;
  // Resolve fine leaf edges on both sides of the silhouette. Keep the
  // bike, road and low-contrast bark sharp. Limit sky bleed in linear HDR.
  float nearestLeaf=max(max(a.a,b.a),max(c.a,d.a));
  bool rail=sampleColor.a>6.5;
- bool beside=nearestLeaf>6.5&&!vehicle(sampleColor.a);
+ bool beside=nearestLeaf>6.5&&!onBike;
  if(rail||beside){
    // Resolve both sides of a thin beam, post or reflector without
    // smearing the rider when it overlaps the barrier.
@@ -155,7 +169,7 @@ void main(){
   }
   color=mix(color,blur/12.,smoothstep(.1,2.,coc));
  }
- if(!reduced && shutter>0. && z>1. && z<50. && !vehicle(sampleColor.a)){
+ if(!reduced && shutter>0. && z>1. && z<50. && !onBike){
   // Reconstruct the movement of scenery. Mask moving geometry per pixel,
   // including the gaps through the spokes and between the wheels.
   vec4 ray=unproject*vec4(st*2.-1.,1.,1.);
@@ -171,7 +185,7 @@ void main(){
         if(i==0)continue;
         vec2 uv=st+delta*(float(i)*.5);
         float gap=abs(distanceAt(uv)-z)/z;
-        vec4 tap=textureLod(colorBuffer,uv,0.);
+        vec4 tap=sceneTexel(uv);
         float k=vehicle(tap.a)?0.:1.-smoothstep(.025,.09,gap);
         sum+=tap.rgb*k;
         weight+=k;
@@ -186,7 +200,7 @@ void main(){
     color=wheelColor(color,ray,z,sampleColor.a,frontHub,frontAxis,5.);
     color=wheelColor(color,ray,z,sampleColor.a,rearHub,rearAxis,6.);
   }
-  if(z<27.)color*=obscurance(z);
+  if(z<27.)color*=obscurance(z,onBike);
   vec3 bright=textureLod(colorBuffer,st,3.).rgb*.63+textureLod(colorBuffer,st,5.).rgb*.37;
   color+=min(vec3(1.4),max(bright-.62,vec3(0.)))*.105;
   if(solar.z>.001){
@@ -270,7 +284,7 @@ export class Film {
     this.available = renderer.extensions.has('EXT_color_buffer_float')
     const material = new T.ShaderMaterial({
       uniforms: this.uniforms,
-      fragmentShader,
+      fragmentShader: filmResolve,
       vertexShader: 'varying vec2 st; void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}',
       depthWrite: false,
       depthTest: false,
