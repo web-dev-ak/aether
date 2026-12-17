@@ -6,9 +6,8 @@ Counts measure checklist items. They do not estimate elapsed time or visual qual
 
 [Interactive tracker](REALISM_PLAN.html#phase-tracker) · [Source checklist](REALISM_PLAN.md) · [Scene results](REALISM_PLAN.md#visual-review)
 
-Active — **M8.1 Integrate the experience** · [Priorities by visible impact](REALISM_PLAN.md#priorities-by-visible-impact)
+Active — **M3.2 Solve wheel contact** · [Priorities by visible impact](REALISM_PLAN.md#priorities-by-visible-impact)
 
-**Current priority · M8.1 First-ride menu overhaul.** The title separates Start Ride, Continue and New Ride. Pause gives Resume Ride its own action; Ride Setup handles immediate changes, and Settings puts deeper tuning under Advanced. The production browser reached a fresh ride on desktop and emulated touch and restored a saved ride on desktop. [Menu guide and verification](docs/benchmarks/m8-first-ride-menu/README.md)
 
 | Phase | Done | In progress | Left |
 | --- | --- | --- | --- |

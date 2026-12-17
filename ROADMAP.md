@@ -1,6 +1,8 @@
 # AETHER milestone report
 
-**Active work · First-ride menu overhaul.** [Menu guide and verification](docs/benchmarks/m8-first-ride-menu/README.md). Start a fresh ride from the title, see the saved route before continuing, and use Ride Setup for quick changes. Settings keeps Advanced tuning available. Live Garage customization, key rebinding and photo capture need separate checks.
+**Latest fix · Atlas rear-shock mounts.** [Model and motion evidence](docs/benchmarks/m6-atlas-rear-shock/README.md). Frame and swingarm brackets now visibly pin the shock at both ends. Both mounts stayed aligned in 107 sampled rear suspension poses; simulation physics is unchanged and road-speed review remains open.
+
+**Previous pass · First-ride menu overhaul.** [Menu guide and verification](docs/benchmarks/m8-first-ride-menu/README.md). Start a fresh ride from the title, see the saved route before continuing, and use Ride Setup for quick changes. Settings keeps Advanced tuning available. Live Garage customization, key rebinding and photo capture need separate checks.
 
 **Previous pass · Full-screen menu and world previews.** [Menu comparison and browser evidence](docs/benchmarks/m8-world-menu/README.md). Route Atlas adds a preview for all 15 choices, a draft route trace and setup controls without replacing the saved trip when browsing or applying from the title. Focused software-rendered production checks restored Sakura Hills and started a new Autumn Forest ride; there is no hardware or release sign-off.
 

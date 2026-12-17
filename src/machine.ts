@@ -56,6 +56,9 @@ export class Machine {
   clutch!: T.Object3D
   throttle?: T.Object3D
   private lines?: number[]
+  private atlasLowerShock?: T.Object3D
+  private shockBindLength = 1
+  private shockPoint = new T.Vector3()
   rearPedal?: T.Object3D
   shiftPedal?: T.Object3D
   chain: Chain
@@ -147,11 +150,19 @@ export class Machine {
     displayMount.add(this.screen)
     this.chain.select(c.bike, this.swing)
     this.damper.rotation.x = (-24 * Math.PI) / 180
-    const shell = this.damper.children[0]
-    if (!shell.userData.aligned) {
+    this.damper.scale.y = 1
+    const lowerShock = b.id === 'atlas' ? this.swing.getObjectByName('shockLower') : undefined
+    this.atlasLowerShock = lowerShock?.parent === this.swing ? lowerShock : undefined
+    if (this.atlasLowerShock) {
+      this.shockBindLength = this.shockPoint
+        .copy(this.atlasLowerShock.position)
+        .add(this.swing.position)
+        .distanceTo(this.damper.position)
+    }
+    const shell = this.damper.getObjectByName('damperShell')
+    if (shell?.parent === this.damper) {
       const axis = new T.Group()
       axis.rotation.x = -this.damper.rotation.x
-      axis.userData.aligned = true
       this.damper.add(axis)
       axis.add(shell)
     }
@@ -202,7 +213,19 @@ export class Machine {
     this.front.rotation.x = -m.frontAngle
     this.rear.rotation.x = -m.angle
     this.swing.rotation.x = -m.shock / (rear - 0.136)
-    this.damper.scale.y = 1 - (m.shock * 0.36) / 0.282
+    if (this.atlasLowerShock) {
+      // The GLB's upper pin and swing pivot share model coordinates. Aim the
+      // core at the actual moved lower pin; leave both clevises and bolts rigid.
+      const travel = this.shockPoint
+        .copy(this.atlasLowerShock.position)
+        .applyQuaternion(this.swing.quaternion)
+        .add(this.swing.position)
+        .sub(this.damper.position)
+        .negate()
+      const length = travel.length()
+      this.damper.quaternion.setFromUnitVectors(Y, travel.multiplyScalar(1 / length))
+      this.damper.scale.y = length / this.shockBindLength
+    } else this.damper.scale.y = 1 - (m.shock * 0.36) / 0.282
     this.frontLever.rotation.y = -0.257 * m.frontBrake
     this.clutch.rotation.y = 0.26 * clamp(ride.shiftDelay / 0.09)
     this.throttle?.quaternion.setFromAxisAngle(throttleAxis, -0.21 * m.gas)

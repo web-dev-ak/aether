@@ -1,5 +1,4 @@
 {
-  "status": "partial",
   "production": true,
   "software": true,
   "seedRidePreferences": false,
@@ -34,6 +33,61 @@
           "label": "Continue restores the saved motorcycle, seed and station in the live HUD",
           "ms": 85821
         }
+      ],
+      "captured": [],
+      "settingsKeys": [
+        "abs",
+        "ambient",
+        "assist",
+        "blur",
+        "camera",
+        "cruise",
+        "density",
+        "distance",
+        "dynamic",
+        "engine",
+        "exhaust",
+        "film",
+        "flash",
+        "fov",
+        "fpsColor",
+        "fpsCorner",
+        "fpsSize",
+        "fpsStyle",
+        "handling",
+        "height",
+        "hud",
+        "limit",
+        "manual",
+        "minScale",
+        "mph",
+        "music",
+        "mute",
+        "quality",
+        "rain",
+        "reducedMotion",
+        "scale",
+        "shadow",
+        "speedFov",
+        "stats",
+        "style",
+        "touch",
+        "traction",
+        "ui",
+        "voice",
+        "wind"
+      ],
+      "defaultRide": {
+        "biome": 10,
+        "bike": 0,
+        "place": "Alpine Pass",
+        "speedKmh": 14
+      },
+      "categories": [
+        "RidingHandling, camera & assists",
+        "GraphicsQuality & performance",
+        "AudioEngine, world & music",
+        "HUD & unitsRide display & FPS meter"
       ]
     },
     "touch": {
@@ -49,15 +103,83 @@
         {
           "label": "Quick Setup changes camera, weather and auto-ride; Done returns to ride",
           "ms": 66871
+        },
+        {
+          "label": "All 40 legacy settings reachable, MPH change persisted and closing Settings returned to Quick Setup",
+          "ms": 158293
+        },
+        {
+          "label": "Touch landscape Done and Resume reachable; portrait Pause remains usable",
+          "ms": 178059
+        },
+        {
+          "label": "Returning Continue and alternate New Ride remain distinct; cancelling New Ride preserves the save",
+          "ms": 191675
+        },
+        {
+          "label": "Continue restores the saved motorcycle, seed and station in the live HUD",
+          "ms": 200488
         }
       ],
-      "notEstablished": [
-        "All Settings categories and legacy controls",
-        "Landscape Done and Resume",
-        "Saved Continue into live ride"
+      "captured": [],
+      "settingsKeys": [
+        "abs",
+        "ambient",
+        "assist",
+        "blur",
+        "camera",
+        "cruise",
+        "density",
+        "distance",
+        "dynamic",
+        "engine",
+        "exhaust",
+        "film",
+        "flash",
+        "fov",
+        "fpsColor",
+        "fpsCorner",
+        "fpsSize",
+        "fpsStyle",
+        "handling",
+        "height",
+        "hud",
+        "limit",
+        "manual",
+        "minScale",
+        "mph",
+        "music",
+        "mute",
+        "quality",
+        "rain",
+        "reducedMotion",
+        "scale",
+        "shadow",
+        "speedFov",
+        "stats",
+        "style",
+        "touch",
+        "traction",
+        "ui",
+        "voice",
+        "wind"
+      ],
+      "defaultRide": {
+        "biome": 10,
+        "bike": 0,
+        "place": "Alpine Pass",
+        "speedKmh": 14
+      },
+      "categories": [
+        "RidingHandling, camera & assists",
+        "GraphicsQuality & performance",
+        "AudioEngine, world & music",
+        "HUD & unitsRide display & FPS meter"
       ]
     }
   },
+  "errors": [],
+  "status": "passed",
   "browser": "Chromium 158.0.8127.0, headless with SwiftShader",
   "baseline": "ff412e8",
   "testedBundle": {

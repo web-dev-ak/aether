@@ -5,6 +5,7 @@ import { atlasWheels } from './atlas.mjs'
 import { buildPhantom } from './phantom.mjs'
 import { buildMonarch } from './monarch.mjs'
 import { buildViaduct } from './viaduct.mjs'
+import { atlasShock } from './atlas-shock.mjs'
 const palette = {
   paint: ['ed3918', 0.4, 0.19],
   accent: ['eee8d7', 0.45, 0.22],
@@ -321,21 +322,38 @@ function bike(id, i) {
   function hOffset() {
     return cruiser ? -67 : 0
   }
-  section = 'damper'
-  const shock = rot(-24, 0, 0) + move(0, -310, 554)
-  add('monoshock', 'metal', cyl(15, 253) + shock)
-  add('monoshock', 'alloy', cyl(24, 113, 24) + move(0, 0, 52) + shock)
-  for (const d of sides) {
-    add('monoshock', 'bronze', cyl(42, 10, 24) + move(0, 0, d * 97) + shock)
-    add('monoshock', 'frame', cyl(29, 21, 24) + move(0, 0, d * 111) + shock)
-    add('monoshock', 'metal', pipe(23, 12, 41, 24) + axle + move(0, 0, 141 * d) + shock)
+  if (adv)
+    atlasShock({
+      add,
+      box,
+      move,
+      rot,
+      pipe,
+      cyl,
+      axle,
+      side,
+      pts,
+      group: (key) => {
+        section = key
+      },
+    })
+  else {
+    section = 'damper'
+    const shock = rot(-24, 0, 0) + move(0, -310, 554)
+    add('monoshock', 'metal', cyl(15, 253) + shock)
+    add('monoshock', 'alloy', cyl(24, 113, 24) + move(0, 0, 52) + shock)
+    for (const d of sides) {
+      add('monoshock', 'bronze', cyl(42, 10, 24) + move(0, 0, d * 97) + shock)
+      add('monoshock', 'frame', cyl(29, 21, 24) + move(0, 0, d * 111) + shock)
+      add('monoshock', 'metal', pipe(23, 12, 41, 24) + axle + move(0, 0, 141 * d) + shock)
+    }
+    const coil = Array.from({ length: 129 }, (_, k) => [
+      36 * Math.sin((k * Math.PI) / 8),
+      36 * Math.cos((k * Math.PI) / 8),
+      -88 + (k * 176) / 128,
+    ])
+    add('spring', 'gold', 'tube(' + pts(coil) + ',r=6.8,segs=8)' + shock, 60)
   }
-  const coil = Array.from({ length: 129 }, (_, k) => [
-    36 * Math.sin((k * Math.PI) / 8),
-    36 * Math.cos((k * Math.PI) / 8),
-    -88 + (k * 176) / 128,
-  ])
-  add('spring', 'gold', 'tube(' + pts(coil) + ',r=6.8,segs=8)' + shock, 60)
   section = 'body'
   for (const d of sides) {
     let x = d * 159
