@@ -522,47 +522,90 @@ function hands(panel, world, side, letter) {
   const local = (x, y, z) => [cx + side * x, cy + y, cz + z]
   const hand = (t) => mix(wrist, palm, fade(t, -66, -12))
   const glove = [
-    [-101, 17, 18, -5, 14],
-    [-88, 36, 31, -6, 12],
-    [-69, 40, 32, 2, 9],
-    [-37, 47, 29, 13, 4],
-    [-19, 51, 24, 23, 2],
-    [0, 52, 19, 36, 0],
-    [17, 48, 18, 35, 0],
-    [25, 44, 12, 35, 0],
-    [32, 34, 3, 32, 0],
+    [-100, 18, 17, -4, 13],
+    [-86, 34, 29, -2, 10],
+    [-66, 38, 29, 5, 8],
+    [-46, 41, 26, 12, 6],
+    [-29, 44, 22, 19, 4],
+    [-14, 47, 19, 28, 1],
+    [0, 49, 16, 35, 0],
+    [14, 46, 13, 35, 0],
+    [24, 41, 7, 33, 0],
+    [31, 33, 2, 32, 0],
+  ]
+  // Individual metacarpal rises follow a one-piece leather shell.
+  const knuckles = [
+    [-34, 5, 15, 4.5],
+    [-11.5, 8, 16, 5.4],
+    [11, 4, 14, 4.1],
+    [33.5, 0, 12, 3.2],
   ]
   function shell(t, a, extra = 0) {
     const [w, r, h, x] = profile(glove, t)
-    return local(x + (w + extra) * sin(a), h + (r + extra) * cos(a), -t)
+    const xx = x + (w + extra) * sin(a),
+      dorsal = max(0, cos(a))
+    let arch = 0
+    for (const [k, z, span, rise] of knuckles)
+      arch += ridge(xx - k, 8.7) * ridge(t - z + 9, span) * rise * dorsal
+    const thumbSaddle = cos(a) < 0 ? ridge(xx + 21, 19) * ridge(t + 28, 20) * 2.1 : 0
+    return local(xx, h + (r + extra) * cos(a) + arch - thumbSaddle, -t)
   }
-  panel('GloveHide', steps(-101, 32, 24), 24, shell, hand)
+  panel('GloveHide', steps(-100, 31, 28), 28, shell, hand)
+  // Finished leather gauntlet and narrow stitched welts over the dorsal wrap.
   panel(
     'GlovePad',
-    steps(-59, -16, 8),
-    14,
-    (t, a) => shell(t, a, 1 + 3 * cos(1.1 * a)),
+    steps(-92, -62, 8),
+    18,
+    (t, a) => shell(t, a, 0.55 + 1.2 * sin((PI * (t + 92)) / 30) + 1.2 * ridge(t + 88, 2.4)),
     hand,
-    [-1.24, 1.24],
   )
+  panel(
+    'GlovePad',
+    steps(-58, -19, 9),
+    14,
+    (t, a) => shell(t, a, 0.45 + 1.85 * cos(a * 1.14) * sin((PI * (t + 58)) / 39)),
+    hand,
+    [-1.05, 1.05],
+  )
+  for (const edge of [-1, 1])
+    panel(
+      'GlovePad',
+      steps(-53, 14, 14),
+      4,
+      (t, a) =>
+        shell(t, edge * (0.91 + 0.09 * sin(t * 0.083)) + a * 0.024, 0.78 + 0.33 * cos(a * PI)),
+      hand,
+      [-0.5, 0.5],
+    )
   for (let i = 0; i < 4; i++) {
     const x = -34 + i * 22.5,
       reach = i < 2
     const base = (i === 0 ? 'Index' : 'Middle') + letter
     const rig = (t) => (reach ? mix(base, base + 'Tip', fade(t, 36, 55)) : { [palm]: 1 })
-    const pad = (t, a) =>
-      local(
-        x + 11.8 * sin(a),
-        47 + 9.5 * cos(a) * Math.sqrt(max(0, 1 - ((t - 3) / 20) ** 2)) - max(0, t - 8) * 0.35,
+    const [knuckleX, knuckleZ, span, rise] = knuckles[i]
+    const pad = (t, a) => {
+      const ridgeY = rise * Math.sqrt(max(0, 1 - ((t - knuckleZ) / span) ** 2))
+      const width = i === 3 ? 9.7 : 10.6
+      return local(
+        knuckleX + width * sin(a),
+        43.8 + (3.1 + ridgeY) * cos(a) - max(0, t - 8) * 0.26,
         -t,
       )
-    panel('GlovePad', steps(-17, 23, 10), 12, pad, () => ({ [palm]: 1 }))
+    }
+    panel(
+      'GlovePad',
+      steps(knuckleZ - span, knuckleZ + span, 8),
+      10,
+      pad,
+      () => ({ [palm]: 1 }),
+      [-1.24, 1.24],
+    )
     function finger(t, a, extra = 0) {
       const r =
         (i === 3 ? 9.8 : 11.25) *
         (0.93 + 0.07 * cos(t * 0.15)) *
         (1 - (0.15 * t) / 96) *
-        Math.sqrt(max(0.01, 1 - (max(0, t - (reach ? 84 : 82)) / 10) ** 2))
+        Math.sqrt(max(0.01, 1 - (max(0, t - (reach ? 84 : i === 2 ? 79 : 72)) / 10) ** 2))
       if (reach)
         return local(
           x + (r + extra) * sin(a),
@@ -576,13 +619,14 @@ function hands(panel, world, side, letter) {
         -(31 + (r + extra) * cos(a)) * sin(phi),
       )
     }
-    panel('GloveHide', steps(-7, reach ? 94 : 92, 21), 12, finger, rig)
+    const tip = reach ? (i === 0 ? 93 : 94) : i === 2 ? 89 : 82
+    panel('GloveHide', steps(-7, tip, 21), 12, finger, rig)
     for (const u of [7, 44]) {
       panel(
         'GlovePad',
         steps(u, u + 18, 5),
         7,
-        (t, a) => finger(t, a, 2.8 * sin(((t - u) * PI) / 18) + 0.5),
+        (t, a) => finger(t, a, 1.75 * sin(((t - u) * PI) / 18) + 0.42),
         rig,
         [-1.13, 1.13],
       )
@@ -594,7 +638,7 @@ function hands(panel, world, side, letter) {
     steps(0, 1, 19),
     14,
     (t, a) => {
-      const r = (20 - 8 * t) * Math.sqrt(max(0.01, 1 - (max(0, t - 0.86) / 0.14) ** 2))
+      const r = (17.6 - 7.2 * t) * Math.sqrt(max(0.01, 1 - (max(0, t - 0.86) / 0.14) ** 2))
       const phi = t * 2.19
       return local(
         -29 - 12 * sin(PI * t) + r * sin(a),

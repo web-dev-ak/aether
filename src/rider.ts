@@ -4,6 +4,7 @@ import { clamp, colors, smooth } from './config'
 import type { Ride } from './physics'
 import { gear } from './rider-materials'
 import { RiderCloth } from './rider-cloth'
+import { GripWrist } from './rider-hands'
 import { rearViewLayer } from './mirrors'
 
 const V = T.Vector3,
@@ -20,8 +21,10 @@ const rotation = new Q(),
   inverse = new Q(),
   angles = new T.Euler()
 const goal = new V(),
+  gripCenter = new V(),
   pole = new V(),
   wristRotation = new Q(),
+  insideStopRotation = new Q(),
   endRotation = new Q()
 
 // All pose math is in the motorcycle frame. The floating world origin and
@@ -135,6 +138,7 @@ export class Rider {
   paint = new T.Color()
   private touring = new T.Uniform(0)
   private cloth = new RiderCloth()
+  private wristFit = new GripWrist()
   readonly weather = new T.Uniform(new T.Vector3())
   parts: T.SkinnedMesh[] = []
   readonly reflected: T.SkinnedMesh[] = []
@@ -230,7 +234,7 @@ export class Rider {
         s * (0.058 * brake - 0.038 * tuck),
       )
       upper.compute()
-      goal
+      gripCenter
         .set(s * gripX, b.bar - 0.013, -0.356)
         .sub(pivot)
         .applyQuaternion(steer)
@@ -239,14 +243,24 @@ export class Rider {
       endRotation
         .setFromEuler(angles.set(s > 0 ? -0.21 * m.gas : 0, -s * 0.48433, -s * 0.10472, 'YZX'))
         .premultiply(steer)
-      // As the inside grip swings back, carry the elbow out past the tank.
-      // Bend at the wrist while the palm and fingers stay locked to the bar.
       const lock = smooth((s * m.bar - 0.1) / 0.37)
-      wristRotation
-        .setFromEuler(angles.set(-0.34 * lock, s * 0.99 * lock, 0, 'YXZ'))
-        .multiply(endRotation)
-      goal.sub(v1.copy(palm.rest).applyQuaternion(wristRotation))
       pole.set(s * (0.49 + 0.42 * brake + 0.21 * turn * s + 0.5 * lock), -0.89 + 0.29 * lock, 0.66)
+      this.wristFit.solve(
+        goal, wristRotation, upper.position, gripCenter, pole,
+        elbow.rest.length(), hand.rest.length(), palm.rest, endRotation, lock, s,
+        b.id === 'vortex' && lock > 0 ? 0.204 + 0.036 * lock : 0,
+      )
+      // At the Atlas's inside stop the grip comes back far enough that
+      // chasing the forearm can fold the cuff the other way. Blend onto the
+      // proven wide-bar turn pose only near lock; do not move the grip.
+      const stopFit = touring ? smooth((lock - 0.55) / 0.45) : 0
+      if (stopFit > 0) {
+        insideStopRotation
+          .setFromEuler(angles.set(-0.34 * lock, s * 0.99 * lock, 0, 'YXZ'))
+          .multiply(endRotation)
+        wristRotation.slerp(insideStopRotation, stopFit)
+        goal.copy(gripCenter).sub(v1.copy(palm.rest).applyQuaternion(wristRotation))
+      }
       this.gripError = Math.max(this.gripError, link(upper, elbow, hand, goal, pole, wristRotation))
       palm.absolute(endRotation)
       const lever = s > 0 ? -0.257 * m.frontBrake : 0.26 * clamp(ride.shiftDelay / 0.09)
