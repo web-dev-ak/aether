@@ -18,6 +18,7 @@ import { drawCluster } from './instrument'
 import { markVehicle, wheelMask } from './finishes'
 import type { Canopy } from './canopy'
 import { loose, elevation, offset as groundOffset } from './ground'
+import { CameraResponse, SuspensionCamera } from './camera-motion'
 const Y = new T.Vector3(0, 1, 0)
 const steeringAxis = Y.clone().applyAxisAngle(new T.Vector3(1, 0, 0), 0.44)
 const throttleAxis = new T.Vector3(1, -0.119, 0.526).normalize()
@@ -232,29 +233,6 @@ export class Machine {
     }
   }
 }
-// Exact first-order response to a target moving between two samples. Holding
-// the newest sample for the whole frame changes the apparent camera lag when
-// successive frames take different amounts of time (e.g. 60 FPS on 144 Hz).
-class CameraResponse {
-  private input = 0
-  private filtered = 0
-  sample(target: number, rate: number, dt: number, reset: boolean, angle = false) {
-    if (reset) {
-      this.input = this.filtered = target
-      return target
-    }
-    let delta = target - this.input
-    if (angle) delta = Math.atan2(Math.sin(delta), Math.cos(delta))
-    const span = rate * dt
-    if (span > 0) {
-      const weight = -Math.expm1(-span)
-      this.filtered += (this.input - this.filtered) * weight + delta * (1 - weight / span)
-    }
-    this.input += delta
-    return this.filtered
-  }
-}
-
 export class View {
   camera = new T.PerspectiveCamera(60, 1, 0.076, 6000)
   yaw = 0
@@ -288,6 +266,7 @@ export class View {
   private grade = new CameraResponse()
   private bank = new CameraResponse()
   private terrainLift = 0
+  private suspension = new SuspensionCamera()
   private arrival = 1
   leaveMenu() {
     this.arrival = 0
@@ -407,7 +386,21 @@ export class View {
       this.baseHeight = bike.root.position.y
       this.verticalSpeed = m.v * p.grade
     }
-    const isolation = (this.baseHeight - bike.root.position.y) * dirt
+    const [frontArm, rearArm] = geometry[c.bike]
+    const compression = (rearArm * m.fork + frontArm * m.shock) / (frontArm + rearArm)
+    const movement = this.suspension.sample(
+      compression,
+      m.clock,
+      reset || c.reducedMotion || still || photo || cinematic,
+      mode !== 'ride',
+    )
+    const rough = Math.max(dirt, (m.looseF + m.looseR) * 0.5, c.surface * 0.6)
+    // Chase takes a little movement from the bike; in the cockpit the head
+    // resists the compression already reaching it through the chassis.
+    // Move eye and aim together, before checking camera-to-ground clearance.
+    const isolation =
+      (this.baseHeight - bike.root.position.y) * dirt +
+      movement * rough * smooth((m.v - 1) / 8) * (onboard ? -0.62 : 1)
     const grade = this.grade.sample(clamp(incline, -0.48, 0.48), 7.5, dt, reset)
     const bank = this.bank.sample(clamp(ground.bank, -0.5, 0.5), 6.5, dt, reset)
     const sight = this.sight.sample(bend * (1 - dirt) * motion, 7.3, dt, reset)
@@ -535,15 +528,6 @@ export class View {
     }
     pos.y += isolation
     target.y += isolation
-    // Band-limited movement of the eye only. Use the ride clock so the
-    // effect freezes on pause and does not depend on refresh rate.
-    if (!c.reducedMotion && !photo && !still) {
-      const rough = Math.max(dirt, c.surface * 0.6) * smooth((m.v - 1) / 12)
-      const pulse = clamp(Math.abs(m.frontRise - m.rearRise) * 0.45)
-      const bob = rough * (0.005 + 0.004 * pulse) * (onboard ? 0.66 : 1)
-      pos.y += bob * (Math.sin(m.clock * 18.5) + 0.32 * Math.sin(m.clock * 29.2))
-      target.y += bob * Math.sin(m.clock * 17.3 + 1.3)
-    }
     cam.position.copy(pos)
     cam.lookAt(this.target)
     const headRoll = this.headRoll.sample(
