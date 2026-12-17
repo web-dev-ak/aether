@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import atlasCockpit from '../src/atlas-cockpit.json' with { type: 'json' }
 import { loadSculta } from 'sculta-3d'
 import { Logger, NodeIO } from '@gltf-transform/core'
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
@@ -80,9 +81,11 @@ for (let file of fs.readdirSync('models').filter((f) => f.endsWith('.pipe'))) {
   if (buckets.front) {
     const lever = buckets.frontLever.alloy[0].getAttribute('POSITION')
     const height = Math.round((lever.getMin([])[1] + lever.getMax([])[1] + 0.072) * 500) / 1000
+    const offset = id === 'atlas' ? atlasCockpit.controlOffsetMm / 1000 : 0
+    const leverX = 0.176 + offset
     Object.assign(pivots, {
-      frontLever: [0.176, height, -0.41],
-      clutch: [-0.176, height, -0.41],
+      frontLever: [leverX, height, -0.41],
+      clutch: [-leverX, height, -0.41],
       damper: [0, 0.6828, 0.25265],
       swing: [0, 0.428, 0.136],
       rear: [0, 0.314, wheelZ('rear')],
@@ -99,7 +102,7 @@ for (let file of fs.readdirSync('models').filter((f) => f.endsWith('.pipe'))) {
       pivots.rearPedal = [0.205, 0.356, 0.208]
       pivots.shiftPedal = [-0.205, 0.356, 0.208]
     }
-    if (buckets.throttle) pivots.throttle = [0.269, height - 0.013, -0.356]
+    if (buckets.throttle) pivots.throttle = [0.269 + offset, height - 0.013, -0.356]
     if (buckets.leftCase && buckets.rightCase) {
       pivots.leftCase = [-0.25, 0.83, 0.732]
       pivots.rightCase = [0.25, 0.83, 0.732]

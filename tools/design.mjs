@@ -86,6 +86,7 @@ function add(part, mat, geo, smooth = 48) {
   )
 }
 function save(name) {
+  if (process.argv.includes('--atlas') && name !== 'atlas') return
   if (process.argv.includes('--monarch') && name !== 'monarch') return
   if (process.argv.includes('--viaduct') && name !== 'viaduct') return
   if (process.argv.includes('--bikes') && !bikeIds.includes(name)) return

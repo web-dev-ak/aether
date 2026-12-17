@@ -1,3 +1,4 @@
+import atlasCockpit from '../src/atlas-cockpit.json'
 import { expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import * as T from 'three'
@@ -29,11 +30,12 @@ function leverClearance(
   ids: number[],
   s: number,
   height: number,
+  extraWidth: number,
   swept: boolean,
   angle: number,
   steering: T.Quaternion,
 ) {
-  const hinge = new T.Vector3(s * 0.176, height, -0.41)
+  const hinge = new T.Vector3(s * (0.176 + extraWidth), height, -0.41)
   const path = swept
     ? [
         [213, 451, 5],
@@ -48,7 +50,7 @@ function leverClearance(
         [349, 391, 36],
       ]
   const line = path.map(([x, z, y]) =>
-    new T.Vector3(s * x * 0.001, height - y * 0.001, -z * 0.001)
+    new T.Vector3(s * (x * 0.001 + extraWidth), height - y * 0.001, -z * 0.001)
       .sub(hinge)
       .applyAxisAngle(vertical, angle)
       .add(hinge)
@@ -124,7 +126,7 @@ it('keeps both gloved hands on the controls through full lock', async () => {
       rider.model.updateMatrixWorld(true)
       glove.skeleton.update()
       for (const s of [-1, 1]) {
-        const center = new T.Vector3(s * 0.269, b.bar - 0.013, -0.356)
+        const center = new T.Vector3(s * (0.269 + (b.id === 'atlas' ? atlasCockpit.controlOffsetMm / 1000 : 0)), b.bar - 0.013, -0.356)
           .sub(pivot)
           .applyQuaternion(steering)
           .add(pivot)
@@ -144,6 +146,7 @@ it('keeps both gloved hands on the controls through full lock', async () => {
           ids,
           i < 2 ? -1 : 1,
           b.bar,
+          b.id === 'atlas' ? atlasCockpit.controlOffsetMm / 1000 : 0,
           [0, 2, 3].includes(bike),
           i < 2 ? clutch * 0.26 : -brake * 0.257,
           steering,

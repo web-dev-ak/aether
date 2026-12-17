@@ -6,6 +6,7 @@ import { NodeIO, Primitive, getBounds } from '@gltf-transform/core'
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
 import { MeshoptDecoder } from 'meshoptimizer'
 import { Box3, Matrix4, Triangle, Vector3 } from 'three'
+import atlasCockpit from '../src/atlas-cockpit.json'
 import { bikes } from '../src/config'
 import { geometry, rollingRadius } from '../src/physics'
 test('GLBs keep axle centres, moving hierarchies, materials, and metre scale', async () => {
@@ -48,6 +49,7 @@ test('GLBs keep axle centres, moving hierarchies, materials, and metre scale', a
       expect(moving.getWorldTranslation()).toEqual(at.map((x) => expect.closeTo(x, 4)))
       expect(moving.listChildren()).toEqual(expect.arrayContaining(children.map(node)))
     }
+    const controlOffset = bike.id === 'atlas' ? atlasCockpit.controlOffsetMm / 1000 : 0
     for (const [side, slot] of [
       [1, 'frontLever'],
       [-1, 'clutch'],
@@ -55,7 +57,7 @@ test('GLBs keep axle centres, moving hierarchies, materials, and metre scale', a
       const lever = node(slot)
       expect(lever.getParentNode()).toBe(node('steer'))
       expect(lever.getWorldTranslation()).toEqual(
-        [side * 0.176, bike.bar, -0.41].map((x) => expect.closeTo(x, 4)),
+        [side * (0.176 + controlOffset), bike.bar, -0.41].map((x) => expect.closeTo(x, 4)),
       )
     }
     for (const slot of [
@@ -97,7 +99,7 @@ test('GLBs keep axle centres, moving hierarchies, materials, and metre scale', a
     expect(readFileSync(path).byteLength, bike.id).toBeLessThan(2 * 1024 * 1024)
     const detailed = ['nomad', 'vortex', 'atlas'].includes(bike.id)
     for (const [slot, parent, at] of [
-      ['throttle', 'steer', [0.269, bike.bar - 0.013, -0.356]],
+      ['throttle', 'steer', [0.269 + controlOffset, bike.bar - 0.013, -0.356]],
       ['rearPedal', null, [0.205, 0.356, 0.208]],
       ['shiftPedal', null, [-0.205, 0.356, 0.208]],
     ] as const) {
