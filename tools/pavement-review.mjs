@@ -1,10 +1,10 @@
-import { chromium } from '@playwright/test'
+import { launchChromium } from './browser-launch.mjs'
 import { preview } from 'vite'
 import { newRun, saveJSON } from './run-output.mjs'
 import assert from 'node:assert/strict'
 
 const dir = newRun('pavement')
-const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'msedge' })
+const browser = await launchChromium()
 const server = await preview({
   build: { outDir: '.source/bench-build' },
   preview: { host: '127.0.0.1', port: 0 },

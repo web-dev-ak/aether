@@ -4,7 +4,8 @@ import { agumbePhase, agumbeSection } from '../src/agumbe'
 import sections from '../src/agumbe-sections.json'
 import { CHUNK, Road } from '../src/road'
 import { elevation, surfaceGrid } from '../src/ground'
-import { prepareTerrain } from '../src/terrain'
+import { MeshData, packGrass, prepareTerrain } from '../src/terrain'
+import { regionalPlant } from '../src/verge'
 
 test('Agumbe transects follow the mirrored texture in both directions across origin wraps', () => {
   const seed = defaults.seed
@@ -72,5 +73,61 @@ test('Ghats forest and Journey blends share the wheel mesh at chunk edges', () =
       expect(b.props.trees.length).toBeGreaterThan(0)
       expect(b.props.trees.every((row) => row[5] === 2 && row.every(Number.isFinite))).toBe(true)
     }
+  }
+})
+
+test('gully forms vary by shelter without adding roots, draw ranges or mesh budget', () => {
+  const x = 9,
+    y = 8,
+    z = -357
+  const shape = (runoff: number, chance = 0.07) => {
+    const mesh = new MeshData()
+    const planted = regionalPlant(mesh, x, y, z, 0.55, 1.7, 0.74, 2, 0, chance, runoff)
+    return { mesh, planted }
+  }
+  const silhouettes = new Set<number>()
+  for (const moisture of [0, 0.43, 0.9]) {
+    const { mesh, planted } = shape(moisture)
+    expect(planted).toBe(true)
+    silhouettes.add(mesh.idx.length)
+    const count = mesh.pos.length / 3
+    expect(count).toBeLessThanOrEqual(72)
+    expect(mesh.idx.length / 3).toBeLessThanOrEqual(72)
+    expect(mesh.idx.every((index) => index >= 0 && index < count)).toBe(true)
+    expect(mesh.uv.length).toBe(count * 2)
+    expect(mesh.col.length).toBe(count * 3)
+    expect(mesh.uv.filter((_, i) => i % 2 === 0).every((u) => u === -4)).toBe(true)
+    expect(mesh.pos.every(Number.isFinite)).toBe(true)
+    expect(
+      mesh.pos.some(
+        (value, i) =>
+          i % 3 === 0 &&
+          Math.abs(value - x) < 0.02 &&
+          mesh.pos[i + 1] <= y &&
+          Math.abs(mesh.pos[i + 2] - z) < 0.02 &&
+          mesh.uv[(i / 3) * 2 + 1] === 0,
+      ),
+    ).toBe(true)
+    expect(shape(moisture, 0.15).planted).toBe(false)
+  }
+  expect(silhouettes.size).toBe(3)
+})
+
+test('Agumbe packs deterministic understory at negative and positive chunk origins', () => {
+  for (const index of [-1, 2]) {
+    const c = { ...defaults, biome: 2, quality: 2, density: 0.35 }
+    const { plan } = prepareTerrain(c, index)
+    const packed = packGrass(plan)
+    expect(packed.strips.length).toBe(CHUNK / 16)
+    expect(packed.strips.some((strip) => strip.uv.includes(-4))).toBe(true)
+    expect(packed.grassStarts[0]).toBe(0)
+    expect(packed.grassStarts.at(-1)).toBe(
+      packed.strips.reduce((total, strip) => total + strip.idx.length, 0),
+    )
+    for (const strip of packed.strips) {
+      expect(strip.idx).toBeInstanceOf(Uint16Array)
+      expect(strip.idx.every((i) => i < strip.pos.length / 3)).toBe(true)
+    }
+    expect(packGrass(plan)).toEqual(packed)
   }
 })

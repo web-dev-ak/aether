@@ -1,7 +1,7 @@
 import { newRun } from './run-output.mjs'
 const outputDir = newRun('play')
-import { chromium } from '@playwright/test'
-const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'msedge', headless: true })
+import { launchChromium } from './browser-launch.mjs'
+const browser = await launchChromium({ headless: true })
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true })
 const errors = []
 page.on('pageerror', (e) => {

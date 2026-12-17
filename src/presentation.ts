@@ -24,6 +24,8 @@ const fields = [
   'slipR',
   'waterF',
   'waterR',
+  'looseF',
+  'looseR',
   'wheelF',
   'wheelR',
   'loadF',

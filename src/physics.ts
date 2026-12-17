@@ -28,6 +28,8 @@ export const blank = () => ({
   slipR: 0,
   waterF: 0,
   waterR: 0,
+  looseF: 0,
+  looseR: 0,
   loadF: 0,
   loadR: 0,
   fork: 0,
@@ -90,6 +92,9 @@ function contact(u: number, v: number, applied: number, limit: number, inertia: 
   const linear = delta / ((0.105 * speed) / limit + dt / inertia)
   const slide = clamp((Math.abs(delta) - (limit * dt) / inertia) / speed - 0.105, 0, 0.55)
   return clamp(linear, -limit, limit) * (1 - 0.42 * slide)
+}
+function cornerMargin(lateralDemand: number, friction: number) {
+  return Math.sqrt(1 - clamp(lateralDemand / (g * friction), 0, 0.94) ** 2)
 }
 function suspension(x: number, dx: number, target: number, rate: number, dt: number, wheel: number) {
   const speed = dx + wheel
@@ -214,26 +219,39 @@ export class Ride {
           (1 - 0.88 * smooth((0.16 - this.shiftDelay) / 0.032) * smooth(this.shiftDelay / 0.075)) *
           (h === 0 ? 0.76 : 1)
     const dirt = loose(c, m.d)
-    const terrain = dirt > 0 ? footprint(this.road, p, m.d, m.heading, front, rear) : undefined
+    const sin = Math.sin(m.heading),
+      cos = Math.cos(m.heading)
+    // A bike can straddle the road edge. Sample the two tire tracks, not
+    // the centre of the chassis, and keep the inexpensive dry-pavement path.
+    m.waterF = m.waterR = m.looseF = m.looseR = 0
+    if (wet > 0.0001 || Math.abs(m.d) + Math.abs(sin) * Math.max(front, rear) > c.width * 0.5) {
+      const f = offset(p, m.d, front * cos, front * sin)
+      const r = offset(p, m.d, -rear * cos, -rear * sin)
+      m.looseF = loose(c, f.d)
+      m.looseR = loose(c, r.d)
+      if (wet > 0.0001) {
+        const paved = c.surface === 1 ? 0 : 1 - snow
+        m.waterF = waterAt(this.road.at(f.s), f.s, f.d, c.width, wet, paved * (1 - m.looseF))
+        m.waterR = waterAt(this.road.at(r.s), r.s, r.d, c.width, wet, paved * (1 - m.looseR))
+      }
+    }
+    const terrain =
+      Math.max(dirt, m.looseF, m.looseR) > 0
+        ? footprint(this.road, p, m.d, m.heading, front, rear)
+        : undefined
     const grade = terrain ? mix(p.grade, clamp(terrain.grade, -0.5, 0.5), dirt) : p.grade
     const bank = terrain ? mix(p.bank, clamp(terrain.bank, -0.32, 0.32), dirt) : p.bank
     // Tread on loose ground loses grip progressively over the gravel apron.
-    const friction = mu * grip * mix(1, c.surface ? 0.83 : 0.65, dirt)
+    const shoulder = c.surface ? 0.83 : 0.65
+    const frictionF = mu * grip * mix(1, shoulder, m.looseF)
+    const frictionR = mu * grip * mix(1, shoulder, m.looseR)
+    const friction = mix(frictionR, frictionF, bias)
     const resistance = 0.125 + dirt * (0.46 + 0.00195 * v * v)
     const drag = 0.6125 * bike.drag * v * v + mass * (resistance + g * grade)
     const engineBrake = mass * (1 - m.gas) * (0.31 + load * 1.48) * clamp(v / 3)
     // Road vertical curvature changes total normal load on crests and in dips.
     const pf = this.road.at(m.s + front / p.k),
       pr = this.road.at(m.s - rear / p.k)
-    m.waterF = m.waterR = 0
-    if (wet > 0.0001) {
-      const cos = Math.cos(m.heading), sin = Math.sin(m.heading)
-      const f = offset(p, m.d, front * cos, front * sin)
-      const r = offset(p, m.d, -rear * cos, -rear * sin)
-      const paved = c.surface === 1 ? 0 : 1 - snow
-      m.waterF = waterAt(pf, f.s, f.d, c.width, wet, paved * (1 - loose(c, f.d)))
-      m.waterR = waterAt(pr, r.s, r.d, c.width, wet, paved * (1 - loose(c, r.d)))
-    }
     const vertical = terrain ? clamp(v * v * terrain.curve * 0.28, -2.7, 3.4) : 0
     const normal =
       mass *
@@ -247,21 +265,22 @@ export class Ride {
     m.loadR = normal - m.loadF
     // Keep the planner on the weather average. Modulate only the contact
     // limits, so passing through a dip cannot jerk the cruise target.
-    const capF = m.loadF * friction * (1 + 0.15 * (wet - m.waterF)),
-      capR = m.loadR * friction * (1 + 0.15 * (wet - m.waterR))
+    const capF = m.loadF * frictionF * (1 + 0.15 * (wet - m.waterF)),
+      capR = m.loadR * frictionR * (1 + 0.15 * (wet - m.waterR))
     const split = clamp(m.loadF / normal + 0.04, 0.6, 0.94)
     const service = m.frontBrake * mass * bike.brakes
     const demandF = service * split,
       demandR = Math.max(service * (1 - split), m.rearBrake * mass * 5.9)
-    const cornerReserve = clamp(Math.abs(m.yawRate * v) / (g * friction), 0, 0.94)
-    const margin = Math.sqrt(1 - cornerReserve ** 2)
+    const lateralDemand = Math.abs(m.yawRate * v)
+    const marginF = cornerMargin(lateralDemand, frictionF),
+      marginR = frictionR === frictionF ? marginF : cornerMargin(lateralDemand, frictionR)
     const abs = c.abs && v > 1.2,
       tc = c.traction || auto
-    const stopF = abs ? Math.min(demandF, capF * margin * 0.975) : demandF
-    const rearLimit = abs ? Math.min(demandR, Math.max(0, capR * margin * 0.955 - engineBrake)) : demandR
+    const stopF = abs ? Math.min(demandF, capF * marginF * 0.975) : demandF
+    const rearLimit = abs ? Math.min(demandR, Math.max(0, capR * marginR * 0.955 - engineBrake)) : demandR
     const stopR = holding ? 0 : rearLimit * (1 - slide * smooth(m.gas / 0.5))
     const assisted = tc
-      ? Math.min(drive, capR * margin * 0.975) * (1 - smooth((m.slipR - 0.13) / 0.28))
+      ? Math.min(drive, capR * marginR * 0.975) * (1 - smooth((m.slipR - 0.13) / 0.28))
       : drive
     // Feed torque to the rear contact while the front patch is held. The
     // speed governor represents clutch modulation below the rev limiter.
@@ -298,8 +317,8 @@ export class Ride {
 
     // Road-frame velocity includes lateral tire slip. The rider requests roll
     // through a damped steering input, never an instantaneous heading change.
-    const forward = v * Math.cos(m.heading) - m.side * Math.sin(m.heading)
-    const across = v * Math.sin(m.heading) + m.side * Math.cos(m.heading)
+    const forward = v * cos - m.side * sin
+    const across = v * sin + m.side * cos
     const travel = 1 / Math.hypot(1, grade * dirt)
     const move = offset(p, m.d, forward * travel * dt, across * travel * dt)
     const ds = (move.s - m.s) / dt
@@ -410,7 +429,7 @@ export class Ride {
       clamp(v * 0.42)
     let wheelF = 0,
       wheelR = 0
-    if (terrain && dirt > 0) {
+    if (terrain) {
       const after = footprint(this.road, this.road.at(m.s), m.d, m.heading, front, rear)
       const rise = (after.y - terrain.y) / dt
       const rotation = (after.grade - terrain.grade) / dt
@@ -420,8 +439,8 @@ export class Ride {
         vr = rise - rear * rotation
       m.frontRise = damp(m.frontRise, vf, 9, dt)
       m.rearRise = damp(m.rearRise, vr, 9, dt)
-      wheelF = clamp((vf - m.frontRise) * dirt, -3.5, 3.5)
-      wheelR = clamp((vr - m.rearRise) * dirt, -3.2, 3.2)
+      wheelF = clamp((vf - m.frontRise) * m.looseF, -3.5, 3.5)
+      wheelR = clamp((vr - m.rearRise) * m.looseR, -3.2, 3.2)
     } else {
       m.frontRise = m.rearRise = v * p.grade
     }

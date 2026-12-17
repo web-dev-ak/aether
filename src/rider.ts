@@ -168,6 +168,9 @@ export class Rider {
       tuck = run * (1 - brake) * (0.64 + 0.36 * m.gas)
     const breathe = Math.sin(m.clock * 1.63) * 0.009
     const touring = b.id === 'atlas'
+    // The Atlas cylinders and rearset flare sit wider than the reference bike.
+    // Shift weight toward the supporting foot while slowly planting it.
+    const atlasPlant = touring ? plant : 0
     this.cloth.update(m, ride.c.bike, ride.c.reducedMotion)
     for (const part of this.parts) {
       const name = (part.material as T.Material).name
@@ -189,11 +192,12 @@ export class Rider {
     const shift = clamp(ride.shiftDelay / 0.16)
     const pelvis = j.Pelvis
     pelvis.bone.position.set(
-      0.046 * turn - stop,
+      0.046 * turn - stop - 0.04 * atlasPlant,
       b.seat +
         0.127 +
         seatCrown[ride.c.bike] * (1 - plant) -
-        plant * 0.044 +
+        plant * 0.044 -
+        0.008 * atlasPlant +
         0.005 * Math.abs(turn),
       0.264 + 0.016 * tuck - 0.019 * brake,
     )
@@ -246,19 +250,30 @@ export class Rider {
       const lever = s > 0 ? -0.257 * m.frontBrake : 0.26 * clamp(ride.shiftDelay / 0.09)
       coverLever(j, side, steer, lever, ride.c.bike === 0 || touring || b.id === 'nomad')
       const down = s < 0 ? plant : 0
+      const atlasDown = touring ? down : 0
       const thigh = j['Thigh' + side],
         knee = j['Knee' + side],
         boot = j['Ankle' + side]
       thigh.compute()
       const shifting = s < 0 ? shift : 0
-      const ankle = 1.083 - 0.096 * (s === 1 ? m.rearBrake : 0) + 0.105 * shifting - 0.31 * down
+      // Do not pitch the planted Atlas boot with the clutch/shift motion.
+      // Extend its toe toward the ground instead and leave the rolling peg targets alone.
+      const ankle =
+        1.083 -
+        0.096 * (s === 1 ? m.rearBrake : 0) +
+        0.105 * shifting * (1 - atlasDown) -
+        0.31 * down -
+        0.25 * atlasDown
       endRotation.setFromEuler(angles.set(ankle, s * (0.341 - 0.23 * down), 0, 'YXZ'))
       goal.set(
-        s * (0.236 + 0.071 * down),
+        s * (0.236 + 0.071 * down + 0.08 * atlasDown),
         (s < 0 ? 0.424 : 0.436) - 0.314 * down,
         0.295 - 0.066 * down,
       )
-      pole.set(s * (0.32 + Math.max(0, s * turn) * 0.47 + 0.82 * down), -0.1, -1)
+      // Keep the knee pads outside the boxer heads with both boots on their pegs.
+      // As the left boot plants, the braced right knee needs extra space.
+      const kneeRoom = touring ? 0.4 + (s > 0 ? 0.22 : 0.04) * plant : 0
+      pole.set(s * (0.32 + Math.max(0, s * turn) * 0.47 + 0.82 * down + kneeRoom), -0.1, -1)
       const error = link(thigh, knee, boot, goal, pole, endRotation)
       if (!down) this.pegError = Math.max(this.pegError, error)
       j['Toe' + side].local(0.075 * down - (s > 0 ? 0.069 * m.rearBrake : 0), 0, 0)

@@ -12,7 +12,7 @@ import {
 } from '@gltf-transform/functions'
 import { MeshoptEncoder } from 'meshoptimizer'
 import { bakeVisibility } from './component-occlusion.mjs'
-import { flexLines } from './atlas-lines.mjs'
+import { flexLines, streetCircuit } from './atlas-lines.mjs'
 await MeshoptEncoder.ready
 const io = new NodeIO()
   .registerExtensions(ALL_EXTENSIONS)
@@ -55,6 +55,10 @@ for (let file of fs.readdirSync('models').filter((f) => f.endsWith('.pipe'))) {
     buckets = {}
   for (const node of root.listNodes()) {
     const section = node.getName().split('__')[0]
+    if (section === 'rest') {
+      scene.removeChild(node)
+      continue
+    }
     // Sculta shares repeated parts even across the two wheels. Expand each
     // instance into its actual world pose before merging by material.
     const p = joinPrimitives(node.getMesh().listPrimitives())
@@ -122,6 +126,11 @@ for (let file of fs.readdirSync('models').filter((f) => f.endsWith('.pipe'))) {
     )
   }
   if (id === 'atlas') await flexLines(doc, nodes.steer)
+  if (id === 'vortex' || id === 'nomad') {
+    const bars = Math.round(pivots.frontLever[1] * 1000)
+    const axle = Math.round(-pivots.front[2] * 1000)
+    await flexLines(doc, nodes.steer, streetCircuit(bars, axle, id === 'nomad'))
+  }
   await pack(doc, id)
 }
 if (!selection.length) await import('./rig.mjs')

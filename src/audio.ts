@@ -1,4 +1,5 @@
-import { Engine, idleInput } from './engine'
+import { idleInput } from './engine'
+import { MotorEvents, shiftCapacity, type MotorSample } from './motor-events'
 import motorUrl from './motor.worklet?worker&url'
 import type { Ride } from './physics'
 import type { Settings } from './config'
@@ -12,7 +13,16 @@ export class Sound {
   buffer!: AudioBuffer
   worklet?: AudioWorkletNode
   mode: 'loading' | 'worklet' | 'fallback' = 'loading'
-  input = { ...idleInput, shiftSequence: 0, shiftTime: 0 }
+  input: MotorSample = {
+    ...idleInput,
+    shiftSequence: 0,
+    shiftTime: 0,
+    shiftAt: 0,
+    discardThrough: 0,
+  }
+  private fallback?: MotorEvents
+  private startup: MotorSample[] = []
+  private lastBike = -1
   exhaust!: GainNode
   mechanical!: GainNode
   helmet!: BiquadFilterNode
@@ -61,6 +71,12 @@ export class Sound {
     rumble.frequency.value = 32
     this.exhaust.connect(rumble).connect(this.helmet)
     this.mechanical.connect(this.helmet)
+    ctx.addEventListener('statechange', () => {
+      if (ctx.state !== 'running') {
+        this.discardShifts()
+        this.send()
+      }
+    })
     void this.startMotor(ctx)
     const delay = ctx.createDelay()
     delay.delayTime.value = 0.127
@@ -114,19 +130,18 @@ export class Sound {
         numberOfOutputs: 2,
         outputChannelCount: [1, 1],
       })
-      node.port.postMessage(this.input)
       node.connect(this.exhaust, 0)
       node.connect(this.mechanical, 1)
       this.worklet = node
       this.mode = 'worklet'
     } catch {
       // An HTTP LAN preview may lack AudioWorklet. Retain both mix controls.
-      const motor = new Engine(ctx.sampleRate)
+      const motor = (this.fallback = new MotorEvents(ctx.sampleRate))
       const source = ctx.createScriptProcessor(2048, 0, 2),
         split = ctx.createChannelSplitter(2)
       source.onaudioprocess = (e) =>
-        motor.process(
-          this.input,
+        motor.render(
+          Math.round(e.playbackTime * ctx.sampleRate),
           e.outputBuffer.getChannelData(0),
           e.outputBuffer.getChannelData(1),
         )
@@ -135,6 +150,17 @@ export class Sound {
       split.connect(this.mechanical, 1)
       this.mode = 'fallback'
     }
+    for (const event of this.startup) this.send(event)
+    this.startup.length = 0
+    this.send()
+  }
+  private send(sample = this.input) {
+    this.worklet?.port.postMessage(sample)
+    this.fallback?.post(sample)
+  }
+  private discardShifts() {
+    this.startup.length = 0
+    this.input.discardThrough = this.input.shiftSequence
   }
   tone(from: number, to: number, duration: number, gain: number, delay = 0) {
     if (!this.ctx) return
@@ -158,7 +184,12 @@ export class Sound {
   shift(clock: number) {
     this.input.shiftSequence++
     this.input.shiftTime = clock
-    this.worklet?.port.postMessage(this.input)
+    this.input.shiftAt = this.ctx?.currentTime ?? 0
+    if (this.ctx?.state !== 'running' && this.mode !== 'loading') this.discardShifts()
+    if (this.mode === 'loading') {
+      if (this.startup.length === shiftCapacity) this.startup.shift()
+      this.startup.push({ ...this.input })
+    } else this.send()
   }
   update(ride: Ride, weather: Atmosphere, paused: boolean, flash: boolean) {
     if (!this.ctx) return
@@ -169,6 +200,7 @@ export class Sound {
       rpm = Math.max(b.idle, m.rpm, this.rev)
     const helmet = c.camera === 2 || c.camera === 3
     const tireWater = (m.waterF + m.waterR) * 0.5
+    const tireDirt = Math.max(c.surface, (m.looseF + m.looseR) * 0.5)
     const set = (v: AudioParam, a: number) => v.setTargetAtTime(a, t, 0.03)
     set(this.master.gain, c.mute ? 0 : paused ? 0.16 : 0.88)
     set(this.echo.gain, tunnelShade(m.s, m.d, c.width) * 0.28)
@@ -176,13 +208,16 @@ export class Sound {
     set(this.exhaust.gain, c.exhaust * (helmet ? 1.08 : 1.24))
     set(this.mechanical.gain, c.engine * (helmet ? 1.38 : 1.06))
     const sample = this.input
+    if (paused || m.clock < sample.shiftTime || (this.lastBike >= 0 && this.lastBike !== c.bike))
+      this.discardShifts()
+    this.lastBike = c.bike
     sample.voice = c.voice === 1 ? 6 : c.bike
     sample.rpm = rpm
     sample.load = clamp(Math.max(m.tcActive ? m.gas * 0.7 : m.gas, this.rev / b.red))
     sample.revs = rpm / b.red
     sample.brake = m.brake
     sample.shift = ride.shiftDelay
-    this.worklet?.port.postMessage(sample)
+    this.send()
     this.drones.forEach(({ g }, i) =>
       set(g.gain, 0.045 * c.music * (0.52 + 0.41 * Math.sin(t * 0.41 + i))),
     )
@@ -191,7 +226,7 @@ export class Sound {
       c.ambient *
         clamp((m.v + m.burnout * m.wheelR) / 4) *
         (0.032 +
-          (0.12 + 0.16 * tireWater + 0.11 * ride.dirt) * clamp(m.v / 33) +
+          (0.12 + 0.16 * tireWater + 0.11 * tireDirt) * clamp(m.v / 33) +
           0.32 *
             clamp(
               (Math.max(Math.abs(m.slipF), Math.abs(m.slipR)) - 0.11) * 2 +
@@ -206,7 +241,7 @@ export class Sound {
       if (i === 1)
         set(
           filter.frequency,
-          970 - 415 * ride.dirt + tireWater * 1650 + Math.min(1, Math.abs(m.slipR)) * 620,
+          970 - 415 * tireDirt + tireWater * 1650 + Math.min(1, Math.abs(m.slipR)) * 620,
         )
       if (!i) set(filter.frequency, 180 + m.v * (helmet ? 9 : 17))
     })

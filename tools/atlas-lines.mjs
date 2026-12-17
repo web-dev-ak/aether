@@ -2,15 +2,44 @@
 import { Vector3, CubicBezierCurve3 } from 'three'
 import sharp from 'sharp'
 
-const upper = [139, 460, 1154],
-  frame = [32, 492, 941]
-const lower = [127, 629, 435],
-  yoke = [153, 541, 704]
-const leave = [-0.8, 0.44, 0.55],
-  rise = [0.54, -0.85, 0.18]
+const atlas = {
+  upper: [139, 460, 1154],
+  frame: [32, 492, 941],
+  lower: [127, 629, 435],
+  yoke: [153, 541, 704],
+  leave: [-0.8, 0.44, 0.55],
+  rise: [0.54, -0.85, 0.18],
+  end: [0, 0, 1],
+  sweep: 1,
+  lowerLength: 350,
+  upperLength: 321,
+}
+
+// Keep the bar height and axle position tied to their actual drawing, not a
+// second bike table. The short forks need a forward bow: the Atlas route
+// through the radiator side of the fork intersects the Vortex shroud.
+export function streetCircuit(bars, front, classic) {
+  return {
+    upper: [158, 462, bars + 29],
+    frame: [40, 450, 886],
+    lower: [127, front - 120, 435],
+    yoke: [135, 601, 690],
+    leave: [-0.84, 0.22, 0.1],
+    rise: [0.52, 0.79, 0.33],
+    end: [0, 0.87, 0.72],
+    sweep: -1,
+    lowerLength: 336,
+    upperLength: classic ? 243 : 182,
+  }
+}
 const point = (p, d) => [p[0] * d, p[1], p[2]]
 
-export function sockets({ add, group, pts, cyl, move, axle }) {
+export function sockets({ add, group, pts, cyl, move, axle }, circuit = atlas) {
+  const { upper, frame, lower, yoke, leave, rise, end } = circuit
+  const street = circuit !== atlas
+  // The standalone Sculta drawing and detachable parts also need a neutral
+  // pose. Only the assembled GLB substitutes the steering-local morph mesh.
+  const rest = street ? shape(0, 0, circuit).centres : null
   for (const d of [-1, 1]) {
     const attach = (name, mat, r, ...path) =>
       add(name, mat, 'tube(' + pts(path.map((p) => point(p, d))) + ',r=' + r + ',segs=8)')
@@ -19,6 +48,28 @@ export function sockets({ add, group, pts, cyl, move, axle }) {
       attach('ferrule', 'titanium', 7.7, at(-18), at(1))
       for (const t of [-15, -5]) attach('crimp', 'metal', 8.1, at(t), at(t + 1.8))
       attach('boot', 'rubber', 5.9, at(0), at(6))
+    }
+    if (street) {
+      const z = upper[2],
+        y = lower[1]
+      group('steer')
+      attach('line', 'titanium', 8, [164, 433, z - 26], [171, 446, z - 16], [173, 458, z - 2])
+      crimp(upper, leave)
+      add('union', 'alloy', cyl(9, 9, 6) + move(d * 165, 440, z - 18))
+      attach('guide', 'frame', 7, [120, 535, 718], [124, 561, 705], [126, 587, 697])
+      crimp(yoke, [0.5, 0.78, -0.38])
+      group('slider')
+      attach('hose', 'metal', 8, [109, y - 13, 410], [118, y - 14, 429])
+      add('union', 'titanium', cyl(10, 11, 6) + axle + move(117 * d, y - 15, 413))
+      crimp(lower, rise)
+      group('body')
+      attach('manifold', 'frame', 9, [52, 431, 841], [40, 435, 874])
+      crimp(frame, end)
+      group('rest')
+      attach('line', 'rubber', 4.9, ...rest[1])
+      attach('hose', 'rubber', 4.4, ...rest[3])
+      group('steer')
+      continue
     }
     group('steer')
     attach('banjo', 'titanium', 9, [164, 438, 1135], [156, 450, 1143])
@@ -52,7 +103,9 @@ export function sockets({ add, group, pts, cyl, move, axle }) {
 const axis = new Vector3(0, Math.cos(0.44), Math.sin(0.44))
 const rings = 24,
   sides = 8
-function shape(angle, travel) {
+function shape(angle, travel, circuit) {
+  const { upper, frame, lower, yoke, leave, rise, end, sweep, lowerLength, upperLength } = circuit
+  const centres = []
   const pos = [],
     normal = [],
     uv = [],
@@ -65,18 +118,18 @@ function shape(angle, travel) {
       const a = local(bottom ? lower : upper),
         b = local(bottom ? yoke : frame)
       const from = v(bottom ? rise : leave).normalize()
-      const to = new Vector3(0, bottom ? -1 : 1, 0)
+      const to = bottom ? new Vector3(0, -1, 0) : v(end).normalize()
       if (bottom) a.add(new Vector3(0, travel, travel * 0.46))
       else {
         b.applyAxisAngle(axis, -angle)
         to.applyAxisAngle(axis, -angle)
       }
-      const length = bottom ? 350 : 321
+      const length = bottom ? lowerLength : upperLength
       // The lower run must bow out of the fork plane under hard braking.
       // Parallel tangents at the ends can fold a long cubic back onto itself.
       if (bottom) {
         const chord = b.clone().sub(a).normalize()
-        const out = new Vector3(d * 0.65, 0, 1)
+        const out = new Vector3(d * 0.65, 0, sweep)
         out.addScaledVector(chord, -out.dot(chord)).normalize()
         const slope = 0.12 + 0.78 * (a.distanceTo(b) / length) ** 4
         from.copy(out).addScaledVector(chord, slope)
@@ -94,6 +147,8 @@ function shape(angle, travel) {
         else hi = t
       }
       if (Math.abs(curve.getLength() - length) > 0.02) throw Error('Hose out of reach')
+      if (circuit !== atlas && angle === 0 && travel === 0)
+        centres.push(curve.getSpacedPoints(rings).map((p) => [p.x, 431 - p.z, 907 + p.y]))
       const start = pos.length / 3
       const u = bottom ? new Vector3(1, 0, 0) : new Vector3(0, 0, 1)
       for (let i = 0; i <= rings; i++) {
@@ -123,7 +178,7 @@ function shape(angle, travel) {
         }
       }
     }
-  return { pos, normal, uv, colors, idx }
+  return { pos, normal, uv, colors, idx, centres }
 }
 
 // Periodic over-under weave. Generate a small tangent normal tile once at
@@ -152,7 +207,7 @@ async function weave() {
     .toBuffer()
 }
 
-export async function flexLines(doc, steer) {
+export async function flexLines(doc, steer, circuit = atlas) {
   const normal = doc
     .createTexture('OverUnder')
     .setMimeType('image/png')
@@ -166,7 +221,7 @@ export async function flexLines(doc, steer) {
   const buf = doc.getRoot().listBuffers()[0]
   const data = (type, arr) => doc.createAccessor('', buf).setType(type).setArray(arr)
   const vector = (arr) => data('VEC3', new Float32Array(arr))
-  const base = shape(0, 0)
+  const base = shape(0, 0, circuit)
   const p = doc
     .createPrimitive()
     .setMaterial(mat)
@@ -186,7 +241,7 @@ export async function flexLines(doc, steer) {
     extendHalf: [0, -21.5],
   }
   for (const [name, [a, t]] of Object.entries(targets)) {
-    const next = shape(a, t)
+    const next = shape(a, t, circuit)
     const delta = (key) => vector(next[key].map((x, i) => x - base[key][i]))
     p.addTarget(
       doc

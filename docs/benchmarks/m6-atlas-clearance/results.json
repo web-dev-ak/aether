@@ -1,0 +1,82 @@
+{
+  "unit": "mm",
+  "testSha256": "4f224ffdd89c3077820a05b01ad0a43d078ec0f6f088218f402e34abf1cf7025",
+  "riderGLBSha256": "6bdb221fdf301005e6340aeb2da4c486964b8c763e1d823e53902680af5c8f95",
+  "original": {
+    "revision": "63be054",
+    "atlasGLBSha256": "1e1cf0f42071fa22adddf38858c7aa41567a99c88280238ec2674370b46ce2fd",
+    "riderSourceSha256": "cff8b1ad854bbc31e20b8fdf0a19b6507e157de383c5d947dac8e45e867e6007",
+    "poses": 270,
+    "failed": 270,
+    "minimumRequiredMm": 0.5,
+    "cappedAtMm": 7,
+    "regions": [
+      {
+        "name": "KneeL",
+        "leastTriangles": 1569,
+        "failures": 170,
+        "minMm": 0,
+        "worst": "0 Leathers bodyShell metal -0.47 0 -1"
+      },
+      {
+        "name": "KneeR",
+        "leastTriangles": 1569,
+        "failures": 216,
+        "minMm": 0,
+        "worst": "0 Armoursaddle bodyShell frame -0.47 0 -1"
+      },
+      {
+        "name": "ArmL",
+        "leastTriangles": 3171,
+        "failures": 0,
+        "minMm": 7,
+        "worst": ""
+      },
+      {
+        "name": "ArmR",
+        "leastTriangles": 3197,
+        "failures": 0,
+        "minMm": 7,
+        "worst": ""
+      }
+    ]
+  },
+  "refit": {
+    "atlasGLBSha256": "606d73bf27341c869f2d65c3eb97f6903f82ee8c5c02d13b1b953671cbc51ae0",
+    "riderSourceSha256": "06e2837a3d522be0d1d22466b16eba458d68af4b4e0393335ff8e22971bf6c23",
+    "poses": 270,
+    "failed": 0,
+    "minimumRequiredMm": 0.5,
+    "cappedAtMm": 7,
+    "regions": [
+      {
+        "name": "KneeL",
+        "leastTriangles": 1569,
+        "failures": 0,
+        "minMm": 7,
+        "worst": ""
+      },
+      {
+        "name": "KneeR",
+        "leastTriangles": 1569,
+        "failures": 0,
+        "minMm": 7,
+        "worst": ""
+      },
+      {
+        "name": "ArmL",
+        "leastTriangles": 3171,
+        "failures": 0,
+        "minMm": 7,
+        "worst": ""
+      },
+      {
+        "name": "ArmR",
+        "leastTriangles": 3197,
+        "failures": 0,
+        "minMm": 7,
+        "worst": ""
+      }
+    ]
+  }
+}

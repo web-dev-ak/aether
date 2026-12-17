@@ -1,7 +1,7 @@
 import { newRun } from './run-output.mjs'
 const outputDir = newRun('stability')
 // Repeatable moving-camera check in a fresh Edge profile at the recorded viewport.
-import { chromium } from '@playwright/test'
+import { launchChromium } from './browser-launch.mjs'
 import { strict as assert } from 'node:assert'
 import fs from 'node:fs'
 import { preview } from 'vite'
@@ -11,7 +11,7 @@ const server = process.argv.includes('--preview')
       preview: { host: '127.0.0.1', port: 0 },
     })
   : null
-const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'msedge' })
+const browser = await launchChromium()
 const page = await browser.newPage({ viewport: { width: 1920, height: 911 } })
 const errors = []
 page.on('pageerror', (e) => errors.push(e.message))

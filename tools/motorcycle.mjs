@@ -1,6 +1,7 @@
 // Shared Sculta-Pipe tooling for the detailed bikes. All coordinates in mm, +Y forward.
 // Keep the silhouettes and rider contact points editable independently of the exporter.
 import { buildAtlas } from './atlas.mjs'
+import { sockets, streetCircuit } from './atlas-lines.mjs'
 export function buildMotorcycleDetails({
   adventure,
   classic,
@@ -1115,35 +1116,6 @@ export function buildMotorcycleDetails({
       add('leverTip', 'alloy', 'sphere(11,segs=12)' + move(d * 349, 400, bars - 36))
       add('lever', 'titanium', cyl(12, 19, 10) + move(d * 199, 436, bars))
       group('steer')
-      if (!adventure) {
-        add(
-          'line',
-          'rubber',
-          tube(
-            5,
-            [d * 174, 431, bars + 4],
-            [d * 158, 462, bars + 29],
-            [d * 131, 476, bars + 39],
-            [d * 104, 493, bars + 41],
-            [d * 87, 502, bars + 22],
-            [d * 76, 504, 988],
-            [d * 34, 486, 923],
-          ),
-        )
-        add(
-          'line',
-          'frame',
-          tube(
-            4,
-            [d * 174, 416, bars - 5],
-            [d * 163, 450, bars + 18],
-            [d * 122, 487, bars + 26],
-            [d * 84, 511, bars - 15],
-            [d * 31, 527, 916],
-          ),
-        )
-        add('line', 'metal', tube(7, [d * 166, 446, bars + 16], [d * 158, 462, bars + 29]))
-      }
       const z = bars + (adventure ? 196 : classic ? 155 : 146)
       const baseY = upright ? 482 : 556
       if (!upright) group('body')
@@ -1310,5 +1282,12 @@ export function buildMotorcycleDetails({
       },
     }
   }
-  return { body, cockpit, header }
+  return {
+    body,
+    header,
+    cockpit() {
+      cockpit()
+      sockets({ add, group, pts, cyl, move, axle }, streetCircuit(bars, f, classic))
+    },
+  }
 }

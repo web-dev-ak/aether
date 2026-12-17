@@ -1,7 +1,7 @@
 // Read back the two live rear views in a paused benchmark build. All GPU
 // readbacks and draw counters stay outside the timed ride and shipping game.
 import { preview } from 'vite'
-import { chromium } from '@playwright/test'
+import { launchChromium } from './browser-launch.mjs'
 import { strict as assert } from 'node:assert'
 import { writeFileSync } from 'node:fs'
 import { newRun, saveJSON } from './run-output.mjs'
@@ -11,7 +11,7 @@ const server = await preview({
   build: { outDir: '.source/bench-build' },
   preview: { host: '127.0.0.1', port: 0 },
 })
-const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'msedge' })
+const browser = await launchChromium()
 const errors = [],
   shots = []
 try {

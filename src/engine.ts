@@ -107,7 +107,13 @@ export class Engine {
     this.ticking = pole(0.00082)
     this.settle = 1 - pole(0.006)
   }
-  process(control: EngineInput, exhaust: Float32Array, block: Float32Array) {
+  process(
+    control: EngineInput,
+    exhaust: Float32Array,
+    block: Float32Array,
+    start = 0,
+    end = exhaust.length,
+  ) {
     const profile = motors[control.voice] ?? motors[0]
     if (this.voice !== control.voice) {
       this.voice = control.voice
@@ -137,7 +143,7 @@ export class Engine {
     const red = control.revs
     const idle = Math.max(0, 1 - red * 3.5)
     const overrun = Math.min(1, Math.max(0, (red - 0.24) * 2.8)) * (1 - control.load)
-    for (let i = 0; i < exhaust.length; i++) {
+    for (let i = start; i < end; i++) {
       this.rpm += (control.rpm - this.rpm) * this.smooth
       const shifting = this.cut > 0
       if (shifting) this.cut--

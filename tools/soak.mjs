@@ -1,9 +1,9 @@
 import { newRun } from './run-output.mjs'
 const outputDir = newRun('soak')
-import { chromium } from '@playwright/test'
+import { launchChromium } from './browser-launch.mjs'
 import { strict as assert } from 'node:assert'
 import fs from 'node:fs'
-const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'msedge' })
+const browser = await launchChromium()
 const samples = [],
   errors = []
 const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } })

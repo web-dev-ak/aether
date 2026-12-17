@@ -1,6 +1,6 @@
 // In-engine inspection cameras, in chassis metres. Keep lighting and surface shaders live.
 import { preview } from 'vite'
-import { chromium } from '@playwright/test'
+import { launchChromium } from './browser-launch.mjs'
 import { newRun, saveJSON, hash } from './run-output.mjs'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
@@ -8,7 +8,7 @@ import assert from 'node:assert/strict'
 const dir = newRun('atlas-lines')
 const outDir = '.source/bench-build'
 const server = await preview({ build: { outDir }, preview: { host: '127.0.0.1', port: 0 } })
-const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'msedge' })
+const browser = await launchChromium()
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 810 } })
   const errors = []

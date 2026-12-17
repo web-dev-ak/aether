@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import sharp from 'sharp'
-import { chromium } from '@playwright/test'
+import { launchChromium } from './browser-launch.mjs'
 const fetchFile = async (url, path) => {
   if (fs.existsSync(path)) return
   const res = await fetch(url)
@@ -19,7 +19,7 @@ for (const name of list) {
   await fetchFile((meta.Alpha || meta.leaves_alpha)['1k'].jpg.url, root + name + '-alpha.jpg')
   console.log('Loaded', name)
 }
-const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'msedge' })
+const browser = await launchChromium()
 try {
   const page = await browser.newPage()
   await page.route('**/bake.html', (r) =>
