@@ -199,11 +199,13 @@ export class Sound {
       m = ride.state,
       rpm = Math.max(b.idle, m.rpm, this.rev)
     const helmet = c.camera === 2 || c.camera === 3
+    const free = c.offroad > 0
     const tireWater = (m.waterF + m.waterR) * 0.5
-    const tireDirt = Math.max(c.surface, (m.looseF + m.looseR) * 0.5)
+    const loose = (m.looseF + m.looseR) * 0.5
+    const tireDirt = free ? loose : Math.max(c.surface, loose)
     const set = (v: AudioParam, a: number) => v.setTargetAtTime(a, t, 0.03)
     set(this.master.gain, c.mute ? 0 : paused ? 0.16 : 0.88)
-    set(this.echo.gain, tunnelShade(m.s, m.d, c.width) * 0.28)
+    set(this.echo.gain, free ? 0 : tunnelShade(m.s, m.d, c.width) * 0.28)
     set(this.helmet.frequency, helmet ? 4150 : 8500)
     set(this.exhaust.gain, c.exhaust * (helmet ? 1.08 : 1.24))
     set(this.mechanical.gain, c.engine * (helmet ? 1.38 : 1.06))

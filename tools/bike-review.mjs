@@ -1,4 +1,5 @@
 // Matched in-engine stills. Hold the pose on the pause/photo path, no camera or lighting overrides.
+import { startOnRoad } from './start-on-road.mjs'
 import { preview } from 'vite'
 import { launchChromium } from './browser-launch.mjs'
 import { strict as assert } from 'node:assert'
@@ -46,7 +47,7 @@ try {
   )
   await page.goto(server.resolvedUrls.local[0])
   await page.locator('#loading').waitFor({ state: 'detached', timeout: 38000 })
-  await page.locator('[data-do=start]').click()
+  await startOnRoad(page)
   await page.keyboard.press('p')
   await page.addStyleTag({
     content: 'body > :not(canvas){display:none!important}',

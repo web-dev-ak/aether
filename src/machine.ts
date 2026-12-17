@@ -193,11 +193,12 @@ export class Machine {
     hide: boolean,
     onboard: boolean,
     look: number,
+    originX = 0,
   ) {
     const m = ride.state,
-      p = ride.road.at(m.s),
+      p = ride.frame(m.s),
       w = ride.pose(p)
-    this.root.position.set(w.x, w.y + 0.001, w.z + origin)
+    this.root.position.set(w.x - originX, w.y + 0.001, w.z + origin)
     this.root.rotation.set(Math.atan(w.grade), -p.yaw - m.heading, Math.atan(w.bank), 'YXZ')
     this.mount = damp(this.mount, park ? 1 : 0, 8, dt)
     this.chassis.rotation.z = 0.134 * this.mount - (m.lean + Math.atan(w.bank)) * (1 - this.mount)
@@ -245,7 +246,7 @@ export class Machine {
       ? 185 -
         180 *
           smooth((Math.sin(((this.c.time - 6) * Math.PI) / 12) + 0.12) * 5) *
-          (1 - tunnelShade(m.s, m.d, this.c.width))
+          (1 - (ride.freeRoam ? 0 : tunnelShade(m.s, m.d, this.c.width)))
       : 0
     this.clock += dt
     if (this.clock > (this.onboard ? 0.045 : 0.15)) {
@@ -303,7 +304,7 @@ export class View {
   update(ride: Ride, bike: Machine, dt: number, mode: string, park: boolean) {
     const c = ride.c,
       cam = this.camera,
-      p = ride.road.at(ride.state.s),
+      p = ride.frame(ride.state.s),
       m = ride.state
     const portrait = cam.aspect <= 1,
       garage = mode === 'garage',
@@ -376,9 +377,9 @@ export class View {
       reset ? to : damp(from, to, rate, dt)
     // Look through a corner with a short preview of the road tangent. Keep
     // all filtered movement in the bike frame to survive origin changes.
-    const ahead = ride.road.at(m.s + clamp(m.v * 0.54, 4, 19) / p.k)
+    const ahead = ride.frame(m.s + clamp(m.v * 0.54, 4, 19) / p.k)
     const bend = clamp(ahead.yaw - p.yaw, -0.29, 0.29) * smooth(m.v / 10)
-    const dirt = loose(c, m.d)
+    const dirt = ride.freeRoam ? Math.max(0.01, ride.dirt) : loose(c, m.d)
     const ground = dirt ? ride.pose(p) : p
     let incline = ground.grade
     if (dirt && !still && !photo) {
@@ -386,6 +387,7 @@ export class View {
       // actual axle span, while the eye uses a longer, speed-dependent chord.
       const reach = clamp(m.v * 0.23, 1.55, 5.6)
       const sample = (r: number) => {
+        if (ride.freeTerrain) return ride.freeTerrain.height(m.d + r * Math.sin(m.heading), -m.s - r * Math.cos(m.heading))
         const at = groundOffset(p, m.d, r * Math.cos(m.heading), r * Math.sin(m.heading))
         return elevation(ride.road, at.s, at.d)
       }

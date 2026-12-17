@@ -65,12 +65,16 @@ export class Spray {
     const { state: m, c } = ride,
       u = this.uniforms
     const [front, rear] = geometry[c.bike]
-    const dirtF = Math.max(c.surface, m.looseF),
-      dirtR = Math.max(c.surface, m.looseR)
+    const free = c.offroad > 0
+    const roadSurface = free ? 0 : c.surface
+    // Free terrain has no puddle layer; wet soil raises less dust, not spray.
+    const dry = free ? 1 - atm.wet : 1
+    const dirtF = Math.max(roadSurface, m.looseF) * dry,
+      dirtR = Math.max(roadSurface, m.looseR) * dry
     const wetF = m.waterF * (1 - atm.snow),
       wetR = m.waterR * (1 - atm.snow)
     const speed = Math.max(m.v, m.burnout * m.wheelR)
-    const exposed = 1 - tunnelCover(m.s, m.d, c.width)
+    const exposed = free ? 1 : 1 - tunnelCover(m.s, m.d, c.width)
     u.strength.value =
       clamp((speed - 4) / 19) * Math.max(wetR, Math.max(dirtR * 0.73, atm.snow * 0.47) * exposed)
     u.frontFlow.value =

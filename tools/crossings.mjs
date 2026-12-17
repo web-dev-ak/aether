@@ -1,3 +1,4 @@
+import { startOnRoad } from './start-on-road.mjs'
 import { preview } from 'vite'
 import { launchChromium } from './browser-launch.mjs'
 import { gzipSync } from 'node:zlib'
@@ -50,7 +51,7 @@ try {
   await page.locator('#loading').waitFor({ state: 'detached', timeout: 60000 })
   await page.waitForFunction(() => !!window.aether?.probe && !window.aether.world.pending.size)
   await page.evaluate(observe, { straight, count })
-  await page.keyboard.press('Enter')
+  await startOnRoad(page, 'keyboard')
   for (let i = 0; i < 60 && !errors.length; i++) {
     const done = await page
       .waitForFunction(() => window.completed, null, { timeout: 10000 })

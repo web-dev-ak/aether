@@ -243,7 +243,7 @@ try {
       assert.ok(await button('resume').isVisible())
       assert.match((await button('resume').getAttribute('title')) || '', /Sakura Hills/)
       const initialSave = await saved()
-      await click('world')
+      await click('world-onroad')
       await atlas.waitFor({ state: 'visible' })
       await frameFits()
       record('Route Atlas opened through real pointer input')
@@ -287,7 +287,7 @@ try {
         assert.deepEqual(await currentPrefs(), initialPrefs)
         await press('Escape')
         await mode('menu')
-        await click('world')
+        await click('world-onroad')
         await draftIs(12, false)
         record('Keyboard roving focus, Home/End, Enter as preview, Escape resets draft')
         const setup = atlas.locator('details.atlas-setup')
@@ -304,7 +304,7 @@ try {
         assert.deepEqual(await saved(), initialSave)
         await press('Escape')
         await mode('menu')
-        await click('world')
+        await click('world-onroad')
         await draftIs(12, false)
         assert.equal(
           await setup.locator('[data-key="seed"]').inputValue(),
@@ -345,7 +345,7 @@ try {
         assert.deepEqual(await currentPrefs(), initialPrefs)
         await press('Escape')
         await mode('menu')
-        await click('world')
+        await click('world-onroad')
         await draftIs(12, false)
         record('Leaving staged Fjord signature restores the original route settings')
         if (process.env.AETHER_SKIP_FAKE_PAD !== '1') {
@@ -383,7 +383,7 @@ try {
             delete window.setMapTestPad
           })
           assert.deepEqual(await currentPrefs(), initialPrefs)
-          await click('world')
+          await click('world-onroad')
           await draftIs(12, false)
           record('Simulated gamepad D-pad previews without applying; B backs out')
         }
@@ -394,7 +394,7 @@ try {
       await click('back')
       await mode('menu')
       assert.deepEqual(await currentPrefs(), initialPrefs)
-      await click('world')
+      await click('world-onroad')
       await draftIs(12, false)
       await hit(tile(13))
       await click('world-apply')
@@ -463,7 +463,7 @@ try {
         await mode('menu')
         record('Quick settings opens visual selector and returns without applying preview')
       }
-      await click('world')
+      await click('world-onroad')
       await hit(tile(5))
       await click('world-ride')
       await place('Autumn Forest')

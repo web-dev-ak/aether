@@ -1,3 +1,4 @@
+import { startOnRoad } from './start-on-road.mjs'
 import { newRun } from './run-output.mjs'
 const outputDir = newRun('stability')
 // Repeatable moving-camera check in a fresh Edge profile at the recorded viewport.
@@ -47,7 +48,7 @@ try {
   )
   await page.goto(server?.resolvedUrls.local[0] ?? 'http://127.0.0.1:5180/')
   await page.locator('#loading').waitFor({ state: 'detached', timeout: 40000 })
-  await page.locator('[data-do=start]').click()
+  await startOnRoad(page)
   await page.keyboard.press('f')
   await page.evaluate(() => {
     const { view, ride } = window.aether

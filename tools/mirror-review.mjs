@@ -1,5 +1,6 @@
 // Read back the two live rear views in a paused benchmark build. All GPU
 // readbacks and draw counters stay outside the timed ride and shipping game.
+import { startOnRoad } from './start-on-road.mjs'
 import { preview } from 'vite'
 import { launchChromium } from './browser-launch.mjs'
 import { strict as assert } from 'node:assert'
@@ -38,7 +39,7 @@ try {
   )
   await page.goto(server.resolvedUrls.local[0])
   await page.locator('#loading').waitFor({ state: 'detached', timeout: 60000 })
-  await page.keyboard.press('Enter')
+  await startOnRoad(page, 'keyboard')
   await page.keyboard.press('p')
   await page.addStyleTag({ content: 'body > :not(canvas){display:none!important}' })
   for (const [id, bar] of [

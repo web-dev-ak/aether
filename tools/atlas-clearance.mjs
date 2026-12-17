@@ -1,5 +1,6 @@
 // Inspect real rider/Atlas meshes at both locks. This is an in-engine review,
 // not an FPS benchmark. Geometry and control deltas live in the Vitest sweep.
+import { startOnRoad } from './start-on-road.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { preview } from 'vite'
@@ -42,7 +43,7 @@ try {
   console.log('Reviewing', server.resolvedUrls.local[0])
   await page.goto(server.resolvedUrls.local[0])
   await page.locator('#loading').waitFor({ state: 'detached' })
-  await page.locator('[data-do=start]').click()
+  await startOnRoad(page)
   await page.keyboard.press('p')
   await page.addStyleTag({ content: 'body > :not(canvas){display:none!important}' })
   await page.evaluate(() => {

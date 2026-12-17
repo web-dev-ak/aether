@@ -1,3 +1,4 @@
+import { startOnRoad } from './start-on-road.mjs'
 import { newRun } from './run-output.mjs'
 const outputDir = newRun('offroad')
 import { launchChromium } from './browser-launch.mjs'
@@ -49,7 +50,7 @@ const key = page.keyboard
 try {
   await page.goto(process.env.URL || 'http://127.0.0.1:5180/')
   await ready()
-  await key.press('Enter')
+  await startOnRoad(page, 'keyboard')
   await key.down('w')
   await key.down('d')
   await wait(() => window.aether.ride.state.d > 7)

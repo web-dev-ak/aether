@@ -1,3 +1,4 @@
+import { startOnRoad } from './start-on-road.mjs'
 import { newRun } from './run-output.mjs'
 const outputDir = newRun('soak')
 import { launchChromium } from './browser-launch.mjs'
@@ -16,7 +17,7 @@ const seconds = Number(process.argv[2] || 90)
 try {
   await page.goto('http://127.0.0.1:5180/' + (fjord ? '?ride=fjord' : ''))
   await page.locator('#loading').waitFor({ state: 'detached', timeout: 30000 })
-  await page.keyboard.press('Enter')
+  await startOnRoad(page, 'keyboard')
   await page.keyboard.press('f')
   await page.evaluate(() => {
     const a = window.aether
