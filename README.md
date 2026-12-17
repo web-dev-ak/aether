@@ -8,7 +8,9 @@ Choose how you want to ride:
 - **Off Road** opens four separate, seeded free-roam maps: Caucasus Steppe, Icelandic Highlands, Patagonian Steppe and Chachuna Valley. Follow the dirt trail, leave it whenever you want, or turn it off before riding. The terrain keeps generating in any direction. [How Off Road works](docs/benchmarks/m10-offroad-mode/README.md).
 - **Continue** restores your latest ride, including an off-trail position. Browsing a different map does not change your saved ride.
 
-While riding, **Pause** gives you **Resume Ride**. Use **Ride Setup** for camera, weather and time. Auto-ride is available on paved routes; Off Road is manual. Open **Settings** for preferences, or **Controls** for driving help and rebinding.
+While riding, **Pause** gives you **Resume Ride**. Use **Ride Setup** for camera, weather and time. Auto-ride is only available in On Road. Open **Settings** for preferences, or **Controls** for driving help and rebinding.
+
+To see the aurora in either mode, try clear weather at 22:00 and look northeast or southwest.
 
 ![AETHER on Fjord Road](previews/range-fjord.jpg)
 
@@ -39,7 +41,7 @@ npm run build
 npm run preview
 ```
 
-The production site is written to `dist/`. After building, run `npm run check:first-ride-menu` to verify entry, pause, quick setup, and saved-ride navigation, or `npm run check:world-menu` for Route Atlas previews and selection. Run `npm run check:offroad-mode` for the separate selector, free-roam start and save/continue. Run `npm run check:handling` for a browser check of burnout, drifting, recovery and tunnel lighting. Browser checks default to Edge on Windows and Playwright-managed Chromium on macOS and Linux (`npx playwright install chromium`). Set `PW_CHANNEL` to select a browser channel or `PW_EXECUTABLE_PATH` to use an existing executable. Set `PW_SOFTWARE_WEBGL=1` for functional smoke checks on a machine without GPU acceleration, not for performance measurements.
+The production site is written to `dist/`. After building, run `npm run check:first-ride-menu` to verify entry, pause, quick setup, and saved-ride navigation, or `npm run check:world-menu` for Route Atlas previews and selection. Run `npm run check:offroad-mode` for the separate selector, free-roam start and save/continue. `npm run check:night-aurora` checks the sky shader in real WebGL against the pre-change version (Git history required). Run `npm run check:handling` for a browser check of burnout, drifting, recovery and tunnel lighting. Browser checks default to Edge on Windows and Playwright-managed Chromium on macOS and Linux (`npx playwright install chromium`). Set `PW_CHANNEL` to select a browser channel or `PW_EXECUTABLE_PATH` to use an existing executable. Set `PW_SOFTWARE_WEBGL=1` for functional smoke checks on a machine without GPU acceleration, not for performance measurements.
 
 Browser benchmarks and fresh captures go under `.source/runs/` by default. The checked-in previews and archived benchmarks support the [progress tracker](PROGRESS.md) and [performance reports](PERFORMANCE.md). The [wheel-by-wheel surface study](docs/benchmarks/m3-wheel-surface/README.md) records the split-grip change and the next manual dry/wet comparison.
 

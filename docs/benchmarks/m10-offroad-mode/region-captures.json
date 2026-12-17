@@ -1,0 +1,117 @@
+{
+  "visuals": "Actual off-road terrain renderer in dedicated lightbox (no ride UI)",
+  "seed": 9781,
+  "results": {
+    "offroad-caucasus.webp": {
+      "seed": 9781,
+      "region": 0,
+      "pose": [
+        -346,
+        -16,
+        15,
+        -10,
+        135
+      ],
+      "eye": [
+        -95.53482782429195,
+        75.88802848047189,
+        -346
+      ],
+      "target": [
+        -107.77953003361162,
+        61.60435713582365,
+        -481
+      ],
+      "groups": 59,
+      "triangles": 59817,
+      "calls": 24,
+      "bytes": 24556,
+      "sha256": "21e405382c53de89d7bdceef1fd9391b1dc3ddf7273d152bdfb87363d7748ea7"
+    },
+    "offroad-iceland.webp": {
+      "seed": 9781,
+      "region": 1,
+      "pose": [
+        -510,
+        14,
+        13,
+        9,
+        108
+      ],
+      "eye": [
+        -11.742525500326394,
+        1.96660089471718,
+        -510
+      ],
+      "target": [
+        -23.828474243403484,
+        -7.315090602843726,
+        -618
+      ],
+      "groups": 59,
+      "triangles": 61401,
+      "calls": 27,
+      "bytes": 19678,
+      "sha256": "d920c4a3331c0a7a6e48e4685060eccacbc170b9fde4c58314cff374539e5ca4"
+    },
+    "offroad-patagonia.webp": {
+      "seed": 9781,
+      "region": 2,
+      "pose": [
+        -632,
+        22,
+        17,
+        -15,
+        170
+      ],
+      "eye": [
+        -75.58511350265151,
+        20.324198390989704,
+        -632
+      ],
+      "target": [
+        -155.08332684019163,
+        -1.7561829624595025,
+        -802
+      ],
+      "groups": 59,
+      "triangles": 54262,
+      "calls": 22,
+      "bytes": 22978,
+      "sha256": "ccffa3e03ef6920cf96d30dda43b2712a3b706c1b5284cf061127fa0f3a5d596"
+    },
+    "offroad-chachuna.webp": {
+      "seed": 9781,
+      "region": 3,
+      "pose": [
+        -970,
+        -9,
+        16,
+        -3,
+        145
+      ],
+      "eye": [
+        148.88736601350868,
+        113.1263464642936,
+        -970
+      ],
+      "target": [
+        167.8975513485815,
+        88.28220924202911,
+        -1115
+      ],
+      "groups": 59,
+      "triangles": 69001,
+      "calls": 31,
+      "bytes": 27710,
+      "sha256": "78cd082821c3977d9df157729f4cc88b98cf33ad2122215ce74301131206e989"
+    }
+  },
+  "errors": [],
+  "source": {
+    "src/offroad-world.ts": "fd08437e946118291334d6372e9ef6fef86e33d0c90032378c65c3a8cdfd8a08",
+    "src/offroad-terrain.ts": "ce9fe33822d21ffa3362d3cb4ca8a25c95d88055596073867a45eaf3f850af5d",
+    "src/offroad-mesh.ts": "b1b926d25556a8e3f3c6eae6d87b9bb9bd980df8170e965fff308f4f2099f1bd"
+  },
+  "revision": "8ec2ebeec738fa08e32f7c2e301a739035101e15"
+}

@@ -55,6 +55,7 @@
     "test:menu": "node tools/menu.mjs",
     "check:world-menu": "node tools/world-menu.mjs",
     "check:offroad-mode": "node tools/offroad-mode-smoke.mjs",
+    "check:night-aurora": "node tools/night-aurora.mjs",
     "check:first-ride-menu": "node tools/first-ride-menu.mjs",
     "test:production": "node tools/production.mjs"
   },

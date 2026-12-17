@@ -1,0 +1,83 @@
+{
+  "production": true,
+  "software": true,
+  "touch": true,
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "previews": [
+    {
+      "region": "Caucasus Steppe",
+      "path": "/route-previews/offroad-caucasus.svg",
+      "width": 1440,
+      "height": 900,
+      "alt": "Illustration of a dirt track through sunlit golden ridges."
+    },
+    {
+      "region": "Icelandic Highlands",
+      "path": "/route-previews/offroad-iceland.svg",
+      "width": 1440,
+      "height": 900,
+      "alt": "Illustration of a volcanic gravel trail among moss and glacial peaks."
+    },
+    {
+      "region": "Patagonian Steppe",
+      "path": "/route-previews/offroad-patagonia.svg",
+      "width": 1440,
+      "height": 900,
+      "alt": "Illustration of a sandy trail through Patagonian scrub below the Andes."
+    },
+    {
+      "region": "Chachuna Valley",
+      "path": "/route-previews/offroad-chachuna.svg",
+      "width": 1440,
+      "height": 900,
+      "alt": "Illustration of a winding track above the eroded gullies of Chachuna Valley."
+    }
+  ],
+  "actions": [
+    {
+      "label": "Fresh title offers the separate On Road and Off Road entries",
+      "ms": 24099
+    },
+    {
+      "label": "The existing 15 On Road choices remain selectable without writing a ride",
+      "ms": 24809
+    },
+    {
+      "label": "All four Off Road regions show distinct decoded previews, with Escape/Back leaving the save untouched",
+      "ms": 60375
+    },
+    {
+      "label": "Chachuna Valley starts a real ride with an Off Road save and the default visible trail",
+      "ms": 73339
+    },
+    {
+      "label": "Switching the draft back to On Road from Pause does not replace the active Off Road trip",
+      "ms": 78205
+    },
+    {
+      "label": "Continue restores the Off Road region, trail, bike, seed and both axes of the saved position",
+      "ms": 82101
+    },
+    {
+      "label": "Explicitly starting an On Road world returns to the original road ride mode",
+      "ms": 86434
+    }
+  ],
+  "errors": [],
+  "offroad": {
+    "place": "Chachuna Valley",
+    "speed": 15
+  },
+  "continued": {
+    "place": "Chachuna Valley",
+    "speed": 15
+  },
+  "onroad": {
+    "place": "Golden Plains",
+    "speed": 14
+  },
+  "status": "passed"
+}

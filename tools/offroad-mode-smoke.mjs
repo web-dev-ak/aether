@@ -167,6 +167,20 @@ try {
   pass('Fresh title offers the separate On Road and Off Road entries')
 
   const pristine = await draftBase()
+  if (!touch && extended) {
+    await page.evaluate(() => document.activeElement?.blur())
+    await page.keyboard.press('Enter')
+    await mode('world')
+    assert.equal(
+      await button('world-onroad').getAttribute('aria-pressed'),
+      'true',
+    )
+    assert.equal((await title.textContent()).trim(), 'Endless Journey')
+    await back()
+    await mode('menu')
+    assert.deepEqual(await draftBase(), pristine)
+    pass('Fresh Enter from the document body opens the default On Road Atlas')
+  }
   await click('world-onroad')
   await mode('world')
   assert.equal(await ui.locator('button[data-do^="world-pick-"]').count(), 15)
@@ -358,6 +372,51 @@ try {
   pass(
     'Explicitly starting an On Road world returns to the original road ride mode',
   )
+  if (extended) {
+    // Check the converse preservation rule with a genuine road session.
+    if (!touch) {
+      await page.keyboard.down('w')
+      try {
+        await page.waitForFunction(
+          () => Number(document.querySelector('#speed')?.textContent) > 16,
+        )
+      } finally {
+        await page.keyboard.up('w')
+      }
+    }
+    await click('pause')
+    await mode('pause')
+    await click('menu')
+    await mode('menu')
+    const roadSave = await saved()
+    assert.equal(roadSave.c.offroad, 0)
+    assert.equal(roadSave.c.biome, 12)
+    await click('world-offroad')
+    await mode('world')
+    await click('offroad-pick-2')
+    assert.equal((await title.textContent()).trim(), 'Icelandic Highlands')
+    await back()
+    await mode('menu')
+    assert.deepEqual(await saved(), roadSave)
+    await page.reload()
+    await page.locator('#loading').waitFor({ state: 'detached' })
+    await mode('menu')
+    assert.deepEqual(await saved(), roadSave)
+    await click('resume')
+    await mode('ride')
+    const returned = await saved()
+    assert.equal(returned.c.offroad, 0)
+    assert.equal(returned.c.biome, 12)
+    assert.equal(returned.c.seed, roadSave.c.seed)
+    assert.equal(returned.c.bike, roadSave.c.bike)
+    assert.ok(
+      Math.hypot(returned.m.s - roadSave.m.s, returned.m.d - roadSave.m.d) < 5,
+    )
+    report.roadContinued = await location('Golden Plains')
+    pass(
+      'A real On Road save survives browsing/cancelling Off Road and a full reload and Continue',
+    )
+  }
   assert.deepEqual(report.errors, [])
   report.status = 'passed'
 } catch (error) {

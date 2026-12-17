@@ -2,7 +2,7 @@
 
 **Active work · Dedicated off-road free roam.** [Design and verification](docs/benchmarks/m10-offroad-mode/README.md). Off Road offers four seeded regions, optional dirt trails and travel on both terrain axes, separate from leaving an existing road. A desktop production candidate passed live trail departure, reload and Continue; reference quality and physical-device checks remain open.
 
-**Parallel work · Night aurora.** [Sky checks](docs/benchmarks/m4-night-aurora/README.md). Share Night Highway’s aurora across road and off-road maps at night, with daylight unchanged and visibility still governed by cloud and haze.
+**Verified slice · Night aurora.** [Sky checks](docs/benchmarks/m4-night-aurora/README.md). The Night Highway curtain is now shared by road and off-road maps. A controlled 19-profile shader check verified a visible curtain at night, unchanged daylight and dimming through cloud and haze. Full scene coverage remains open.
 
 **Latest fix · Atlas rear-shock mounts.** [Model and motion evidence](docs/benchmarks/m6-atlas-rear-shock/README.md). Frame and swingarm brackets now visibly pin the shock at both ends. Both mounts stayed aligned in 107 sampled rear suspension poses; simulation physics is unchanged and road-speed review remains open.
 
