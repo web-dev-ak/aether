@@ -482,6 +482,8 @@ export class Landscape extends Materials {
           g.setAttribute('uv', attr(new Float32Array(uv), 2))
           g.setIndex(idx)
           g.setAttribute('crop', new T.InstancedBufferAttribute(new Float32Array(crop), 2))
+          g.setAttribute('cardRank', new T.Float32BufferAttribute([0,0,0,0,1,1,1,1,2,2,2,2], 1))
+          g.setAttribute('detailActive', new T.InstancedBufferAttribute(new Float32Array(subset.length), 1).setUsage(T.DynamicDrawUsage))
           batch(g, wide ? this.broad : this.pine, subset, undefined, wide ? 'grove' : name)
         }
       } else if (name === 'windmill')

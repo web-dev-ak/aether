@@ -1,7 +1,7 @@
 import * as T from 'three'
 import type { Assets } from './assets'
 import { pavement } from './pavement'
-import { crownMotion } from './foliage'
+import { crownMotion, lodCoverage } from './foliage'
 const frag = (m: T.MeshStandardMaterial, code: string, values: Record<string, T.IUniform>) => {
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, values)
@@ -37,7 +37,7 @@ function wind(
     s.vertexShader =
       'uniform float clock,wind;\n' +
       (tree
-        ? 'attribute vec2 crop;uniform float firReach,leafPass;varying float farWeight;\n' +
+        ? 'attribute vec2 crop;attribute float detailActive,cardRank;uniform float firReach,leafPass;varying float farWeight,treeRange,cardWeight;\n' +
           crownMotion
         : '') +
       s.vertexShader.replace(
@@ -46,7 +46,10 @@ function wind(
           (tree
             ? `vMapUv.x=mix(crop.x,crop.y,uv.x);
         vec3 root=(modelMatrix*instanceMatrix[3]).xyz;
-        farWeight=leafPass<0.?1.:1.-closeTree(root,firReach);
+        float treeDistance=length(root.xz-cameraPosition.xz);
+        farWeight=leafPass<0.?1.:1.-detailActive*closeTree(root,firReach);
+        treeRange=1.-smoothstep(584.,720.,treeDistance);
+        cardWeight=cardRank<1.5?1.:1.-smoothstep(92.,182.,treeDistance);
         transformed.xz*=.88+.12*farWeight;
         transformed.xz+=sway(root,position.y,clock,wind);
         if(farWeight<.005)transformed=vec3(0.);`
@@ -62,19 +65,25 @@ function wind(
     m.onBeforeCompile = (s, r) => {
       setup.call(m, s, r)
       s.fragmentShader =
-        'uniform float frost; varying float farWeight;\n' +
+        'uniform float frost; varying float farWeight,treeRange,cardWeight;\n' + lodCoverage +
         s.fragmentShader.replace(
           '#include <color_fragment>',
           `
       #include <color_fragment>
       float crown=smoothstep(.04,.82,vMapUv.y);
-      diffuseColor.a*=smoothstep(.02,.75,farWeight);
       diffuseColor.rgb*=mix(vec3(.78,.84,.97),vec3(2.37,2.16,1.87),crown);
       float warm=smoothstep(1.15,2.,vColor.r/max(.01,vColor.g));
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.25,.62,.13)))*normalize(vColor.rgb)*2.1,warm*.52);
       diffuseColor.rgb=mix(diffuseColor.rgb,diffuse*vec3(.37,.48,.62),frost*smoothstep(.02,.24,vMapUv.y)*.68);
       `,
         )
+      s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', `
+        #include <alphatest_fragment>
+        if(min(farWeight,min(treeRange,cardWeight))<.999){
+          float lodSample=treeThreshold();
+          if(lodSample<1.-farWeight||lodSample>=min(treeRange,cardWeight))discard;
+        }
+      `)
     }
   }
   if (!tree) {
