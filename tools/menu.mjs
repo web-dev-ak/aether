@@ -1,11 +1,11 @@
 import { newRun } from './run-output.mjs'
 const outputDir = newRun('menu')
-import { chromium } from '@playwright/test'
+import { launchChromium } from './browser-launch.mjs'
 import { preview } from 'vite'
 import assert from 'node:assert/strict'
 
 const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
-const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'msedge' })
+const browser = await launchChromium()
 const errors = []
 const corners = ['top-right', 'top-left', 'bottom-right', 'bottom-left']
 

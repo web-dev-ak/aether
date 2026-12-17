@@ -1,11 +1,11 @@
 import { newRun } from './run-output.mjs'
 const outputDir = newRun('orbit')
 // Exercise the recorded low side orbit, both direction changes and a chunk seam.
-import { chromium } from '@playwright/test'
+import { launchChromium } from './browser-launch.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import sharp from 'sharp'
-const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'msedge' })
+const browser = await launchChromium()
 const page = await browser.newPage({ viewport: { width: 1920, height: 911 } })
 const errors = []
 page.on('pageerror', (e) => errors.push(e.message))

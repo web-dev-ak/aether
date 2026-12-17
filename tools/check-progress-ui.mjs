@@ -1,10 +1,10 @@
 import { strict as assert } from 'node:assert'
-import { chromium } from '@playwright/test'
+import { launchChromium } from './browser-launch.mjs'
 import { pathToFileURL } from 'node:url'
 import { newRun, saveJSON } from './run-output.mjs'
 
 const folder = newRun('tracker')
-const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'msedge' })
+const browser = await launchChromium()
 const results = []
 try {
   for (const [width, height] of [

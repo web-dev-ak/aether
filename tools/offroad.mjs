@@ -1,10 +1,10 @@
 import { newRun } from './run-output.mjs'
 const outputDir = newRun('offroad')
-import { chromium } from '@playwright/test'
+import { launchChromium } from './browser-launch.mjs'
 import assert from 'node:assert/strict'
 import { writeFileSync } from 'node:fs'
 
-const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'msedge' })
+const browser = await launchChromium()
 const page = await browser.newPage({ viewport: { width: 1440, height: 850 } })
 const errors = []
 const samples = []

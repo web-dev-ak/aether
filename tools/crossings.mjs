@@ -1,5 +1,5 @@
 import { preview } from 'vite'
-import { chromium } from '@playwright/test'
+import { launchChromium } from './browser-launch.mjs'
 import { gzipSync } from 'node:zlib'
 import { writeFileSync } from 'node:fs'
 import { newRun, identify, inventory, saveJSON } from './run-output.mjs'
@@ -12,7 +12,7 @@ const count = 20
 const outDir = '.source/bench-build'
 const dir = newRun('crossings')
 const server = await preview({ build: { outDir }, preview: { host: '127.0.0.1', port: 0 } })
-const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'msedge' })
+const browser = await launchChromium()
 const errors = []
 try {
   const page = await browser.newPage({

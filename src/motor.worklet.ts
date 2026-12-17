@@ -1,21 +1,21 @@
-import { Engine, idleInput } from './engine'
+import { MotorEvents } from './motor-events'
 declare const sampleRate: number
+declare const currentFrame: number
 declare class AudioWorkletProcessor {
   port: MessagePort
 }
 declare function registerProcessor(name: string, cls: typeof AudioWorkletProcessor): void
 
 class Combustion extends AudioWorkletProcessor {
-  engine = new Engine(sampleRate)
-  input = idleInput
+  private readonly motor = new MotorEvents(sampleRate)
   constructor() {
     super()
     this.port.onmessage = ({ data }) => {
-      this.input = data
+      this.motor.post(data)
     }
   }
   process(_: Float32Array[][], outputs: Float32Array[][]) {
-    this.engine.process(this.input, outputs[0][0], outputs[1][0])
+    this.motor.render(currentFrame, outputs[0][0], outputs[1][0])
     return true
   }
 }

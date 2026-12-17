@@ -1,4 +1,4 @@
-import { chromium } from '@playwright/test'
+import { launchChromium } from './browser-launch.mjs'
 import { preview } from 'vite'
 import { newRun, saveJSON } from './run-output.mjs'
 import assert from 'node:assert/strict'
@@ -89,7 +89,7 @@ const vergeViews = [
   ['ghats', 7370, 14, 3.6, 1.36, 7.7, 0.53, 5],
   ['moor', 8120, 16.5, -3.85, 1.08, -7, 0.49, 5],
 ]
-const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'msedge' })
+const browser = await launchChromium()
 const server = await preview({
   build: { outDir: '.source/bench-build' },
   preview: { host: '127.0.0.1', port: 0 },

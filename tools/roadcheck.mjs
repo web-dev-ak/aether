@@ -1,9 +1,9 @@
 import { newRun } from './run-output.mjs'
 const outputDir = newRun('roadcheck')
-import { chromium } from '@playwright/test'
+import { launchChromium } from './browser-launch.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-const b = await chromium.launch({ channel: process.env.PW_CHANNEL || 'msedge' })
+const b = await launchChromium()
 const p = await b.newPage({ viewport: { width: 1440, height: 850 } })
 const errors = []
 p.on('pageerror', (e) => errors.push(e.message))

@@ -41,10 +41,10 @@ export function atlasWheels({ add, hub, ctr, w, torus, rot, move, extr, cyl, pip
         24,
       )
     }
-    hub('sidewall', 'rubber', pipe(265, 261, 3, 52), d * (w - 0.5))
-    hub('sidewall', 'tread', pipe(253, 251, 3, 52), d * (w - 0.6))
-    hub('flange', 'titanium', cyl(57, 9, 24), d * w * 0.56)
-    hub('bearing', 'frame', pipe(38, 24, 9, 24), d * (w + 2))
+    // Keep one raised bead per side; reserve close-up detail for the light assemblies.
+    hub('sidewall', 'tread', pipe(254, 251, 3, 48), d * (w - 0.6))
+    hub('flange', 'titanium', cyl(57, 9, 18), d * w * 0.56)
+    hub('bearing', 'frame', pipe(38, 24, 9, 16), d * (w + 2))
     // Two crossed spoke families per side, each tensioned at the rim.
     for (const sign of [-1, 1]) {
       const a = sign * 0.76,
@@ -68,7 +68,7 @@ export function buildAtlas({
   rot,
   pipe,
   cyl,
-  tube,
+  tube: fullTube,
   axle,
   side,
   extr,
@@ -86,6 +86,8 @@ export function buildAtlas({
   // Keep a single chamfer on small stamped parts, saving the bevel budget
   // for the head castings and the rounded edges beside the rider.
   const box = (x, y, z, b = 0) => roundedBox(x, y, z, b, b <= 5 ? 1 : 2)
+  const tube = (r, ...path) =>
+    r <= 6 ? 'tube(' + pts(path) + ',r=' + r + ',segs=8)' : fullTube(r, ...path)
   const face = (d, x, y, z) => rot(0, 90 * d, 0) + move(x * d, y, z)
   const front = (x, y, z) => rot(-90, 0, 0) + move(x, y, z)
   const back = (x, y, z) => rot(90, 0, 0) + move(x, y, z)
@@ -123,7 +125,7 @@ export function buildAtlas({
     const v = branch.clone().cross(u)
     const perp = (p) => p.clone().addScaledVector(axis, -axis.dot(p))
     const slope = perp(branch)
-    const seam = loop(24, (a, i) => {
+    const seam = loop(18, (a, i) => {
       const p = u
         .clone()
         .multiplyScalar(throat * Math.cos(a))
@@ -172,7 +174,7 @@ export function buildAtlas({
       [d * 86, -124, 209],
       [d * 44, -230, 225],
     ])
-    add('header', 'titanium', tube(23, ...route))
+    add('header', 'titanium', tube(23, ...simplify(route)))
     add('heatTint', 'bronze', tube(24, ...route.slice(0, 9)))
     for (const i of [6, 11, 21])
       add(
@@ -191,13 +193,55 @@ export function buildAtlas({
       const y = bankY(d),
         place = (x) => face(d, x, y, 502)
       add('barrel', 'alloy', cyl(99, 156, 24) + place(213))
-      add('fin', 'titanium', cyl(107, 4, 24) + ' | array(8,(0,0,11))' + place(190))
+      add('fin', 'titanium', cyl(107, 4, 20) + ' | array(8,(0,0,11))' + place(190))
       add('headSeal', 'rubber', box(17, 222, 175, 8) + move(d * 282, y, 503))
       add('cylinderHead', 'metal', box(84, 216, 173, 29) + move(d * 311, y, 503))
       add('valveCover', 'frame', box(44, 203, 156, 20) + move(d * 345, y, 503))
-      add('coverInset', 'alloy', box(9, 171, 92, 4) + move(d * 366, y, 503))
-      for (const z of [477, 493, 509, 525])
-        add('rib', 'titanium', box(6, 139, 5) + move(d * 372, y, z))
+      // Stepped die-cast rocker cover. The ribs run into a protected
+      // inspection cap, rather than four disconnected bars on a flat box.
+      const cap = (x, h = 0) => face(d, x, y + 24, 502 + h)
+      const plate = [
+        [-87, -24],
+        [-72, -45],
+        [38, -45],
+        [80, -27],
+        [88, -9],
+        [88, 14],
+        [68, 41],
+        [-34, 49],
+        [-82, 31],
+      ]
+      const inset = (factor, x, depth) =>
+        side(
+          plate.map(([u, v]) => [y + u * factor, 502 + v * factor]),
+          depth,
+          d * x,
+        )
+      add('coverLip', 'titanium', inset(1, 367, 5))
+      add('coverInset', 'alloy', inset(0.929, 370, 5))
+      for (const k of [-1, 0, 1]) {
+        const z = 502 + 19 * k
+        add(
+          'rib',
+          'titanium',
+          side(
+            [
+              [y - 71, z - 5],
+              [y - 41, z - 5],
+              [y + 25, z - 1],
+              [y + 26, z + 3],
+              [y - 37, z + 2],
+              [y - 63, z + 2],
+            ],
+            7,
+            d * 373,
+          ),
+        )
+      }
+      add('inspectionCap', 'frame', cyl(33, 8, 20) + cap(375))
+      add('inspectionRim', 'titanium', pipe(29, 25, 5, 20) + cap(378))
+      add('inspectionPlug', 'alloy', cyl(20, 7, 6) + cap(378))
+      add('inspectionKey', 'metal', box(4, 21, 4) + rot(40, 0, 0) + move(382 * d, y + 24, 502))
       for (const i of both)
         for (const j of both) bolt('headBolt', face(d, 364, y + i * 75, 503 + j * 55), 1.35)
       add(
@@ -429,6 +473,50 @@ export function buildAtlas({
       bolt('guardStud', face(d, x, y, z), 1.2)
   }
 
+  function indicator(d, rear = false) {
+    // Work in the lamp frame so each chevron sits proud of its own
+    // lens, on both the swept front units and the rear stalks.
+    const axis = rear ? -1 : 1
+    const at = (depth) =>
+      rot(90, 0, 0) +
+      move(0, depth * axis, 0) +
+      rot(0, 0, rear ? 0 : -d * 16) +
+      (rear ? move(d * 171, -985, 751) : move(d * 230, 632, 933))
+    const outline = [
+      [-33, 6],
+      [-28, 12],
+      [18, 12],
+      [33, 6],
+      [38, -1],
+      [27, -11],
+      [-24, -11],
+      [-33, -6],
+    ]
+    const lens = (scale, depth) =>
+      extr(
+        outline.map(([x, z]) => [x * d * scale, z * scale]),
+        depth,
+      )
+    add('signalHousing', 'ceramic', lens(1, 23) + at(0))
+    add('signalLip', 'metal', lens(0.91, 4) + at(11))
+    add('signalShade', 'alloy', lens(0.86, 4) + at(13))
+    for (const dx of [-15, 0, 15])
+      add(
+        'indicator',
+        'amber',
+        extr(
+          [
+            [-9, 7],
+            [1, 7],
+            [11, 0],
+            [1, -7],
+            [-9, -7],
+            [-1, 0],
+          ].map(([x, z]) => [d * (x + dx), z]),
+          4,
+        ) + at(15),
+      )
+  }
   function frontEnd() {
     // Broad shoulders and a narrow waist at the rider's knees.
     add(
@@ -469,8 +557,28 @@ export function buildAtlas({
     add('filler', 'rubber', cyl(67, 14, 36) + fuel)
     add('filler', 'metal', pipe(64, 47, 9, 40) + move(0, 0, 7) + fuel)
     add('filler', 'frame', cyl(47, 10, 36) + move(0, 0, 6) + fuel)
-    add('filler', 'titanium', box(58, 72, 10, 4) + move(0, 5, 14) + fuel)
-    add('key', 'alloy', box(30, 6, 2) + move(0, 3, 19) + fuel)
+    // Flush-lock filler. The key recess and the hinge share the cap's datum.
+    add('filler', 'titanium', cyl(39, 5, 32) + move(0, 0, 13) + fuel)
+    add(
+      'fillerLatch',
+      'alloy',
+      extr(
+        [
+          [-19, -29],
+          [19, -29],
+          [24, 3],
+          [14, 19],
+          [-14, 19],
+          [-24, 3],
+        ],
+        4,
+      ) +
+        move(0, 0, 16) +
+        fuel,
+    )
+    add('fillerHinge', 'metal', cyl(4, 32, 10) + axle + move(0, -26, 19) + fuel)
+    add('fillerLock', 'metal', cyl(12, 4, 18) + move(0, 3, 19) + fuel)
+    add('key', 'alloy', box(17, 4, 2) + move(0, 3, 21) + fuel)
     for (const [x, y] of loop(6, (a) => [Math.sin(a) * 55, Math.cos(a) * 55]))
       bolt('capScrew', move(x, y, 12) + fuel, 0.75)
     for (const d of both) {
@@ -562,8 +670,37 @@ export function buildAtlas({
           242 * d,
         ),
       )
-      for (const y of [223, 253, 283, 313])
-        add('louvre', 'frame', tube(5, [d * 254, y, 785], [d * 254, y + 16, 839]))
+      for (const y of [221, 251, 281, 311]) {
+        // Folded vanes cast a thin shadow under the exposed leading edge.
+        add(
+          'louvre',
+          'frame',
+          side(
+            [
+              [y - 5, 784],
+              [y + 7, 786],
+              [y + 25, 840],
+              [y + 12, 838],
+            ],
+            11,
+            d * 254,
+          ),
+        )
+        add(
+          'louvreEdge',
+          'titanium',
+          side(
+            [
+              [y + 2, 787],
+              [y + 5, 787],
+              [y + 22, 837],
+              [y + 19, 837],
+            ],
+            3,
+            d * 260,
+          ),
+        )
+      }
       add(
         'lowerTrim',
         'metal',
@@ -660,7 +797,7 @@ export function buildAtlas({
         tube(16, [d * 107, 421, 819], [d * 142, 621, 913], [d * 128, 701, 936]),
       )
       add('indicatorStem', 'alloy', tube(10, [d * 149, 598, 926], [d * 225, 629, 931]))
-      add('indicator', 'amber', box(55, 26, 21, 7) + rot(0, 0, -d * 16) + move(d * 230, 632, 933))
+      indicator(d)
     }
     add(
       'mask',
@@ -733,9 +870,9 @@ export function buildAtlas({
       skin(
         [
           [772, 902, 164, 73, 45],
-          [822, 911, 155, 59, 47],
-          [847, 905, 107, 30, 31],
-          [861, 898, 49, 10, 10],
+          [812, 898, 155, 56, 42],
+          [832, 883, 116, 26, 27],
+          [840, 875, 48, 9, 10],
         ],
         0.5,
         16,
@@ -774,32 +911,59 @@ export function buildAtlas({
       add('headlight', 'frame', surround(1.12, 810, 54))
       add('reflector', 'metal', surround(1.02, 837, 7))
       add('headlight', 'glass', surround(0.96, 841, 6))
-      const lens = front(d * 80, 846, 940)
-      add('projector', 'alloy', cyl(38, 9, 24) + lens)
-      add('projector', 'titanium', pipe(32, 27, 14, 24) + lens)
-      add('projector', 'glass', cyl(27, 11, 24) + lens)
-      add('beam', 'led', box(37, 13, 13, 4) + lens)
+      // A stepped bezel, recessed dark reflector and a domed glass lens.
+      // The optical axis clears both the lower chin and the upper eyebrow.
+      const lens = (y) => front(d * 83, y, 935)
+      add('projector', 'alloy', cyl(35, 13, 24) + lens(846))
+      add('projectorRim', 'titanium', pipe(32, 28, 8, 24) + lens(851))
+      add('reflectorRing', 'metal', pipe(27, 24, 5, 24) + lens(852))
+      add(
+        'projector',
+        'glass',
+        turn(
+          [
+            [25, 0],
+            [24, 4],
+            [19, 7],
+            [11, 9],
+            [4, 10],
+          ],
+          24,
+        ) + lens(852),
+        68,
+      )
+      add('beam', 'led', cyl(11, 4, 16) + lens(862))
+      add('beam', 'led', pipe(21, 19, 2, 24) + lens(859))
+      const lightGuide = (points) =>
+        extr(
+          points.map(([x, z]) => [x * d, z]),
+          6,
+        ) +
+        rot(90, 0, 0) +
+        move(0, 847, 0)
       add(
         'daylight',
         'led',
-        extr(
-          [
-            [24, 956],
-            [114, 996],
-            [151, 995],
-            [147, 981],
-            [117, 981],
-            [56, 961],
-          ].map(([x, z]) => [x * d, z]),
-          6,
-        ) +
-          rot(90, 0, 0) +
-          move(0, 847, 0),
+        lightGuide([
+          [25, 956],
+          [111, 996],
+          [151, 995],
+          [146, 983],
+          [112, 983],
+          [49, 958],
+        ]),
       )
       add(
         'runningLight',
         'led',
-        tube(4, [d * 138, 846, 945], [d * 107, 846, 905], [d * 65, 846, 902]),
+        lightGuide([
+          [139, 947],
+          [144, 940],
+          [110, 898],
+          [52, 897],
+          [44, 905],
+          [105, 906],
+        ]),
       )
       add(
         'brow',
@@ -998,8 +1162,61 @@ export function buildAtlas({
       add('lock', 'tread', box(3, 5, 11) + move(0, j * 23, -10) + clip)
       for (const z of [621, 808]) bolt('rivet', rot(-90 * j, 0, 0) + at(60, j * 210, z))
     }
-    add('reflectorBase', 'ceramic', box(132, 9, 40, 4) + at(0, -211, 681))
-    add('reflector', 'lensRed', box(121, 8, 28, 3) + at(0, -217, 681))
+    // Folded rear channels and replaceable reflectors stay with the case,
+    // not the rack, when the player changes the luggage configuration.
+    const rearFace = (outline, y, h) =>
+      extr(
+        outline.map(([x, z]) => [d * x, z]),
+        h,
+      ) +
+      rot(90, 0, 0) +
+      at(0, y, 0)
+    for (const z of [715, 753, 791])
+      add(
+        'fold',
+        'aluminium',
+        rearFace(
+          [
+            [-64, z + 9],
+            [-23, z - 4],
+            [19, z - 4],
+            [64, z + 9],
+            [18, z + 4],
+            [-22, z + 4],
+          ],
+          -210,
+          7,
+        ),
+      )
+    add(
+      'reflectorBase',
+      'ceramic',
+      rearFace(
+        [
+          [-71, 704],
+          [71, 704],
+          [59, 662],
+          [-59, 662],
+        ],
+        -211,
+        11,
+      ),
+    )
+    for (const j of both)
+      add(
+        'reflector',
+        'lensRed',
+        rearFace(
+          [
+            [4 * j, 697],
+            [61 * j, 697],
+            [52 * j, 669],
+            [4 * j, 669],
+          ],
+          -218,
+          9,
+        ),
+      )
     add('badge', 'frame', box(6, 131, 48, 2) + at(101, 0, 719))
     add(
       'badge',
@@ -1182,33 +1399,74 @@ export function buildAtlas({
         tube(10, [d * 112, -812, 808], [d * 88, -1006, 734], [d * 70, -1030, 628]),
       )
       add('indicatorStem', 'ceramic', tube(9, [d * 59, -973, 753], [d * 168, -982, 752]))
-      add('indicator', 'amber', box(52, 25, 19, 7) + move(d * 171, -985, 751))
+      indicator(d, true)
       luggage(d)
     }
     add('rail', 'titanium', tube(12, [-154, -1090, 906], [154, -1090, 906]))
     add('rackStripe', 'carbon', box(23, 186, 6, 2) + move(-48, -966, 919) + ' | array(3,(48,0,0))')
-    add('tailLight', 'ceramic', box(242, 93, 82, 19) + move(0, -951, 829))
-    add('lens', 'lensRed', box(218, 27, 61, 12) + move(0, -994, 830))
+    // Clipped wraparound tail lamp with a dark central separator and paired
+    // light guides. Keep the brake material on both banks for the live control.
+    const lens = (scale, y, depth) =>
+      extr(
+        [
+          [-126, 24],
+          [-106, 39],
+          [106, 39],
+          [126, 24],
+          [96, -33],
+          [65, -40],
+          [-65, -40],
+          [-96, -33],
+        ].map(([x, z]) => [x * scale, z * scale]),
+        depth,
+      ) + back(0, y, 829)
+    add('tailLight', 'ceramic', lens(1, -951, 93))
+    add('lensRim', 'titanium', lens(0.925, -994, 15))
+    add('lens', 'lensRed', lens(0.883, -1000, 15))
     for (const d of both) {
+      const trace = (pts, y = -1009) =>
+        extr(
+          pts.map(([x, z]) => [x * d, z]),
+          5,
+        ) + back(0, y, 829)
+      add(
+        'lightWell',
+        'alloy',
+        trace(
+          [
+            [7, 23],
+            [100, 23],
+            [79, -22],
+            [13, -27],
+          ],
+          -1007,
+        ),
+      )
       add(
         'runningLight',
         'brake',
-        tube(
-          6,
-          [d * 6, -1008, 846],
-          [d * 94, -1008, 846],
-          [d * 76, -1008, 819],
-          [d * 19, -1008, 819],
+        trace(
+          [
+            [8, 23],
+            [105, 23],
+            [82, -24],
+            [25, -24],
+            [20, -15],
+            [76, -15],
+            [91, 14],
+            [8, 14],
+          ],
+          -1010,
         ),
       )
       add(
         'brakeDiodes',
         'brake',
-        box(8, 6, 16) +
+        box(7, 6, 18) +
           rot(0, 18 * d, 0) +
-          move(d * 19, -1009, 831) +
-          ' | array(6,(' +
-          d * 11 +
+          move(19 * d, -1010, 829) +
+          ' | array(5,(' +
+          d * 13 +
           ',0,0))',
       )
     }
@@ -1240,8 +1498,8 @@ export function buildAtlas({
           [d * 389, 331, bars - 14],
           [d * 386, 393, bars - 6],
           [d * 341, 454, bars + 4],
-          [d * 229, 491, bars + 8],
-          [d * 153, 450, bars],
+          [d * 229, 470, bars + 8],
+          [d * 167, 427, bars],
         ),
       )
       add(
@@ -1256,18 +1514,29 @@ export function buildAtlas({
           [486, 190, 240, 1113, 1174],
         ]),
       )
+      // Sweep the guard strip on the same shoulder as the shell. A straight
+      // rail passed through it and produced disconnected metal dots at lock.
+      const edge = [
+        [385, 334, 1120],
+        [410, 360, 1130],
+        [404, 417, 1144],
+        [381, 453, 1150],
+        [332, 479, 1157],
+        [240, 489, 1157],
+      ]
+      add('guardStrip', 'metal', tube(4.2, ...edge.map(([x, y, z]) => [d * x, y, z])))
       add(
-        'guardStrip',
-        'metal',
-        tube(
-          4,
-          [d * 400, 381, 1142],
-          [d * 390, 426, 1156],
-          [d * 349, 463, 1163],
-          [d * 283, 485, 1168],
-        ),
+        'guardInset',
+        'frame',
+        panel(d, [
+          [353, 388, 404, 1104, 1123],
+          [376, 390, 411, 1096, 1124],
+          [415, 371, 403, 1094, 1134],
+          [452, 328, 379, 1102, 1141],
+          [482, 249, 302, 1130, 1151],
+        ]),
       )
-      bolt('guardBolt', face(d, 401, 396, 1127), 1.5)
+      bolt('guardBolt', face(d, 408, 396, 1120), 1.5)
       add('riser', 'alloy', tube(22, [d * 31, 408, 985], [d * 31, 406, bars - 20]))
       add('riser', 'titanium', cyl(23, 12, 16) + move(d * 31, 406, bars - 36))
       group('body')

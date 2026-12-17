@@ -14,7 +14,7 @@ export class Spray {
     slip: { value: 0 },
     strength: { value: 0 },
     light: { value: 0 },
-    dust: { value: 0 },
+    dust: { value: new T.Vector2() },
   }
   particles: T.Points
   constructor() {
@@ -29,8 +29,9 @@ export class Spray {
       depthWrite: false,
       vertexShader: `
       uniform float phase,speed,slip,strength,frontFlow;
-      uniform vec2 axles;
+      uniform vec2 axles,dust;
       varying float alpha;
+      varying float dustTint;
       void main(){
         float rear=step(.27,position.y);
         float t=fract(position.x+phase*(2.7+1.15*position.z));
@@ -43,14 +44,15 @@ export class Spray {
         gl_Position=projectionMatrix*view;
         gl_PointSize=clamp((4.+26.*t+position.z*8.)/max(.35,-view.z),1.,42.);
         alpha=mix(.06*frontFlow,.35*strength,rear)*(1.-t)*(1.-smoothstep(-1.,-.33,view.z));
+        dustTint=mix(dust.x,dust.y,rear);
       }`,
       fragmentShader: `
-      varying float alpha;
-      uniform float light,dust;
+      varying float alpha,dustTint;
+      uniform float light;
       void main(){
         vec2 r=gl_PointCoord-.5;
         float fade=1.-smoothstep(.025,.49,length(r));
-        vec3 tint=mix(vec3(.55,.65,.72),vec3(.44,.27,.136),dust);
+        vec3 tint=mix(vec3(.55,.65,.72),vec3(.44,.27,.136),dustTint);
         gl_FragColor=vec4(tint*light,alpha*fade);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -63,19 +65,23 @@ export class Spray {
     const { state: m, c } = ride,
       u = this.uniforms
     const [front, rear] = geometry[c.bike]
-    const dirt = ride.dirt
-    const wet = m.waterR * (1 - atm.snow)
+    const dirtF = Math.max(c.surface, m.looseF),
+      dirtR = Math.max(c.surface, m.looseR)
+    const wetF = m.waterF * (1 - atm.snow),
+      wetR = m.waterR * (1 - atm.snow)
     const speed = Math.max(m.v, m.burnout * m.wheelR)
-    const loose = Math.max(dirt * 0.73, atm.snow * 0.47) * (1 - tunnelCover(m.s, m.d, c.width))
-    u.strength.value = clamp((speed - 4) / 19) * Math.max(wet, loose)
-    u.frontFlow.value = clamp((m.v - 4) / 19) * Math.max(m.waterF * (1 - atm.snow), loose)
+    const exposed = 1 - tunnelCover(m.s, m.d, c.width)
+    u.strength.value =
+      clamp((speed - 4) / 19) * Math.max(wetR, Math.max(dirtR * 0.73, atm.snow * 0.47) * exposed)
+    u.frontFlow.value =
+      clamp((m.v - 4) / 19) * Math.max(wetF, Math.max(dirtF * 0.73, atm.snow * 0.47) * exposed)
     this.particles.visible = !park && Math.max(u.strength.value, u.frontFlow.value) > 0.028
     if (!this.particles.visible) return
     u.phase.value = m.clock
     u.speed.value = speed
     u.slip.value = clamp(Math.abs(m.slipR) * 2)
     u.axles.value.set(front, rear)
-    u.dust.value = dirt * (1 - wet) * (1 - atm.snow)
+    u.dust.value.set(dirtF * (1 - wetF) * (1 - atm.snow), dirtR * (1 - wetR) * (1 - atm.snow))
     u.light.value = 0.08 + atm.u.daylight.value * 0.77
   }
 }

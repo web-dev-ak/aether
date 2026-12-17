@@ -1,5 +1,5 @@
 import { preview } from 'vite'
-import { chromium } from '@playwright/test'
+import { launchChromium } from './browser-launch.mjs'
 import assert from 'node:assert/strict'
 import { newRun, saveJSON, inventory } from './run-output.mjs'
 const folder = newRun('streaming')
@@ -11,7 +11,7 @@ const results = []
 const errors = []
 let browser
 try {
-  browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'msedge' })
+  browser = await launchChromium()
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto(server.resolvedUrls.local[0])

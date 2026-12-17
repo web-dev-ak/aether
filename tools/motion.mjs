@@ -2,9 +2,9 @@ import { newRun } from './run-output.mjs'
 const outputDir = newRun('motion')
 // Record the real game canvas and the in-game audio bus using the browser.
 // Runs in a temporary Playwright profile and leaves player saves alone.
-import { chromium } from '@playwright/test'
+import { launchChromium } from './browser-launch.mjs'
 import assert from 'node:assert/strict'
-const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'msedge' })
+const browser = await launchChromium()
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true })
 const errors = []
 page.on('pageerror', (e) => errors.push(e.message))

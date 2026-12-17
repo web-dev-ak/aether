@@ -1,5 +1,5 @@
 import { preview } from 'vite'
-import { chromium } from '@playwright/test'
+import { launchChromium } from './browser-launch.mjs'
 import { gzipSync } from 'node:zlib'
 import { writeFileSync, readFileSync } from 'node:fs'
 import { newRun, identify, inventory, saveJSON } from './run-output.mjs'
@@ -17,7 +17,7 @@ const server = await preview({
   build: { outDir },
   preview: { host: '127.0.0.1', port: 0 },
 })
-const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'msedge' })
+const browser = await launchChromium()
 const base = server.resolvedUrls.local[0]
 const recording = !caps && process.env.RECORD_INPUT === '1'
 const replay = caps
@@ -53,6 +53,7 @@ try {
     ...identify(),
     ...(control && { sources: inventory('.source/m1-03-control-src'), trackedDiff: null }),
     browser: browser.version(),
+    ...(process.env.PW_SOFTWARE_WEBGL === '1' && { softwareWebGL: true }),
     seconds,
     warmup,
     variants,

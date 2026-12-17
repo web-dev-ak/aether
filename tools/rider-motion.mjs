@@ -1,7 +1,7 @@
 // A live ride through the benchmark build, following the bike with the
 // game's photo camera. Only the inspection camera is scripted.
 import { preview } from 'vite'
-import { chromium } from '@playwright/test'
+import { launchChromium } from './browser-launch.mjs'
 import assert from 'node:assert/strict'
 import { newRun, saveJSON } from './run-output.mjs'
 const dir = newRun('rider-motion')
@@ -9,7 +9,7 @@ const server = await preview({
   build: { outDir: '.source/bench-build' },
   preview: { host: '127.0.0.1', port: 0 },
 })
-const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'msedge' })
+const browser = await launchChromium()
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
   const errors = []

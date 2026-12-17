@@ -1,6 +1,6 @@
 // Matched in-engine stills. Hold the pose on the pause/photo path, no camera or lighting overrides.
 import { preview } from 'vite'
-import { chromium } from '@playwright/test'
+import { launchChromium } from './browser-launch.mjs'
 import { strict as assert } from 'node:assert'
 import fs from 'node:fs'
 import { newRun, hash } from './run-output.mjs'
@@ -16,9 +16,7 @@ const server = await preview({
   build: { outDir: path },
   preview: { host: '127.0.0.1', port: 0 },
 })
-const browser = await chromium.launch({
-  channel: process.env.PW_CHANNEL || 'msedge',
-})
+const browser = await launchChromium()
 const errors = [],
   stats = []
 try {

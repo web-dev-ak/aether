@@ -1,12 +1,15 @@
 import { newRun } from './run-output.mjs'
 const outputDir = newRun('production')
 import { preview } from 'vite'
-import { chromium } from '@playwright/test'
+import { launchChromium } from './browser-launch.mjs'
 import { strict as assert } from 'node:assert'
 import fs from 'node:fs'
 const srv = await preview({ preview: { host: '127.0.0.1', port: 0 } })
 const url = srv.resolvedUrls.local[0]
-const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'msedge' })
+const browser = await launchChromium()
+const softwareWebGL = process.env.PW_SOFTWARE_WEBGL === '1'
+// This is a functional smoke test, not a startup performance benchmark.
+const loadTimeout = softwareWebGL ? 120000 : 30000
 const errors = [],
   tested = []
 try {
@@ -37,7 +40,7 @@ try {
         errors.push('Off-site request ' + r.url())
     })
     await page.goto(url)
-    await page.locator('#loading').waitFor({ state: 'detached', timeout: 30000 })
+    await page.locator('#loading').waitFor({ state: 'detached', timeout: loadTimeout })
     const btn = (id) => page.locator('[data-do="' + id + '"]').last()
     const click = async (id) => btn(id).click({ timeout: 4200 })
     const key = (k) => page.keyboard.press(k)
@@ -97,7 +100,7 @@ try {
       await screenshot('display')
       await floor.press('ArrowRight')
       await page.reload()
-      await page.locator('#loading').waitFor({ state: 'detached', timeout: 60000 })
+      await page.locator('#loading').waitFor({ state: 'detached', timeout: Math.max(loadTimeout, 60000) })
       await click('settings')
       assert(await motion.isChecked())
       assert.equal(await zoom.inputValue(), '0')
@@ -193,7 +196,10 @@ try {
 } finally {
   await browser.close()
   await srv.close()
-  fs.writeFileSync(outputDir + 'production-check.json', JSON.stringify({ tested, errors }, null, 2))
+  fs.writeFileSync(
+    outputDir + 'production-check.json',
+    JSON.stringify({ tested, errors, ...(softwareWebGL && { softwareWebGL: true }) }, null, 2),
+  )
 }
 console.log(tested, errors)
 assert.equal(errors.length, 0)

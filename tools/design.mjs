@@ -962,7 +962,7 @@ function bike(id, i) {
       add('bremse', 'frame', tube(10, [12 * d, 16, offset], [19 * d, 70, offset - 9]) + caliper)
     }
     add('bremse', 'metal', box(13, 32, 14, 3) + move(d * 28, -31, 0) + caliper)
-    if (!adv)
+    if (!custom)
       add(
         'hose',
         'rubber',

@@ -1,8 +1,8 @@
 import { newRun } from './run-output.mjs'
 const outputDir = newRun('highlands', process.env.STUDY ? '.source' : undefined)
-import { chromium } from '@playwright/test'
+import { launchChromium } from './browser-launch.mjs'
 import assert from 'node:assert/strict'
-const b = await chromium.launch({ channel: process.env.PW_CHANNEL || 'msedge' })
+const b = await launchChromium()
 const page = await b.newPage({ viewport: { width: 1536, height: 864 } })
 const errors = []
 page.on('pageerror', (e) => {

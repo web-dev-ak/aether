@@ -164,6 +164,68 @@ it('keeps both gloved hands on the controls through full lock', async () => {
   expect(innerCuff).toBeGreaterThan(0.204)
 }, 20000)
 
+it('plants the Atlas boot at both locks and returns smoothly to the pegs', async () => {
+  const rider = await loadRider(),
+    ride = new Ride(new Road({ ...defaults, bike: bikes.findIndex((bike) => bike.id === 'atlas') }))
+  const sole = rider.parts.find((part) => (part.material as T.Material).name === 'Sole')!
+  const steering = new T.Quaternion()
+  const ids = ['KneeL', 'KneeR', 'AnkleL', 'AnkleR']
+  const last = ids.map(() => new T.Vector3())
+  const foot = new T.Vector3()
+  let step = 0,
+    grip = 0,
+    peg = 0
+  for (const side of [-1, 1]) {
+    for (let i = 0; i <= 240; i++) {
+      const phase = (2 * Math.PI * i) / 240
+      const bar = side * 0.47 * Math.cos(phase)
+      const v = 2 * (1 - Math.cos(phase))
+      const brake = 0.5 * (1 + Math.cos(phase + side * 0.4))
+      Object.assign(ride.state, {
+        bar,
+        v,
+        clock: i / 60,
+        lean: bar * 0.46 * (v / 4),
+        acc: -8 * brake,
+        frontBrake: brake,
+        rearBrake: 0.5 * brake,
+        gas: 1 - brake,
+      })
+      ride.shiftDelay = 0.16 * brake
+      steering.setFromAxisAngle(axis, -bar)
+      rider.update(ride, steering, bar, false)
+      grip = Math.max(grip, rider.gripError)
+      peg = Math.max(peg, rider.pegError)
+      for (const [j, name] of ids.entries()) {
+        const current = rider.joints[name].position
+        if (i > 0) step = Math.max(step, current.distanceTo(last[j]))
+        last[j].copy(current)
+      }
+      if (i === 0 || i === 240) {
+        // Read the deformed sole in chassis coordinates, including the GLB node transform.
+        rider.model.updateMatrixWorld(true)
+        sole.skeleton.update()
+        let ground = Infinity
+        for (let j = 0; j < sole.geometry.attributes.position.count; j++) {
+          sole.getVertexPosition(j, foot).applyMatrix4(sole.matrixWorld)
+          if (foot.x < 0) ground = Math.min(ground, foot.y)
+        }
+        expect(Math.abs(ground), 'planted left boot height').toBeLessThan(0.008)
+      }
+      if (i === 120) {
+        expect(rider.joints.AnkleL.position.distanceTo(new T.Vector3(-0.236, 0.424, 0.295)))
+          .toBeLessThan(0.002)
+        expect(rider.joints.AnkleR.position.distanceTo(new T.Vector3(0.236, 0.436, 0.295)))
+          .toBeLessThan(0.002)
+      }
+    }
+  }
+  expect(grip).toBeLessThan(0.002)
+  expect(peg).toBeLessThan(0.002)
+  expect(step, 'maximum knee or ankle movement in one 60 Hz step').toBeLessThan(0.030)
+})
+
+
 it('moves the loose hood rim while leaving the sewn collar pinned', async () => {
   const rider = await loadRider(),
     ride = new Ride(new Road({ ...defaults, bike: 2 }))

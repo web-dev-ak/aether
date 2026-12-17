@@ -257,8 +257,8 @@
     "source": "models/atlas.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 1487088,
-    "sha256": "1e1cf0f42071fa22adddf38858c7aa41567a99c88280238ec2674370b46ce2fd"
+    "bytes": 1469240,
+    "sha256": "606d73bf27341c869f2d65c3eb97f6903f82ee8c5c02d13b1b953671cbc51ae0"
   },
   {
     "file": "assets/bridge.glb",
@@ -356,8 +356,8 @@
     "source": "models/nomad.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 1091004,
-    "sha256": "9276f6110ecb5198abaf3cb8c822782be74dcc304dc2033105cd073c0e7a4db9"
+    "bytes": 1158644,
+    "sha256": "e771529e6d5ad685fe92244c1b8f4a96f6d4be02b168fcd16217a609494a8b8f"
   },
   {
     "file": "assets/phantom.glb",
@@ -392,8 +392,8 @@
     "source": "models/vortex.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 1114032,
-    "sha256": "fc197c85e1c0e43390041749de080e6837d19e64f6d13254dcc3d710f568b436"
+    "bytes": 1180644,
+    "sha256": "5dd8473d965b869bd33feaafd0d4630e96c337d283d4cb9d9223f5b644989e35"
   },
   {
     "file": "assets/parts/alloy-wheel.glb",
@@ -455,8 +455,8 @@
     "source": "models/parts/front-calipers.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 29740,
-    "sha256": "8b539a71897531aeb383446ddc3552e2ea9f4868a950f64fe234f81b91f66d25"
+    "bytes": 33812,
+    "sha256": "b764b9663969cfeea9ee4d9bc10025e37210e466acd57079cecc57695e3875b9"
   },
   {
     "file": "assets/parts/front-disc.glb",
@@ -491,8 +491,8 @@
     "source": "models/parts/handlebars.pipe",
     "license": "Original project work",
     "attribution": false,
-    "bytes": 97268,
-    "sha256": "fc4e892fd1cac8293b316ec783993ad018f73b27eeed74a3c153fd0f00680cdf"
+    "bytes": 96380,
+    "sha256": "83a299f2faea34b193db3c41d8481f272f07714f56a77d999c4183a1cb38a396"
   },
   {
     "file": "assets/parts/mirror-pair.glb",

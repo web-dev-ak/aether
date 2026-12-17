@@ -109,6 +109,134 @@ function stems(
   }
 }
 
+// The sheltered gully shapes cost no more than the nine-leaf verge rosette.
+// Keep everything in the existing opaque grass strips, including the roots'
+// zero wind weight. These are regional forms rather than species replicas.
+function ghatFern(
+  g: MeshData,
+  x: number,
+  y: number,
+  z: number,
+  h: number,
+  yaw: number,
+  shade: number,
+) {
+  for (let j = 0; j < 4; j++) {
+    const a = yaw + j * 2.39,
+      dx = Math.sin(a),
+      dz = Math.cos(a)
+    const length = h * (0.73 + 0.12 * j),
+      rise = h * (0.97 - 0.09 * j)
+    let spine = g.pos.length / 3
+    g.vertex(x, y - 0.012, z, -4, 0, 0.019, 0.042, 0.01)
+    for (let i = 1; i <= 5; i++) {
+      const t = i / 5,
+        bx = x + dx * length * t * t,
+        by = y + rise * t * (2.09 - 1.37 * t),
+        bz = z + dz * length * t * t
+      const light = shade * (0.46 + 0.83 * t)
+      const k = g.pos.length / 3
+      g.vertex(bx, by, bz, -4, 1, 0.089 * light, 0.19 * light, 0.029 * light)
+      const span = length * (0.037 + 0.19 * Math.sin(Math.PI * t))
+      for (const side of [-1, 1]) {
+        g.vertex(
+          bx + span * (side * dz + dx * 0.42),
+          by + span * (0.11 + 0.15 * side),
+          bz + span * (-side * dx + dz * 0.42),
+          -4,
+          1,
+          (0.056 + 0.024 * side) * light,
+          (0.155 + 0.044 * side) * light,
+          0.025 * light,
+        )
+      }
+      g.idx.push(spine, k, k + 1, spine, k + 2, k)
+      spine = k
+    }
+  }
+}
+
+function ghatSeedling(
+  g: MeshData,
+  x: number,
+  y: number,
+  z: number,
+  h: number,
+  yaw: number,
+  shade: number,
+) {
+  for (let j = 0; j < 3; j++) {
+    const a = yaw + j * 2.39,
+      dx = Math.sin(a),
+      dz = Math.cos(a)
+    const rise = h * (0.92 + 0.17 * Math.cos(a * 3)),
+      reach = h * (0.21 + 0.04 * j)
+    const stem = g.pos.length / 3
+    for (const t of [0, 0.43, 0.91]) {
+      const r = (1.2 - t) * h * 0.017
+      for (const side of [-1, 1]) {
+        g.vertex(
+          x + reach * t * dx + side * r * dz,
+          y + rise * t - 0.012,
+          z + reach * t * dz - side * r * dx,
+          -4,
+          t ? 1 : 0,
+          0.037 * shade,
+          0.071 * shade,
+          0.019 * shade,
+        )
+      }
+    }
+    g.quad(stem, 2)
+    g.quad(stem + 2, 2)
+    for (const t of [0.43, 0.89]) {
+      const bx = x + reach * t * dx,
+        by = y + rise * t - 0.012,
+        bz = z + reach * t * dz
+      const length = h * (0.43 - 0.13 * t),
+        width = length * 0.27
+      const light = shade * (0.63 + 0.53 * t)
+      for (const side of [-1, 1]) {
+        const lx = dx * 0.44 + side * dz * 0.9,
+          lz = dz * 0.44 - side * dx * 0.9
+        const k = g.pos.length / 3
+        g.vertex(bx, by, bz, -4, 1, 0.048 * light, 0.11 * light, 0.019 * light)
+        g.vertex(
+          bx + lx * 0.53 * length + lz * width,
+          by + length * 0.26,
+          bz + lz * 0.53 * length - lx * width,
+          -4,
+          1,
+          0.106 * light,
+          0.209 * light,
+          0.032 * light,
+        )
+        g.vertex(
+          bx + lx * 0.46 * length - lz * width,
+          by + length * 0.17,
+          bz + lz * 0.46 * length + lx * width,
+          -4,
+          1,
+          0.072 * light,
+          0.156 * light,
+          0.023 * light,
+        )
+        g.vertex(
+          bx + lx * length,
+          by + length * (0.14 + 0.06 * side),
+          bz + lz * length,
+          -4,
+          1,
+          0.12 * light,
+          0.22 * light,
+          0.036 * light,
+        )
+        g.quad(k, 2)
+      }
+    }
+  }
+}
+
 export function regionalPlant(
   g: MeshData,
   x: number,
@@ -120,6 +248,7 @@ export function regionalPlant(
   b: number,
   pocket: number,
   chance: number,
+  runoff = 0,
 ) {
   if ((b === 5 || b === WOODS) && chance < 0.42 + pocket * 0.29) {
     // Small curls of fallen leaves sit at the grass root's sampled height.
@@ -143,8 +272,14 @@ export function regionalPlant(
   }
   if (b === 7 && chance < 0.31 + 0.2 * pocket) {
     rosette(g, x, y, z, 0.22 + 1.07 * h, yaw, shade, true)
-  } else if ((b === 2 || b === WOODS) && chance < (b === 2 ? 0.14 : 0.052) + 0.099 * pocket) {
-    rosette(g, x, y, z, (b === 2 ? 1.64 : 1.21) * h, yaw, shade, false)
+  } else if (b === 2 && chance < 0.14 + 0.099 * pocket) {
+    // Keep the same roots and vary their silhouette with shelter and drainage.
+    const habitat = 0.69 * runoff + 0.155 * (1 + pocket)
+    if (habitat > 0.54) ghatFern(g, x, y, z, 1.67 * h, yaw, shade)
+    else if (habitat > 0.25) ghatSeedling(g, x, y, z, 1.23 * h, yaw, shade)
+    else rosette(g, x, y, z, 1.64 * h, yaw, shade, false)
+  } else if (b === WOODS && chance < 0.052 + 0.099 * pocket) {
+    rosette(g, x, y, z, 1.21 * h, yaw, shade, false)
   } else if (b === PLAINS && chance < 0.27 + 0.29 * pocket) {
     stems(g, x, y, z, 0.61 + h * 0.79, yaw, shade, false)
   } else if (b === MOOR && pocket > 0.12 && chance < 0.175 + 0.32 * pocket) {

@@ -1,11 +1,11 @@
 import { newRun } from './run-output.mjs'
 const outputDir = newRun('fjord')
 // Real-time local capture, including the actual motor and environmental mix.
-import { chromium } from '@playwright/test'
+import { launchChromium } from './browser-launch.mjs'
 import assert from 'node:assert/strict'
 const alpine = process.argv.includes('--alpine')
 const fileName = alpine ? 'Alpine-Pass.webm' : 'Fjord-Road.webm'
-const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'msedge' })
+const browser = await launchChromium()
 const page = await browser.newPage({ viewport: { width: 1280, height: 768 }, acceptDownloads: true })
 const errors = []
 page.on('pageerror', (e) => errors.push(e.message))

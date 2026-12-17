@@ -899,6 +899,7 @@ function grassMesh({ index, c, roots, starts }: GrassPlan) {
     grassStarts.push(grass.idx.length)
     vertices.push(grass.pos.length / 3)
     if (row === starts.length - 1) break
+    let ghat: ReturnType<typeof agumbeSection> | undefined
     for (let i = starts[row]; i < starts[row + 1]; i += 9) {
       const x = roots[i],
         y = roots[i + 1],
@@ -910,24 +911,26 @@ function grassMesh({ index, c, roots, starts }: GrassPlan) {
         theta = roots[i + 7],
         b = roots[i + 8]
       const size = grass.pos.length / 3
-      if (
-        c.quality > 0 &&
-        Math.abs(d) - width > 1.18 &&
-        Math.abs(d) - width < 14 &&
-        regionalPlant(
-          grass,
-          x,
-          y,
-          z,
-          h,
-          theta,
-          shade,
-          b,
-          noise(x * 0.29, (z - index * CHUNK) * 0.23),
-          pockets(),
+      if (c.quality > 0 && Math.abs(d) - width > 1.18 && Math.abs(d) - width < 14) {
+        // Sample the survey once per eligible row, in absolute route station.
+        if (b === 2) ghat ??= agumbeSection(c.seed, (index + row / (starts.length - 1)) * CHUNK)
+        if (
+          regionalPlant(
+            grass,
+            x,
+            y,
+            z,
+            h,
+            theta,
+            shade,
+            b,
+            noise(x * 0.29, (z - index * CHUNK) * 0.23),
+            pockets(),
+            b === 2 && ghat ? 0.9 * ghat.runoff + (d * ghat.grade > 0 ? 0.1 : 0) : 0,
+          )
         )
-      )
-        continue
+          continue
+      }
       const gold = b === PLAINS || b === 7 || b === 1
       const spread = b === PLAINS ? 1.48 : b === WOODS || b === 2 ? 1.68 : 1
       for (let k = 0; k < 2; k++) {
