@@ -1,0 +1,78 @@
+{
+  "status": "passed",
+  "baseline": "1f0145c",
+  "artifacts": {
+    "baseline": {
+      "sha256": "606d73bf27341c869f2d65c3eb97f6903f82ee8c5c02d13b1b953671cbc51ae0",
+      "triangles": 108110,
+      "primitives": 104,
+      "bytes": 1469240
+    },
+    "corrected": {
+      "sha256": "52b6cc7e881bb48f1cea151c43af6bb142bb009e6a741d6305e04ebbc7adc170",
+      "triangles": 109802,
+      "primitives": 115,
+      "bytes": 1499424
+    }
+  },
+  "motion": {
+    "rearRangeMm": [
+      -38,
+      68
+    ],
+    "travelPoses": 107,
+    "parkedCheck": true,
+    "reselectCheck": true,
+    "facesMm": {
+      "shockUpper": [
+        41.151214468870975,
+        41.15121446887098
+      ],
+      "shockLower": [
+        41.149476007644374,
+        41.149476007644374
+      ]
+    },
+    "railIntersections": {
+      "shockUpper": [
+        114,
+        109
+      ],
+      "shockLower": [
+        22,
+        22
+      ]
+    },
+    "upperErrorMm": 0,
+    "lowerErrorMm": 3.9968028886505635e-12,
+    "lengthMm": [
+      258.7312952900622,
+      294.68040403759727
+    ]
+  },
+  "runtimeSourceSha256": "f6bb51c4b13aca68449304c5747929f3caba13e65a486d745dafbe6c6fdee328",
+  "studio": {
+    "scope": "Matched Three.js fixture, packed asset and real Machine transforms; not a live road ride.",
+    "renderer": "Headless Chromium 158.0.8127.0, SwiftShader",
+    "viewport": [
+      744,
+      672
+    ],
+    "errors": [],
+    "comparisonBoard": {
+      "file": "before-after.jpg",
+      "sha256": "c3f3327deafb8ff5148585118f42aacc99d6ca70c98685ee1477323dec74e0f4",
+      "bytes": 612833,
+      "travelStatesMm": [
+        -38,
+        23,
+        68
+      ]
+    },
+    "additionalVerificationFrames": {
+      "before": 2,
+      "after": 4
+    },
+    "additionalVerificationFramesNote": "Raw witness views retained separately; the repo uses the comparison board."
+  }
+}

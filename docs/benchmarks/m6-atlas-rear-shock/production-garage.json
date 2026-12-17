@@ -1,0 +1,17 @@
+{
+  "status": "passed",
+  "production": true,
+  "surface": "Garage",
+  "software": true,
+  "viewport": {
+    "width": 900,
+    "height": 580
+  },
+  "packedSha256": "52b6cc7e881bb48f1cea151c43af6bb142bb009e6a741d6305e04ebbc7adc170",
+  "errors": [],
+  "networkSha256": "52b6cc7e881bb48f1cea151c43af6bb142bb009e6a741d6305e04ebbc7adc170",
+  "selected": "Atlas 1250",
+  "selectedBike": 2,
+  "webgl2": true,
+  "screenshotNote": "Screenshot timed out on software renderer; action and asset checks completed."
+}

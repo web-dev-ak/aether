@@ -11,8 +11,11 @@ count is a cost, not a target or visual quality score.
 [Matched before/after studio board](../m6-fleet-models/before-after.jpg) · [Six-bike lineup](../m6-fleet-models/lineup.jpg) · [Measurement method and digests](../m6-fleet-models/README.md)
 
 Baseline is the committed asset set at `6320127`. Cost is **triangles /
-glTF primitives / packed bytes** decoded from each GLB. An arrow records the candidate integrated in this checkout.
-Primitives are not live draw calls. Earlier comparisons predate this fleet pass.
+glTF primitives / packed bytes** decoded from each GLB. An arrow records the
+candidate integrated for the original fleet pass at `8cc2624`. The subsequent
+[Atlas rear-shock mount correction](../m6-atlas-rear-shock/README.md) tracks its
+own model cost and checks. Primitives are not live draw calls. Earlier
+comparisons predate this fleet pass.
 
 | Bike | Editable source | Baseline → integrated cost | Comparison / checks | Status or next specific check |
 | --- | --- | ---: | --- | --- |

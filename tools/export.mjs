@@ -15,6 +15,7 @@ import { bakeVisibility } from './component-occlusion.mjs'
 import { flexLines, streetCircuit } from './atlas-lines.mjs'
 import { monarchCircuit } from './monarch.mjs'
 import { spectreCircuit } from './spectre.mjs'
+import { upperShock, lowerShock, shockMetres } from './atlas-shock.mjs'
 await MeshoptEncoder.ready
 const io = new NodeIO()
   .registerExtensions(ALL_EXTENSIONS)
@@ -90,6 +91,10 @@ for (let file of fs.readdirSync('models').filter((f) => f.endsWith('.pipe'))) {
       front: [0, 0.314, wheelZ('front')],
       stand: [-0.175, 0.353, 0.143],
     })
+    if (id === 'atlas' && buckets.shockUpper && buckets.shockLower) {
+      pivots.damper = pivots.shockUpper = shockMetres(upperShock)
+      pivots.shockLower = shockMetres(lowerShock)
+    }
     if (buckets.shiftPedal) {
       pivots.rearPedal = [0.205, 0.356, 0.208]
       pivots.shiftPedal = [-0.205, 0.356, 0.208]
@@ -105,6 +110,8 @@ for (let file of fs.readdirSync('models').filter((f) => f.endsWith('.pipe'))) {
     clutch: 'steer',
     throttle: 'steer',
     rear: 'swing',
+    shockUpper: 'body',
+    shockLower: 'swing',
     slider: 'steer',
     front: 'slider',
   }

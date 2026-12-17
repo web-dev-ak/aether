@@ -35,11 +35,13 @@ the fixture checks below use the final layout.
   resumed. New Ride and Continue were separate; cancelling New Ride left
   the save in place. Continue restored the saved bike, route seed and
   station to the live HUD.
-- **Running production game, emulated touch (390×844):** a native browser tap
-  on **Start Ride** reached the live default route and bike from a fresh save
-  slot. Ride Setup changed camera, weather and auto-ride and Done returned
-  to the ride. The software-rendered browser ran with reduced display and audio
-  settings; route, bike, controls and saves were not preselected.
+- **Running production game, emulated touch (390×844 portrait and 844×390
+  landscape):** native browser touch reached the live default route and bike,
+  changed camera, weather and auto-ride, reached all 40 Settings controls and
+  persisted MPH. Done and Resume were reachable in landscape. Cancelling
+  New Ride kept the save; Continue restored its motorcycle, seed and station
+  to the live HUD. The software-rendered browser used reduced display and
+  audio settings; route, bike, controls and saves were not preselected.
 - **Build and automated checks:** the production bundle built successfully
   and Vitest passed 195 tests across 46 files with two workers and a 30-second
   per-test timeout on the cloud runner.
