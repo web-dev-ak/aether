@@ -5,7 +5,7 @@ import type { Ride } from './physics'
 // state and units as the HUD. Redline is defined by the selected engine.
 export function drawCluster(ctx: CanvasRenderingContext2D, ride: Ride) {
   const { state: m, c, bike: b } = ride
-  const speed = String(toSpeed(m.v, c.mph)),
+  const speed = String(toSpeed(m.backSpeed || m.v, c.mph)),
     units = c.mph ? 'MPH' : 'km/h'
   const ratio = clamp(m.rpm / b.red)
   const white = '#eef8ff',
@@ -58,7 +58,7 @@ export function drawCluster(ctx: CanvasRenderingContext2D, ride: Ride) {
     text(speed, 235, 185, 136, white, 'right')
     text(units, 247, 181, 32, grey, 'left')
     line(355, 85, 355, 192, 3, '#50616c')
-    text(String(m.gear), 430, 184, 123, theme)
+    text(m.backSpeed ? 'R' : String(m.gear), 430, 184, 123, theme)
     line(20, 206, 498, 206, 3, theme)
     text(odometer, 20, 244, 29, grey, 'left')
     text(Math.round(m.rpm) + ' RPM', 499, 244, 29, grey, 'right')
@@ -79,7 +79,7 @@ export function drawCluster(ctx: CanvasRenderingContext2D, ride: Ride) {
       ctx.fillRect(20 + 12 * i, 66 - height, 9, height)
     }
     text('GEAR', 84, 107, 20, grey)
-    text(String(m.gear), 86, 194, 96, ice)
+    text(m.backSpeed ? 'R' : String(m.gear), 86, 194, 96, ice)
     line(166, 83, 166, 192, 2, '#5c717e')
     text(speed, 457, 179, 112, white, 'right')
     text(units, 457, 203, 22, grey, 'right')
@@ -120,7 +120,7 @@ export function drawCluster(ctx: CanvasRenderingContext2D, ride: Ride) {
     text('N O M A D', 0, -71, 23, grey)
     text(speed, 0, 40, 116)
     text(units, 0, 83, 32, grey)
-    text(String(m.gear), 0, 162, 72, cyan)
+    text(m.backSpeed ? 'R' : String(m.gear), 0, 162, 72, cyan)
     text(status || odometer, 0, 207, 24, status ? '#ffad36' : grey)
   } else {
     const scaling = 520 / w
@@ -138,7 +138,7 @@ export function drawCluster(ctx: CanvasRenderingContext2D, ride: Ride) {
     }
     text('×1000', 501, 27, 16, grey, 'right')
     text('GEAR', 64, 148, 21, grey)
-    text(String(m.gear), 164, 195, 115, cyan)
+    text(m.backSpeed ? 'R' : String(m.gear), 164, 195, 115, cyan)
     line(228, 101, 247, 79, 3, grey)
     line(228, 101, 228, 200, 3, grey)
     text(speed, 476, 172, 112, white, 'right')

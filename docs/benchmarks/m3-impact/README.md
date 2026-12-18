@@ -222,3 +222,54 @@ Rocks are fixed in place. The split between rolling and solid contact is
 discrete. Narrow contacts can be undersampled at high speeds. Exact tread
 compliance, movable gravel, full airborne rock clearance, rider falls and
 injury effects are outside this pass.
+
+## Reverse and uphill stalls
+
+Baseline `ae984f6` stopped at station 60.769 in Icelandic Highlands.
+After 180 ticks each of right and left input its heading remained −.00056
+rad. Forward speed was clamped at zero, steering authority vanished with
+speed and the pivot was only available during a prop collision.
+
+Hold **B** from a stop, **Rev** on a touchscreen, or **LB/L1** on a
+standard gamepad. Steer toward the desired path of the rear wheel. A
+steep uphill stop can roll backward under gravity when the throttle and
+brakes are released. Hold **S** or **Space** to stop, steer left or right
+to pivot, then release the brake and apply throttle. The cluster shows
+**R** while moving backward. The R key still triggers recovery.
+
+The walking assist takes over below 0.5 m/s and stops residual forward
+travel first. Backward motion is limited to 1.8 m/s (6.48 km/h). Idle
+rollback starts above a 12% uphill grade. Steering at rest uses a
+rate-limited rider pivot. Reverse yaw uses negative speed times the
+tangent of the bar angle divided by wheelbase. These are low-speed
+gameplay assists. No motorized reverse gearbox or foot animation is
+implied. Existing forward gear ratios, burnout controls and ramp checks
+remain in place. Old bindings keep custom keys, including a reassigned B.
+
+### Reproduce
+
+```powershell
+npm run build
+npm test -- --testTimeout 120000 --maxWorkers=4
+npm run build:benchmark
+node tools/reverse-check.mjs
+node tools/impact-study.mjs
+node tools/stone-study.mjs
+npm run check:offroad-mode
+```
+
+Edge benchmark, seed 8347291, bike 0, handling 1, assist disabled,
+quality 0, scale 0.5, clear skies. Open Off Road → Icelandic Highlands
+→ Start. The script places the bike at station 60, lateral −48, heading
+north, 3 m/s in first. It then uses actual keyboard events through the
+game loop. With the brake held, left and right reached −.461 and .201
+rad. Backing down reached 1.8 m/s at station 59.73. Turning across the
+slope and applying throttle reached 2.01 m/s forward without recovery
+or collisions. A separate 390×844 emulated touchscreen check entered
+On Road, braked, held Rev and released, moving back .465 m.
+
+Deterministic tests cover all six bikes, both turn directions, a
+throttle-held steep stall, a blocked trunk and tunnel, signed wheel
+interpolation, rollback, braking, forward takeover, save migration,
+input cancellation and flight isolation. Gamepad input was simulated.
+Physical controller and phone feel remain unverified.

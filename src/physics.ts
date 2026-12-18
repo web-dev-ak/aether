@@ -4,10 +4,12 @@ import { footprint, loose, offset } from './ground'
 import { waterAt } from './road-water'
 export const step = 1 / 120
 export const idleInput = { turn: 0, gas: 0, brake: 0, rear: 0 }
+export type RideInput = typeof idleInput & { reverse?: boolean }
 export const blank = () => ({
   s: 0,
   d: 2,
   v: 0,
+  backSpeed: 0,
   km: 0,
   heading: 0,
   lean: 0,
@@ -230,7 +232,7 @@ export class Ride {
     m.gear = next
     this.shiftDelay = 0.16
   }
-  tick(input: typeof idleInput, wet: number, snow: number, dt = step) {
+  tick(input: RideInput, wet: number, snow: number, dt = step) {
     const m = this.state, p = this.frame(m.s), prior = this.support
     const continuous = prior?.state === m && prior.s === m.s && prior.d === m.d &&
       prior.heading === m.heading && prior.collisions === this.collisions && prior.bike === this.c.bike &&
@@ -414,13 +416,13 @@ export class Ride {
       road: this.road, terrain: this.freeTerrain, bike: this.c.bike, collisions: this.collisions, pose: after,
     }
   }
-  private driveGround(input: typeof idleInput, wet: number, snow: number, dt: number, p: Sample, before: ReturnType<Ride['groundPose']>) {
+  private driveGround(input: RideInput, wet: number, snow: number, dt: number, p: Sample, before: ReturnType<Ride['groundPose']>) {
     const m = this.state,
       c = this.c,
       bike = this.bike,
       free = this.freeTerrain
     const grip = (1 - 0.32 * wet - 0.27 * snow) * (!free && c.surface === 1 ? 0.76 : 1)
-    if (free || Math.abs(input.turn) > 0.06 || input.brake > 0.04 || input.rear) m.auto = false
+    if (free || (input.reverse && m.v < 0.5) || Math.abs(input.turn) > 0.06 || input.brake > 0.04 || input.rear) m.auto = false
     const auto = m.auto,
       v = m.v,
       h = c.handling
@@ -579,17 +581,46 @@ export class Ride {
       m.v = m.wheelF = 0
       if (!holding && m.wheelR < 0.4) m.wheelR = 0
     }
-    m.acc = (m.v - v) / dt
-    m.slipF = (m.wheelF - m.v) / Math.max(m.v, 2.4)
-    m.slipR = (m.wheelR - m.v) / Math.max(m.v, 2.4)
-    m.angle = (m.angle + (m.wheelR * dt) / rollingRadius) % (2 * Math.PI)
-    m.frontAngle = (m.frontAngle + (m.wheelF * dt) / rollingRadius) % (2 * Math.PI)
+    // Walking assist is independent of the forward gears. Never engage
+    // while riding at speed. Gravity can roll a stalled bike down a hill,
+    // while either brake holds it and throttle takes up drive after stopping.
+    const back = m.backSpeed
+    const stop = brake > 0.04 || input.rear > 0.04
+    const request = !auto && input.reverse && v < 0.5 && gas < 0.05 && !stop
+    if (request && v > 0) {
+      // Take up the last few centimetres of forward motion before changing direction.
+      m.v = m.wheelF = m.wheelR = Math.max(0, v - 4 * dt)
+    }
+    const reverse = request && v === 0
+    const slope = terrain ? before.grade : p.grade * cos + p.bank * sin
+    const rollback = !auto && !stop && gas < 0.01 && v === 0 && slope > 0.12
+      && (back > 0 || Math.abs(input.turn) < 0.06)
+    const walking = back > 0 || reverse || rollback
+    if (walking) {
+      const gravity = g * slope / Math.hypot(1, slope)
+      let rate = -2.5
+      if (stop) rate = -6
+      else if (gas > 0.04 || auto) rate = -4
+      else if (reverse) rate = clamp(2 + gravity, 0.75, 3.5)
+      else if (rollback) rate = gravity - 0.7
+      m.backSpeed = clamp(back + rate * dt, 0, 1.8)
+      m.v = m.side = m.burnout = m.drift = m.gas = 0
+      m.wheelF = m.wheelR = -m.backSpeed
+      m.absActive = m.tcActive = false
+    }
+    const linear = m.v - m.backSpeed
+    m.acc = (linear - (v - back)) / dt
+    m.slipF = (m.wheelF - linear) / Math.max(m.v, 2.4)
+    m.slipR = (m.wheelR - linear) / Math.max(m.v, 2.4)
+    const motion = walking ? -(back + m.backSpeed) * 0.5 : v
+    m.angle = (m.angle + ((walking ? motion : m.wheelR) * dt) / rollingRadius) % (2 * Math.PI)
+    m.frontAngle = (m.frontAngle + ((walking ? motion : m.wheelF) * dt) / rollingRadius) % (2 * Math.PI)
 
     // Road-frame velocity includes lateral tire slip. The rider requests roll
     // through a damped steering input, never an instantaneous heading change.
-    const forward = v * cos - m.side * sin
-    const across = v * sin + m.side * cos
-    const travel = 1 / Math.hypot(1, grade * terrainWeight)
+    const forward = motion * cos - m.side * sin
+    const across = motion * sin + m.side * cos
+    const travel = 1 / Math.hypot(1, walking ? slope : grade * terrainWeight)
     const move = free
       ? { s: m.s + forward * travel * dt, d: m.d + across * travel * dt }
       : offset(p, m.d, forward * travel * dt, across * travel * dt)
@@ -688,11 +719,22 @@ export class Ride {
       rolling,
     )
     m.side = clamp(u + (dt * (fyF + fyR)) / mass, -0.28 * v, 0.28 * v) * rolling
+    // Below balancing speed the rider can paddle a stalled bike around.
+    // When backing up the steering curvature reverses with wheel travel.
+    if (walking) {
+      m.side = 0
+      m.bar = m.steer * 0.48
+      m.yawRate = motion * Math.tan(m.bar) / base
+    } else if (!auto && !holding && Math.abs(input.turn) > 0.06 && v < 1) {
+      const pivot = 1 - smooth(v)
+      m.bar = mix(m.bar, m.steer * 0.48, pivot)
+      m.yawRate = mix(m.yawRate, m.steer * 0.72, pivot)
+    }
     m.heading += m.yawRate * dt - (free ? 0 : terrain ? this.road.at(move.s).yaw - p.yaw : p.curv * p.k * ds * dt)
     if (free && Math.abs(m.heading) > Math.PI) m.heading = Math.atan2(Math.sin(m.heading), Math.cos(m.heading))
     m.d = move.d
     m.s = move.s
-    m.km += (Math.hypot(v, m.side) * dt) / 1000
+    m.km += (Math.hypot(motion, m.side) * dt) / 1000
     // Wheel travel about static sag. Road texture reaches each axle in turn.
     const rough = mix(c.surface === 1 ? 0.0035 : 0.00135, 0.0018, dirt)
     const bump = (s: number) =>
@@ -736,7 +778,7 @@ export class Ride {
       // Charge positive climb work once per axle. Smooth the low-speed
       // limit so a throttle input can crawl across without a stop impulse.
       const work = g * (bias * Math.max(0, df) + (1 - bias) * Math.max(0, dr))
-      if (work > 0) {
+      if (work > 0 && !walking) {
         const beforeSpeed = m.v
         m.v /= Math.sqrt(1 + 2 * work / Math.max(1, m.v ** 2))
         m.acc += (m.v - beforeSpeed) / dt

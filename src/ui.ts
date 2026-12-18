@@ -265,7 +265,7 @@ export class Interface {
    <aside><svg viewBox="0 0 175 104" ${dirt ? 'aria-label="Local trail map, north up" role="img"' : ''}>${dirt ? '<path class="roam-grid" d="M19 34h138M19 69h138M53 12v79M121 12v79"/><text x="87" y="12" text-anchor="middle" class="roam-north">N</text>' : ''}<path id="route" stroke="white" stroke-width="${dirt ? 2.5 : 4}" fill="none" stroke-linecap="round"/><path id="rider-pin" d="m87 75-8 17 8-4 8 4z" fill="#d2fc75"/></svg>
    <b id="place"></b><span id="distance"></span></aside>
    <div id="dial"><svg viewBox="0 0 220 182"><path d="M19 154A101 101 0 1 1 201 154" stroke="#ffffff44"/><path d="M19 154A101 101 0 1 1 201 154" id="rpm" pathLength="100"/><path d="M203 73A101 101 0 0 1 201 154" stroke="#f46448"/></svg><strong id="speed"></strong><small>${c.mph ? 'MPH' : 'KM/H'}</small><b id="gear"></b></div></div>
-   <div class="touch${dirt ? ' touch-roam' : ''}">${btn('left', '', 'ChevronLeft')}${btn('right', '', 'ChevronRight')}${dirt ? '' : btn('auto', '', 'Navigation')}${btn('rear', 'Rear')}${btn('brake', 'Brake')}${btn('gas', 'Ride')}</div>`
+   <div class="touch${dirt ? ' touch-roam' : ''}">${btn('left', '', 'ChevronLeft')}${btn('right', '', 'ChevronRight')}${dirt ? '' : btn('auto', '', 'Navigation')}${btn('reverse', 'Rev')}${btn('rear', 'Rear')}${btn('brake', 'Brake')}${btn('gas', 'Ride')}</div>`
       return
     }
     if (mode === 'pause') {
@@ -372,8 +372,8 @@ export class Interface {
       }
     }
     if (this.mode !== 'ride') return
-    put('speed', String(toSpeed(m.v, c.mph)))
-    put('gear', String(m.gear))
+    put('speed', String(toSpeed(m.backSpeed || m.v, c.mph)))
+    put('gear', m.backSpeed ? 'R' : String(m.gear))
     put('distance', (m.km * (c.mph ? 0.621371 : 1)).toFixed(2) + (c.mph ? ' mi' : ' km'))
     document.getElementById('rpm')!.style.strokeDasharray = (100 * m.rpm) / ride.bike.red + ' 100'
     if (off) {

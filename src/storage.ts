@@ -10,6 +10,13 @@ const storage = 'aether-1'
 const normalizeMode = (c: Settings) => {
   c.offroad = Number.isInteger(c.offroad) && c.offroad >= 1 && c.offroad <= 4 ? c.offroad : 0
   c.trail = c.trail !== false
+  // Older saves have 20 bindings. Preserve a custom action already on B.
+  if (!Array.isArray(c.keys)) c.keys = [...defaults.keys]
+  if (!c.keys[20]) {
+    const used = new Set(c.keys)
+    c.keys[20] = [...'BVZXNTYUIOJK'].map(letter => 'Key' + letter)
+      .concat(Array.from({length: 10}, (_, i) => 'Digit' + i)).find(key => !used.has(key))!
+  }
   return c
 }
 export function preferences(): Settings {
@@ -54,7 +61,7 @@ export async function latest(): Promise<Snapshot | undefined> {
   return snap?.version === 1 && snap.c && snap.m ? { ...snap, c: normalizeMode(snap.c) } : undefined
 }
 export function save(c: Settings, m: State): Snapshot {
-  const snap: Snapshot = { version: 1, c: structuredClone(c), m: { ...m, lift: 0, airGrade: 0, stoneF: 0, stoneR: 0 }, at: Date.now() }
+  const snap: Snapshot = { version: 1, c: structuredClone(c), m: { ...m, backSpeed: 0, lift: 0, airGrade: 0, stoneF: 0, stoneR: 0 }, at: Date.now() }
   write(c)
   try {
     localStorage.setItem('ride', JSON.stringify(snap))

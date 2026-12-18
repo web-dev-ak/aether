@@ -28,6 +28,7 @@ Open [AETHER on localhost](http://127.0.0.1:5180/). The runtime models and textu
 ## Riding controls
 
 - Steer with **A / D** and accelerate with **W**. In **On Road**, you can cross an open shoulder and use **R** to return to the road. In **Off Road**, steer in any direction and use **R** to reset the bike in place.
+- From a stop, hold **B** (touch **Rev**, gamepad **LB/L1**) to walk the bike backward. Steer with **A / D**. On a steep climb, releasing throttle allows rollback. Hold **S** to stop, turn in place, then release the brake and use **W** to ride away. The dashboard shows **R** during backward motion. The **R key** still recovers the bike.
 - For a burnout, stop in first gear and hold **S + W**. Release **S** to launch or release **W** to stop spinning the rear wheel.
 - For a drift, turn while holding **Space** above about 29 km/h (18 mph). Add throttle to sustain the slide. Release **Space** to recover grip. In a straight line, Space applies the rear brake.
 - On touchscreens use **Ride**, **Brake** and **Rear**. On standard gamepads use **RT/R2**, **LT/L2** and **RB/R1**, respectively.

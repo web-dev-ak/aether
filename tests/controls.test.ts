@@ -33,7 +33,7 @@ it('handles simultaneous devices, cancellation, pad edges and blur', () => {
   expect(calls).toEqual([10, 5])
   inputs.set(9, 'Space', 4, true)
   inputs.clear()
-  expect(read(10)).toEqual({ turn: 0, gas: 0, brake: 0, rear: 0 })
+  expect(read(10)).toEqual({ turn: 0, gas: 0, brake: 0, rear: 0, reverse: false })
 })
 
 it('holds the same throttle history, shift tick and path across display schedules', () => {

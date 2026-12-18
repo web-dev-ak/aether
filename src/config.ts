@@ -253,6 +253,7 @@ export const defaults = {
     'Escape',
     'Equal',
     'Minus',
+    'KeyB',
   ],
 }
 export type Settings = typeof defaults
@@ -277,6 +278,7 @@ export const actions = [
   'Pause',
   'Cruise +',
   'Cruise −',
+  'Walk backward',
 ]
 export const clamp = (x: number, l = 0, h = 1) => Math.min(h, Math.max(l, x))
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t

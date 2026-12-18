@@ -1,6 +1,6 @@
 # AETHER — Phase tracker
 
-**15 of 71 tasks complete** · 17 in progress · 56 remaining · 0 of 8 visual studies passed
+**15 of 71 tasks complete** · 18 in progress · 56 remaining · 0 of 8 visual studies passed
 
 Counts measure checklist items. They do not estimate elapsed time or visual quality.
 
@@ -19,7 +19,7 @@ Active — **M3.2 Solve wheel contact** · [Priorities by visible impact](REALIS
 | [M0 · Reproduce the problems](#m0-reproduce-the-problems) | 6 / 6 | 0 | 0 |
 | [M1 · Stabilize the frame and camera](#m1-stabilize-the-frame-and-camera) | 6 / 6 | 0 | 0 |
 | [M2 · Build the road and the land beyond it](#m2-build-the-road-and-the-land-beyond-it) | 0 / 7 | 0 | 7 |
-| [M3 · Calibrate the motorcycle](#m3-calibrate-the-motorcycle) | 0 / 7 | 3 | 7 |
+| [M3 · Calibrate the motorcycle](#m3-calibrate-the-motorcycle) | 0 / 7 | 4 | 7 |
 | [M4 · Light a stable landscape](#m4-light-a-stable-landscape) | 1 / 7 | 4 | 6 |
 | [M5 · Finish the road, land and water](#m5-finish-the-road-land-and-water) | 1 / 7 | 4 | 6 |
 | [M6 · Put a rider on a finished motorcycle](#m6-put-a-rider-on-a-finished-motorcycle) | 1 / 7 | 3 | 6 |
@@ -62,7 +62,7 @@ Active — **M3.2 Solve wheel contact** · [Priorities by visible impact](REALIS
 - [ ] [M3.2 Solve wheel contact](REALISM_PLAN.md#m3-calibrate-the-motorcycle) · In progress · [Evidence](docs/benchmarks/m3-wheel-surface/README.md)
 - [ ] [M3.3 Couple tire forces](REALISM_PLAN.md#m3-calibrate-the-motorcycle) · In progress · [Evidence](docs/benchmarks/m3-wheel-surface/README.md)
 - [ ] [M3.4 Connect the drivetrain](REALISM_PLAN.md#m3-calibrate-the-motorcycle) · Planned
-- [ ] [M3.5 Tune controls](REALISM_PLAN.md#m3-calibrate-the-motorcycle) · Planned
+- [ ] [M3.5 Tune controls](REALISM_PLAN.md#m3-calibrate-the-motorcycle) · In progress · [Evidence](docs/benchmarks/m3-impact/README.md#reverse-and-uphill-stalls)
 - [ ] [M3.6 Build a repeatable test strip](REALISM_PLAN.md#m3-calibrate-the-motorcycle) · Planned
 - [ ] [M3.7 Connect the visible surface to handling](REALISM_PLAN.md#m3-calibrate-the-motorcycle) · In progress · [Evidence](docs/benchmarks/m3-wheel-surface/README.md)
 

@@ -11,8 +11,8 @@ export class RideControls {
   private pending: Change[] = []
   private pad = neutral
   private sampled = neutral
-  private counts = new Uint16Array(11)
-  private controls = { turn: 0, gas: 0, brake: 0, rear: 0 }
+  private counts = new Uint16Array(21)
+  private controls = { turn: 0, gas: 0, brake: 0, rear: 0, reverse: false }
   clear() {
     this.pending.length = 0
     this.counts.fill(0)
@@ -60,7 +60,7 @@ export class RideControls {
           this.counts[old]--
           this.held.delete(source)
         }
-        if (down && action >= 0 && action <= 4) {
+        if (down && ((action >= 0 && action <= 4) || action === 20)) {
           this.held.set(source, action)
           this.counts[action]++
         }
@@ -71,6 +71,7 @@ export class RideControls {
     c.gas = this.counts[0] ? 1 : this.pad.gas
     c.brake = this.counts[1] ? 1 : this.pad.brake
     c.rear = this.counts[4] || (this.pad.buttons & 32) ? 1 : 0
+    c.reverse = Boolean(this.counts[20] || (this.pad.buttons & 16))
     return c
   }
 }
