@@ -115,6 +115,7 @@ async function init() {
     primed = false,
     ready = false,
     snap = true
+  let hillHint = 0
   let due = 0
   let fps = 0,
     count = 0,
@@ -742,6 +743,7 @@ async function init() {
         paint()
         break
       case 'gas':
+      case 'reverse':
       case 'brake':
       case 'rear':
       case 'left':
@@ -777,7 +779,7 @@ async function init() {
   ui.addEventListener('pointerdown', (e) => {
     delete document.documentElement.dataset.atlasPad
     const b = (e.target as HTMLElement).closest('button')
-    const id = touchIds.indexOf(b?.dataset.do ?? '')
+    const id = b?.dataset.do === 'reverse' ? 20 : touchIds.indexOf(b?.dataset.do ?? '')
     if (id >= 0) {
       b!.setPointerCapture(e.pointerId)
       ridingInput.set(e.timeStamp, 'touch-' + e.pointerId, id, true)
@@ -1008,7 +1010,7 @@ async function init() {
     e.preventDefault()
     if (!e.repeat) {
       sound.boot()
-      if (menu.mode === 'ride' && (i <= 6 || i === 10)) {
+      if (menu.mode === 'ride' && (i <= 6 || i === 10 || i === 20)) {
         ridingInput.set(e.timeStamp, e.code, i, true)
       } else {
         keys.add(i)
@@ -1178,7 +1180,14 @@ async function init() {
         const controls = ridingInput.at(now - (accumulator - step) * 1000, command)
         probe?.tick(controls)
         presentation.beforeStep()
+        const moving = m.v > 0
         ride.tick(controls, atm.wet, atm.snow)
+        if (moving && !m.v && now > hillHint && ride.offRoad && !m.auto && !controls.reverse && ride.pose().grade > 0.12) {
+          hillHint = now + 8000
+          toast(matchMedia('(pointer: coarse)').matches
+            ? 'Hold Rev to back down · Brake to hold'
+            : 'Hold ' + c.keys[20].replace('Key', '') + ' to back down · Brake to hold')
+        }
         if (beforeGear !== m.gear && ride.shiftDelay > 0) sound.shift(m.clock)
         if (!freeWorld) world.checkScenery(ride, presentation.previous)
         if (!freeWorld && collision(ride, presentation.previous.d)) {

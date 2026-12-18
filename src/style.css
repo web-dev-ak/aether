@@ -1146,7 +1146,7 @@ aside span {
     background: #1015188c;
     border: 1px solid #fff6;
     min-height: calc(52px * var(--touch));
-    min-width: min(13vw, 54px * var(--touch));
+    min-width: min(11vw, 54px * var(--touch));
     padding-inline: min(1.2vw, 15px);
     touch-action: none;
   }
@@ -1158,6 +1158,15 @@ aside span {
   }
   .touch button:nth-child(n + 4) {
     font-size: clamp(12px, 3.7vw, 15px);
+  }
+  .touch button[data-do="reverse"] {
+    font-size: clamp(12px, 3.7vw, 15px);
+    font-weight: 600;
+  }
+  @media (max-width: 460px) {
+    .touch { gap: 3px; }
+    .touch button { flex: 1; min-width: 0; padding-inline: 0; }
+    .touch button:nth-child(n + 3) { font-size: clamp(11px, 3.2vw, 14px); }
   }
   .touch button:last-child {
     background: #caff77bd;

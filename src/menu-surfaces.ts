@@ -154,7 +154,7 @@ export function renderControls(c: Settings, backLabel: string) {
   ]
   return `<main class="menu-panel menu-controls" aria-labelledby="controls-title">
     <header class="menu-panel-header"><div><p class="menu-eyebrow">DRIVING HELP</p><h1 class="menu-title" id="controls-title">Controls</h1>
-      <p class="menu-copy">Start with these four. You can switch between manual and auto-ride at any time.</p></div>
+      <p class="menu-copy">Hold ${chip(c.keys[20])}, Rev on touch or LB/L1 to back up from a stop. Steer while reversing. Brake to hold on a hill.</p></div>
       ${button('back', backLabel, 'ArrowLeft', 'primary menu-primary menu-panel-back')}</header>
     <div class="controls-grid">
       ${legend.map(([name, keys, touch, pad]) => `<section class="quick-control"><h2>${name}</h2><dl><div><dt>Keyboard</dt><dd>${keys}</dd></div><div><dt>Touch</dt><dd>${touch}</dd></div><div><dt>Controller</dt><dd>${pad}</dd></div></dl></section>`).join('')}

@@ -1,5 +1,5 @@
 import RAPIER from '@dimforge/rapier3d-compat'
-import { geometry, rollingRadius, step, type Ride, type State } from './physics'
+import { geometry, rollingRadius, type Ride, type State } from './physics'
 import { stoneProfile, tireHeight, type StoneProfile } from './stone'
 import type { Tile } from './terrain'
 import { CHUNK } from './road'
@@ -13,8 +13,13 @@ function absorbImpact(
   ride: Ride, forwardNormal: number, sideNormal: number, radius: number, friction: number, drag: number,
 ) {
   const m = ride.state
-  const inward = m.v * forwardNormal + m.side * sideNormal
+  const inward = (m.v - m.backSpeed) * forwardNormal + m.side * sideNormal
   if (inward >= -1e-6) return false
+  if (m.backSpeed > 0) {
+    // The rider plants their feet when the rear meets a solid obstacle.
+    m.backSpeed = m.wheelF = m.wheelR = m.yawRate = 0
+    return true
+  }
   // The circular footprint's normal passes through its centre. Only friction
   // has a yaw arm. Work per unit mass, using the tire model's I / mass.
   const [front, rear] = geometry[ride.c.bike]
@@ -28,16 +33,9 @@ function absorbImpact(
   const impulse = clamp(slip / (1 + radius ** 2 / inertia), -limit, limit)
   const forward = -(tangent - impulse) * sideNormal
   const side = (tangent - impulse) * forwardNormal
-  // With forward motion blocked, the running tire model has no low-speed
-  // steering authority. Allow a deliberate walking-pace pivot, never a
-  // collision-driven spin. Rotate coordinates, not the projected velocity.
-  const pivot = m.v < 0.75 && forward < 0.16 && Math.abs(m.steer) > 0.09
-    ? m.steer * step * 0.8
-    : 0
-  const u = forward * Math.cos(pivot) + side * Math.sin(pivot)
-  m.heading += pivot
-  m.v = u > 0.01 ? u : 0
-  m.side = m.v > 0 ? side * Math.cos(pivot) - forward * Math.sin(pivot) : 0
+  // Walking steering is integrated in Ride, including at a blocked stop.
+  m.v = forward > 0.01 ? forward : 0
+  m.side = m.v > 0 ? side : 0
   m.wheelF = Math.min(m.wheelF, m.v)
   m.wheelR = Math.min(m.wheelR, m.v)
   m.yawRate = m.v > 0.75 ? clamp(yaw + radius * impulse / inertia, -1.45, 1.45) : yaw
@@ -237,7 +235,10 @@ export async function contactSolver() {
     if (direction * after > 0.36 || (direction * after >= 0 && Math.abs(after) > Math.abs(before)))
       return
     const pos = { x: direction * Math.max(0, direction * after), y: 0, z: 0 }
-    if (!bike.intersectsShape(pos, rotation, wall, center, rotation)) return
+    // Keep a planted rear wheel against the 1 cm separation skin. Otherwise
+    // held reverse accelerates repeatedly into the gap after every stop.
+    const rearRest = m.backSpeed > 0 && Math.abs(before) <= 0.360001
+    if (!rearRest && !bike.intersectsShape(pos, rotation, wall, center, rotation)) return
     m.d = boundary + direction * 0.36
     if (absorbImpact(r, direction * Math.sin(m.heading), direction * Math.cos(m.heading), 0.25, 0.16, 0.12))
       r.collisions++

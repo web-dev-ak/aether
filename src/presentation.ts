@@ -9,6 +9,7 @@ const fields = [
   'stoneR',
   'd',
   'v',
+  'backSpeed',
   'lean',
   'bar',
   'fork',
@@ -78,9 +79,14 @@ export class Presentation {
     for (const f of fields) out[f] = mix(p[f], current[f], t)
     const yaw = current.heading - p.heading
     out.heading = p.heading + Math.atan2(Math.sin(yaw), Math.cos(yaw)) * t
-    // Wheel speeds are nonnegative. Preserve forward motion through 2π.
-    for (const key of ['angle', 'frontAngle'] as const)
-      out[key] = p[key] + ((current[key] - p[key] + tau) % tau) * t
+    // A reverse step is small and signed. Keep the forward wrap for burnouts.
+    for (const key of ['angle', 'frontAngle'] as const) {
+      const delta = current[key] - p[key]
+      const arc = current.backSpeed || p.backSpeed
+        ? Math.atan2(Math.sin(delta), Math.cos(delta))
+        : (delta + tau) % tau
+      out[key] = p[key] + arc * t
+    }
     return this.visual
   }
 }
