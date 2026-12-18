@@ -36,6 +36,8 @@ export const blank = () => ({
   shock: 0,
   forkRate: 0,
   shockRate: 0,
+  stoneF: 0,
+  stoneR: 0,
   frontRise: 0,
   rearRise: 0,
   rollRate: 0,
@@ -137,6 +139,7 @@ export class Ride {
   target = 0
   predict = 0
   collisions = 0
+  stoneHeight?: (s: number, x: number, z: number, fx: number, fz: number) => number
   freeTerrain?: FreeTerrain
   private flight?: { y: number; vy: number; pitch: number; rate: number; clear: boolean }
   private settling?: { remaining: number; rate: number }
@@ -149,6 +152,7 @@ export class Ride {
   cancelFlight() {
     this.settling = this.flight = this.support = undefined
     this.state.lift = this.state.airGrade = 0
+    this.state.stoneF = this.state.stoneR = 0
   }
 
   constructor(public road: Road) {}
@@ -180,7 +184,14 @@ export class Ride {
   }
   pose(p = this.frame(this.state.s)) {
     const ground = this.groundPose(p)
-    const { lift, airGrade } = this.state
+    const { lift, airGrade, stoneF, stoneR } = this.state
+    // Wheel support shifts the axle chord. The model already subtracts
+    // suspension compression from that chord, so apply no second body kick.
+    if (stoneF || stoneR) {
+      const [front, rear] = geometry[this.c.bike]
+      ground.y += (rear * stoneF + front * stoneR) / (front + rear)
+      ground.grade += (stoneF - stoneR) / (front + rear)
+    }
     const grade = ground.grade + airGrade
     // During touchdown rotate about the supported axle. The same pose is
     // reconstructed for interpolated frames without saving transient dynamics.
@@ -352,7 +363,7 @@ export class Ride {
       // of the supported path. Requiring sustained approach, a downhill
       // curvature change, and measurable projected clearance rejects spawn/
       // reset transients and tiny ripples. An upward wall cannot satisfy this.
-      if (continuous && time > 0.14 && prior.climb >= wheelbase(this.c.bike) + 1.1 && v > 12
+      if (!m.stoneF && !m.stoneR && continuous && time > 0.14 && prior.climb >= wheelbase(this.c.bike) + 1.1 && v > 12
         && before.grade > 0.055 && before.grade < 0.55 && Math.abs(after.grade) < 0.55
         && rise < prior.speed - (g + 4.5) * dt
         && prior.speed > 2.55 && prior.speed < Math.min(7.5, v * 0.54)) {
@@ -708,6 +719,32 @@ export class Ride {
       wheelR = clamp((vr - m.rearRise) * m.looseR, -3.2, 3.2)
     } else {
       m.frontRise = m.rearRise = v * p.grade
+    }
+    // Keep discontinuous props out of the sustained-ramp detector. Query the
+    // same absolute X/Z footprint before and after a render-origin rebase.
+    if (!free && this.stoneHeight && (terrain || m.stoneF || m.stoneR)) {
+      const pose = after ?? this.groundPose()
+      const yaw = this.road.at(m.s).yaw + m.heading
+      const fx = Math.sin(yaw), fz = -Math.cos(yaw)
+      const f = m.loadF ? this.stoneHeight(m.s, pose.x + fx * front, pose.z + fz * front, fx, fz) : 0
+      const r = m.loadR ? this.stoneHeight(m.s, pose.x - fx * rear, pose.z - fz * rear, fx, fz) : 0
+      const df = f - m.stoneF, dr = r - m.stoneR
+      m.stoneF = f
+      m.stoneR = r
+      wheelF += clamp(df / dt, -4, 4)
+      wheelR += clamp(dr / dt, -4, 4)
+      // Charge positive climb work once per axle. Smooth the low-speed
+      // limit so a throttle input can crawl across without a stop impulse.
+      const work = g * (bias * Math.max(0, df) + (1 - bias) * Math.max(0, dr))
+      if (work > 0) {
+        const beforeSpeed = m.v
+        m.v /= Math.sqrt(1 + 2 * work / Math.max(1, m.v ** 2))
+        m.acc += (m.v - beforeSpeed) / dt
+        // Wheel inertia carries through the bump. Report the resulting slip
+        // to the next traction-control step instead of the pre-climb slip.
+        m.slipF = (m.wheelF - m.v) / Math.max(m.v, 2.4)
+        m.slipR = (m.wheelR - m.v) / Math.max(m.v, 2.4)
+      }
     }
     const rate = (16 + bike.rate * 0.74) * (1 - 0.19 * dirt),
       spring = mass * rate * rate * 0.5

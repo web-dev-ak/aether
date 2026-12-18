@@ -5,6 +5,8 @@ const fields = [
   's',
   'lift',
   'airGrade',
+  'stoneF',
+  'stoneR',
   'd',
   'v',
   'lean',

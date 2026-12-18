@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { CHUNK, originAt } from './road'
+import { stoneScaleY } from './stone'
 import { Obstacles } from './contact'
 import type { Ride, State } from './physics'
 import type { Data, GrassPlan, PackedGrass, TerrainTile } from './terrain'
@@ -118,6 +119,15 @@ export class Landscape extends Materials {
   }
   get selected() {
     return { ...this.c, ...this.loading.settings }
+  }
+  stoneHeight(s: number, x: number, z: number, fx: number, fz: number) {
+    const i = Math.floor(s / CHUNK)
+    const local = s - i * CHUNK
+    const sample = (j: number) => this.obstacles.get(j)?.stoneHeight(x, z, fx, fz) ?? 0
+    const h = sample(i)
+    if (local < 24) return Math.max(h, sample(i - 1))
+    if (local > CHUNK - 24) return Math.max(h, sample(i + 1))
+    return h
   }
   checkScenery(ride: Ride, previous: Pick<State, 's' | 'd'>) {
     if (!ride.offRoad) return
@@ -378,7 +388,7 @@ export class Landscape extends Materials {
         }
         if (kind === 'chevron') material.side = T.DoubleSide
         if (kind === 'stones' || kind === 'chips') {
-          dummy.scale.set(a, a * (0.63 + 0.23 * Math.cos(yaw * 2)), a * b)
+          dummy.scale.set(a, stoneScaleY(a, yaw), a * b)
           inst.setColorAt(
             i,
             col.setHex(p === 7 ? 0xffa175 : p === 1 ? 0xc8bdc1 : p === MOOR ? 0x9f978b : 0xd6d4cc),

@@ -339,6 +339,7 @@ export function prepareTerrain(c: Settings, index: number) {
                   0.77 + 0.4 * rng(),
                   b,
                   0,
+                  0.21 * size,
                 ])
             }
           } else if (
@@ -430,6 +431,7 @@ export function prepareTerrain(c: Settings, index: number) {
             0.7 + rock() * 0.62,
             high ? 1 : 4,
             0,
+            0.3 * radius,
           ])
         }
       }
@@ -523,6 +525,7 @@ export function prepareTerrain(c: Settings, index: number) {
               1 + rock() * 0.48,
               7,
               0,
+              0.27 * size,
             ])
           }
           if (rock() < 0.48) break
@@ -719,6 +722,8 @@ export function prepareTerrain(c: Settings, index: number) {
             continue
           stone[1] = v.y - stone[4] * 0.24
         }
+        // Last field records burial relative to the sampled terrain triangle.
+        stone.push(v.y - stone[1])
         props.stones.push(stone)
         // Fallen chips cluster around the parent outcrop. Stay below
         // the collision threshold and out of the riding lane.

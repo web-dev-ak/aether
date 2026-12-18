@@ -103,6 +103,7 @@ async function init() {
     mirrors = new Mirrors(atm.peaks, world.firReach)
   const spray = new Spray(),
     trail = new Trail(scene)
+  ride.stoneHeight = world.stoneHeight.bind(world)
   bike.root.add(spray.particles)
   let parked = true,
     origin = 0,
