@@ -12,6 +12,8 @@ Active — **M3.2 Solve wheel contact** · [Priorities by visible impact](REALIS
 
 **Handling bug fix.** Scenery and guardrail hits now slow or deflect the bike without snapping its heading. [Impact verification](docs/benchmarks/m3-impact/README.md)
 
+**Ramp airtime.** At speed, a sustained climb and a rideable runout can produce a gravity-driven jump. Vertical obstacles still stop or deflect the bike. [Airtime verification](docs/benchmarks/m3-airtime/README.md)
+
 | Phase | Done | In progress | Left |
 | --- | --- | --- | --- |
 | [M0 · Reproduce the problems](#m0-reproduce-the-problems) | 6 / 6 | 0 | 0 |
