@@ -1,9 +1,34 @@
 import RAPIER from '@dimforge/rapier3d-compat'
-import type { Ride } from './physics'
+import { step, type Ride, type State } from './physics'
 import type { Tile } from './terrain'
 import { CHUNK } from './road'
 import { tunnel } from './config'
 import { elevation, groundPoint, hasRail, offset, waterLevel } from './ground'
+
+// Resolve velocity in the bike's own basis: preserve the tangent, remove the
+// inward component, and absorb energy rather than pointing the bike along a
+// different direction. A projected motion requiring reverse travel stops.
+function absorbImpact(m: State, forwardNormal: number, sideNormal: number, retention: number) {
+  const inward = m.v * forwardNormal + m.side * sideNormal
+  if (inward >= -1e-6) return false
+  const forward = (m.v - inward * forwardNormal) * retention
+  const side = (m.side - inward * sideNormal) * retention
+  // With forward motion blocked, the running tire model has no low-speed
+  // steering authority. Allow a deliberate walking-pace pivot, never a
+  // collision-driven spin. Rotate coordinates, not the projected velocity.
+  const pivot = m.v < 0.75 && forward < 0.16 && Math.abs(m.steer) > 0.09
+    ? m.steer * step * 0.8
+    : 0
+  const u = forward * Math.cos(pivot) + side * Math.sin(pivot)
+  m.heading += pivot
+  m.v = u > 0.01 ? u : 0
+  m.side = m.v > 0 ? side * Math.cos(pivot) - forward * Math.sin(pivot) : 0
+  m.wheelF = Math.min(m.wheelF, m.v)
+  m.wheelR = Math.min(m.wheelR, m.v)
+  m.yawRate *= 0.45
+  m.rollRate *= 0.45
+  return true
+}
 
 // Trunks, large boulders and buildings use small horizontal footprints.
 // Index in absolute coordinates so an origin rebase cannot move a collider.
@@ -90,24 +115,27 @@ export class Obstacles {
         x -= t * o.dx
         z -= t * o.dz
       }
-      if (x * x + z * z >= o.r * o.r) continue
+
+      // The thin contact skin keeps throttle from repeatedly accelerating
+      // through the small separation gap at a resting contact.
+      const radius = o.r + 0.025
+      if (x * x + z * z > radius * radius + 1e-8) continue
       const length = Math.hypot(x, z)
       const yaw = p.yaw + m.heading
       const normal = length > 0.0001 ? Math.atan2(x, -z) : yaw + Math.PI
-      const depth = o.r - length + 0.025
-      const push = offset(p, m.d, Math.cos(normal - p.yaw) * depth, Math.sin(normal - p.yaw) * depth)
-      m.s = push.s
-      m.d = push.d
-      const incidence = Math.cos(normal - yaw)
-      if (incidence < 0) {
-        // Deflect along the nearest tangent with a small separation angle.
-        const side = Math.sin(normal - yaw) > 0 ? 1 : -1
-        m.heading += side * (Math.asin(-incidence) + 0.12)
-        m.v *= 0.91 - 0.68 * incidence * incidence
-        m.wheelF = m.wheelR = m.v
-        m.side = m.yawRate = 0
-        ride.collisions++
+      if (length < o.r) {
+        const depth = radius - length
+        const push = offset(p, m.d, Math.cos(normal - p.yaw) * depth, Math.sin(normal - p.yaw) * depth)
+        m.s = push.s
+        m.d = push.d
+        // Express the same world heading in the corrected road frame. This
+        // compensates for a curved-road coordinate change, not a chassis turn.
+        const frameShift = ride.road.at(push.s).yaw - p.yaw
+        m.heading -= Math.atan2(Math.sin(frameShift), Math.cos(frameShift))
       }
+      const relativeNormal = normal - yaw
+      if (absorbImpact(m, Math.cos(relativeNormal), Math.sin(relativeNormal), 0.78))
+        ride.collisions++
       return
     }
   }
@@ -146,13 +174,7 @@ export async function contactSolver() {
     const pos = { x: direction * Math.max(0, direction * after), y: 0, z: 0 }
     if (!bike.intersectsShape(pos, rotation, wall, center, rotation)) return
     m.d = boundary + direction * 0.36
-    const along = Math.cos(m.heading)
-    const glance = Math.atan2(direction * 0.085, along < 0 ? -1 : 1)
-    m.heading += Math.atan2(Math.sin(glance - m.heading), Math.cos(glance - m.heading))
-    m.side = m.yawRate = m.rollRate = 0
-    m.lean *= 0.35
-    m.v *= 0.88 * Math.max(0.26, Math.abs(along))
-    m.wheelF = m.wheelR = m.v
-    r.collisions++
+    if (absorbImpact(m, direction * Math.sin(m.heading), direction * Math.cos(m.heading), 0.88))
+      r.collisions++
   }
 }
