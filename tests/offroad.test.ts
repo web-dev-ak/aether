@@ -94,10 +94,16 @@ test('rails and tunnel walls stop crossings on either face, without trapping rid
       const barrier = side * (c.width / 2 + (s === 1936 ? 1.2 : 0.65))
       r.state.s = s
       r.state.v = 28
+      r.state.heading = side * 0.65
+      const facing = r.state.heading
       r.state.d = barrier + side * 0.24
       hit(r, barrier - side * 0.44)
       expect(side * (r.state.d - barrier)).toBeLessThan(0)
       expect(r.collisions).toBe(1)
+      expect(r.state.heading).toBe(facing)
+      expect(r.state.v).toBeGreaterThan(0)
+      expect(r.state.v).toBeLessThan(28)
+      expect(r.state.v * Math.sin(facing) + r.state.side * Math.cos(facing)).toBeCloseTo(0, 10)
     }
     const r = new Ride(new Road(c))
     const barrier = side * (c.width / 2 + 0.65)
@@ -112,7 +118,7 @@ test('rails and tunnel walls stop crossings on either face, without trapping rid
   }
 })
 
-test('a tree trunk deflects the bike outside the road after a world rebase', () => {
+test('a head-on tree hit stops the bike without turning it after a world rebase', () => {
   const r = new Ride(new Road({ ...defaults, bends: 0 }))
   const m = r.state
   Object.assign(m, { s: 2560001, d: 27, v: 10 })
@@ -131,8 +137,8 @@ test('a tree trunk deflects the bike outside the road after a world rebase', () 
   expect(r.collisions).toBe(1)
   expect(m.s).toBeLessThan(2560001)
   expect(r.offRoad).toBe(true)
-  expect(m.v).toBeLessThan(10)
-  expect(Math.cos(m.heading)).toBeLessThan(0)
+  expect(m.v).toBe(0)
+  expect(m.heading).toBe(0)
 })
 test('water and manual recovery keep the station and odometer and clear wheel speeds', () => {
   const r = new Ride(new Road({ ...defaults, biome: FJORD }))

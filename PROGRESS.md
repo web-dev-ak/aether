@@ -10,6 +10,8 @@ Active — **M3.2 Solve wheel contact** · [Priorities by visible impact](REALIS
 
 **Current priority · Dedicated off-road free roam.** The first playable pass adds separate On Road and Off Road choices, four regions, optional trails and two-axis travel. A desktop production candidate passed Chachuna’s live trail departure, reload and Continue, plus On Road re-entry. Visual parity and device checks remain open. [Design and verification](docs/benchmarks/m10-offroad-mode/README.md)
 
+**Handling bug fix.** Scenery and guardrail hits now slow or deflect the bike without snapping its heading. [Impact verification](docs/benchmarks/m3-impact/README.md)
+
 | Phase | Done | In progress | Left |
 | --- | --- | --- | --- |
 | [M0 · Reproduce the problems](#m0-reproduce-the-problems) | 6 / 6 | 0 | 0 |
