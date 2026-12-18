@@ -79,7 +79,7 @@ export class Spray {
       clamp((speed - 4) / 19) * Math.max(wetR, Math.max(dirtR * 0.73, atm.snow * 0.47) * exposed)
     u.frontFlow.value =
       clamp((m.v - 4) / 19) * Math.max(wetF, Math.max(dirtF * 0.73, atm.snow * 0.47) * exposed)
-    this.particles.visible = !park && Math.max(u.strength.value, u.frontFlow.value) > 0.028
+    this.particles.visible = !park && m.lift <= 0 && Math.max(u.strength.value, u.frontFlow.value) > 0.028
     if (!this.particles.visible) return
     u.phase.value = m.clock
     u.speed.value = speed

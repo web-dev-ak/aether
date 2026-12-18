@@ -380,9 +380,9 @@ export class View {
     const ahead = ride.frame(m.s + clamp(m.v * 0.54, 4, 19) / p.k)
     const bend = clamp(ahead.yaw - p.yaw, -0.29, 0.29) * smooth(m.v / 10)
     const dirt = ride.freeRoam ? Math.max(0.01, ride.dirt) : loose(c, m.d)
-    const ground = dirt ? ride.pose(p) : p
+    const ground = dirt || m.lift > 0 ? ride.pose(p) : p
     let incline = ground.grade
-    if (dirt && !still && !photo) {
+    if (dirt && m.lift <= 0 && !still && !photo) {
       // A rider looks across small hollows. The wheels still sample the
       // actual axle span, while the eye uses a longer, speed-dependent chord.
       const reach = clamp(m.v * 0.23, 1.55, 5.6)
@@ -409,7 +409,7 @@ export class View {
       this.verticalSpeed = speed + (this.verticalSpeed - speed - frequency * impulse * dt) * decay
     } else {
       this.baseHeight = bike.root.position.y
-      this.verticalSpeed = m.v * p.grade
+      this.verticalSpeed = m.v * incline
     }
     const [frontArm, rearArm] = geometry[c.bike]
     const compression = (rearArm * m.fork + frontArm * m.shock) / (frontArm + rearArm)

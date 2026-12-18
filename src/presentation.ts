@@ -3,6 +3,8 @@ import { blank, Ride, step, type State } from './physics'
 
 const fields = [
   's',
+  'lift',
+  'airGrade',
   'd',
   'v',
   'lean',
