@@ -19,14 +19,29 @@ describe('two-axis free ride', () => {
       for (const heading of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
         const ride = rig(region, trail)
         Object.assign(ride.state, { s: 0, d: 0, heading, auto: true, v: 7 })
-        for (let i = 0; i < 3400; i++) ride.tick({ ...idleInput, gas: 0.72 }, 0, 0)
+        const frames = 3400
+        let supported = 0
+        let loadMismatch = false
+        let highest = 0
+        for (let i = 0; i < frames; i++) {
+          ride.tick({ ...idleInput, gas: 0.72 }, 0, 0)
+          const contact = ride.state.loadF + ride.state.loadR > 0
+          supported += +contact
+          loadMismatch ||= contact !== (ride.state.lift === 0)
+          highest = Math.max(highest, ride.state.lift)
+        }
         const { s, d, v, km, fork, shock } = ride.state
         const forward = s * Math.cos(heading) + d * Math.sin(heading)
         expect(forward, 'unconstrained travel in all four directions').toBeGreaterThan(2 * OFFROAD_TILE)
         expect(km).toBeGreaterThan(0.2)
         expect(ride.state.auto).toBe(false)
         expect([s, d, v, fork, shock].every(Number.isFinite)).toBe(true)
-        expect(ride.state.loadF + ride.state.loadR).toBeGreaterThan(0)
+        // The final tick need not be grounded after crossing a real crest.
+        // Verify support throughout the route instead of forcing an arbitrary
+        // final contact state; the bike must spend most of its time on tires.
+        expect(supported / frames).toBeGreaterThan(0.85)
+        expect(loadMismatch).toBe(false)
+        expect(highest).toBeLessThan(1.8)
         expect(Math.abs(ride.pose().x - originAt(d))).toBeLessThan(256)
         expect(Math.abs(ride.pose().z + originAt(s))).toBeLessThan(256)
       }

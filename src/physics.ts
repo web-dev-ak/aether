@@ -83,6 +83,7 @@ export const geometry = [
   [0.711, 0.719, 0.505, 0.612, 1.15],
   [0.84, 0.82, 0.432, 0.526, 1.01],
 ]
+const wheelbase = (bike: number) => geometry[bike][0] + geometry[bike][1]
 const g = 9.81
 export const rollingRadius = 0.314
 // Integrate circumferential speed u = radius * omega. Effective wheel mass
@@ -138,7 +139,7 @@ export class Ride {
   freeTerrain?: FreeTerrain
   private flight?: { y: number; vy: number; grade: number }
   private support?: {
-    state: State; s: number; d: number; heading: number; speed: number; time: number
+    state: State; s: number; d: number; heading: number; speed: number; time: number; climb: number
     road: Road; terrain?: FreeTerrain; bike: number; collisions: number
     pose: ReturnType<Ride['groundPose']>
   }
@@ -223,6 +224,7 @@ export class Ride {
     const sin = Math.sin(heading), cos = Math.cos(heading)
     let rise = 0
     let time = 0
+    let climb = 0
     if (flight) {
       // In flight wheel torque can change wheel spin, not the bike trajectory.
       // Preserve tangential world velocity by adjusting the road-frame heading.
@@ -281,6 +283,9 @@ export class Ride {
         m.shockRate = Math.max(m.shockRate, impact * (angle > 0 ? 0.55 : 0.3))
         m.v *= Math.hypot(1, after.grade * (this.freeRoam ? 1 : this.dirt))
         m.frontRise = m.rearRise = (after.y - before.y) / dt
+        const supported = (this.bike.mass + 77) * g / Math.hypot(1, after.grade)
+        m.loadF = geometry[this.c.bike][2] * supported
+        m.loadR = supported - m.loadF
       } else {
         m.lift = flight.y - after.y
         m.airGrade = flight.grade - after.grade
@@ -289,32 +294,56 @@ export class Ride {
       after = this.driveGround(input, wet, snow, dt, p, before) ?? this.groundPose()
       rise = (after.y - before.y) / dt
       time = continuous ? prior.time + dt : dt
+      const distance = Math.hypot(after.x - before.x, after.z - before.z)
+      climb = distance > 0 && rise * dt >= distance * 0.1 ? (continuous ? prior.climb : 0) + distance : 0
       // Compare the real ground under both axles to a ballistic continuation
       // of the supported path. Requiring sustained approach, a downhill
       // curvature change, and measurable projected clearance rejects spawn/
       // reset transients and tiny ripples. An upward wall cannot satisfy this.
-      if (continuous && time > 0.075 && v > 7
-        && Math.abs(before.grade) < 0.65 && Math.abs(after.grade) < 0.65
-        && rise < prior.speed - (g + 3.5) * dt
-        && Math.abs(prior.speed) < v * 0.6) {
-        const horizon = 0.075
+      if (continuous && time > 0.14 && prior.climb >= wheelbase(this.c.bike) + 1.1 && v > 12
+        && before.grade > 0.055 && before.grade < 0.55 && Math.abs(after.grade) < 0.55
+        && rise < prior.speed - (g + 4.5) * dt
+        && prior.speed > 2.55 && prior.speed < Math.min(7.5, v * 0.54)) {
+        const horizon = 0.12
         const forward = v * cos - m.side * sin, across = v * sin + m.side * cos
-        const next = this.freeTerrain
-          ? { s: m.s + forward * horizon, d: m.d + across * horizon }
-          : offset(this.frame(m.s), m.d, forward * horizon, across * horizon)
-        const ahead = this.groundPoseAt(next.s, next.d, m.heading)
-        if (before.y + (prior.speed - g * (horizon + dt) * 0.5) * (horizon + dt) > ahead.y + 0.018) {
-          const vy = prior.speed - g * dt
-          const y = before.y + (prior.speed - g * dt * 0.5) * dt
-          m.lift = Math.max(0, y - after.y)
-          m.airGrade = 0
-          m.v /= Math.hypot(1, before.grade * (this.freeRoam ? 1 : this.dirt))
-          this.flight = { y, vy, grade: after.grade }
+        const nextFrame = this.frame(m.s)
+        const inTime = (t: number) => {
+          const next = this.freeTerrain
+            ? { s: m.s + forward * t, d: m.d + across * t }
+            : offset(nextFrame, m.d, forward * t, across * t)
+          return this.groundPoseAt(next.s, next.d, m.heading)
+        }
+        const ahead = inTime(horizon)
+        const ballistic = before.y + (prior.speed - g * (horizon + dt) * 0.5) * (horizon + dt)
+        const gap = ballistic - ahead.y
+        // Don't treat a tessellated cliff wall as a designed ramp. An
+        // ordinary crest must have a plausible runout in the next few metres.
+        if (gap > 0.12 && ahead.grade > -0.38) {
+          let landable = false
+          for (let t = 0.22; t <= 1.71; t += 0.1) {
+            const runout = inTime(t)
+            const arrival = t + dt
+            const clearance = before.y + (prior.speed - g * arrival * 0.5) * arrival - runout.y
+            if (clearance > 1.6 || Math.abs(runout.grade) > 0.52) break
+            if (clearance <= 0) {
+              landable = true
+              break
+            }
+          }
+          if (landable) {
+            const vy = prior.speed - g * dt
+            const y = before.y + (prior.speed - g * dt * 0.5) * dt
+            m.lift = Math.max(0, y - after.y)
+            m.airGrade = 0
+            m.loadF = m.loadR = 0
+            m.v /= Math.hypot(1, before.grade * (this.freeRoam ? 1 : this.dirt))
+            this.flight = { y, vy, grade: after.grade }
+          }
         }
       }
     }
     this.support = {
-      state: m, s: m.s, d: m.d, heading: m.heading, speed: rise, time,
+      state: m, s: m.s, d: m.d, heading: m.heading, speed: rise, time, climb,
       road: this.road, terrain: this.freeTerrain, bike: this.c.bike, collisions: this.collisions, pose: after,
     }
   }

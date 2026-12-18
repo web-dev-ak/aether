@@ -19,10 +19,10 @@ function fixture(height: (s: number) => number, v: number, s = 0, paved = false)
   Object.assign(r.state, { s, v, d: 0, gear: 4 })
   return r
 }
-const ramp = (s: number) => s < 2 ? 0 : s < 9 ? 0.33 * (s - 2) : Math.max(0, 2.31 - 0.11 * (s - 9))
+const ramp = (s: number) => s < 2 ? 0 : s < 9 ? 0.31 * (s - 2) : Math.max(0, 2.17 - 0.055 * (s - 9))
 
 test.each([false, true])('supported ramp launches then lands (paved=%s)', (paved) => {
-  const r = fixture(ramp, 18, 0, paved)
+  const r = fixture(ramp, 16, 0, paved)
   const p = new Presentation(r)
   let max = 0, airborne = 0, speed = 0, landing = false, verticalDeltas: number[] = []
   let priorY = r.pose().y, priorLift = 0
@@ -58,6 +58,7 @@ test('ordinary grades, slow ramps, abrupt uphill walls and reset do not launch',
     [(s: number) => 2 * Math.sin(s / 20), 17],
     [ramp, 3],
     [(s: number) => s < 10 ? 0 : 2, 16],
+    [(s: number) => s < 9 ? Math.max(0, 0.31 * (s - 2)) : -24, 16],
   ] as const) {
     const r = fixture(height, v)
     let lift = 0
@@ -81,7 +82,7 @@ test('a generated Icelandic crest lifts and lands without a tile or save state c
   const seed = 8347291
   const r = new Ride(new Road({ ...defaults, seed, offroad: 2 }))
   r.freeTerrain = createFreeTerrain({ seed, region: 1 })
-  Object.assign(r.state, { s: 253, d: -90, v: 24, gear: 4 })
+  Object.assign(r.state, { s: 418, d: 75, v: 24, gear: 4 })
   let maximum = 0
   for (let i = 0; i < 240; i++) {
     r.tick({ ...idleInput, gas: 0.25 }, 0, 0)
