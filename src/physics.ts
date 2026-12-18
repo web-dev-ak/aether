@@ -85,6 +85,7 @@ export const geometry = [
 ]
 const wheelbase = (bike: number) => geometry[bike][0] + geometry[bike][1]
 const g = 9.81
+const mf = 8.6, mr = 13.5
 export const rollingRadius = 0.314
 // Integrate circumferential speed u = radius * omega. Effective wheel mass
 // is inertia / radius². Solve the stiff adhesive part of the tire curve
@@ -137,15 +138,16 @@ export class Ride {
   predict = 0
   collisions = 0
   freeTerrain?: FreeTerrain
-  private flight?: { y: number; vy: number; grade: number }
+  private flight?: { y: number; vy: number; pitch: number; rate: number; clear: boolean }
+  private settling?: { remaining: number; rate: number }
   private support?: {
-    state: State; s: number; d: number; heading: number; speed: number; time: number; climb: number
+    state: State; s: number; d: number; heading: number; speed: number; time: number; climb: number; steady: number
     road: Road; terrain?: FreeTerrain; bike: number; collisions: number
     pose: ReturnType<Ride['groundPose']>
   }
 
   cancelFlight() {
-    this.flight = this.support = undefined
+    this.settling = this.flight = this.support = undefined
     this.state.lift = this.state.airGrade = 0
   }
 
@@ -178,7 +180,14 @@ export class Ride {
   }
   pose(p = this.frame(this.state.s)) {
     const ground = this.groundPose(p)
-    return { ...ground, y: ground.y + this.state.lift, grade: ground.grade + this.state.airGrade }
+    const { lift, airGrade } = this.state
+    const grade = ground.grade + airGrade
+    // During touchdown rotate about the supported axle. The same pose is
+    // reconstructed for interpolated frames without saving transient dynamics.
+    if (!airGrade) return { ...ground, y: ground.y + lift, grade }
+    const [front, rear] = geometry[this.c.bike]
+    const delta = Math.sin(Math.atan(grade)) - Math.sin(Math.atan(ground.grade))
+    return { ...ground, y: ground.y + Math.max(lift, -front * delta, rear * delta), grade }
   }
   private groundPose(p = this.frame(this.state.s)) {
     return this.groundPoseAt(p.s, this.state.d, this.state.heading, p)
@@ -224,7 +233,7 @@ export class Ride {
     const sin = Math.sin(heading), cos = Math.cos(heading)
     let rise = 0
     let time = 0
-    let climb = 0
+    let climb = 0, steady = 0
     if (flight) {
       // In flight wheel torque can change wheel spin, not the bike trajectory.
       // Preserve tangential world velocity by adjusting the road-frame heading.
@@ -253,8 +262,10 @@ export class Ride {
       m.forkRate = m.shockRate = 0
       const ratio = this.bike.ratios[m.gear - 1]
       const spin = this.bike.red / (30.41 * ratio)
+      const oldF = m.wheelF, oldR = m.wheelR
       m.wheelF *= Math.exp(-7 * m.frontBrake * dt)
-      m.wheelR = damp(m.wheelR, m.gas * spin * (1 - m.rearBrake), 0.6 + m.rearBrake * 9, dt)
+      m.wheelR = damp(m.wheelR, Math.max(m.wheelR, spin), 0.6 * m.gas * (1 - m.rearBrake), dt)
+      m.wheelR *= Math.exp(-9 * m.rearBrake * dt)
       m.slipF = m.slipR = 0
       m.rpm = damp(m.rpm, clamp(m.wheelR * ratio * 30.41, this.bike.idle, this.bike.red), 21, dt)
       m.frontAngle = (m.frontAngle + m.wheelF * dt / rollingRadius) % (2 * Math.PI)
@@ -263,39 +274,80 @@ export class Ride {
       flight.y += (flight.vy - g * dt * 0.5) * dt
       flight.vy -= g * dt
       after = this.groundPose()
-      const target = clamp(flight.vy / Math.max(5, v), -0.55, 0.55)
-      const [front, rear] = geometry[this.c.bike]
-      // Stay aligned with the departure plane while the tires are only just
-      // clearing it. Once clear, rotate gently into the ballistic arc.
-      const gap = Math.max(0, flight.y - after.y)
-      const blend = smooth(gap / 0.3)
-      const approachGrade = clamp(damp(flight.grade, target, 5, dt), -0.65, 0.65)
-      flight.grade = mix(after.grade, approachGrade, blend)
-      const angle = Math.sin(Math.atan(flight.grade)) - Math.sin(Math.atan(after.grade))
+      const [front, rear, bias] = geometry[this.c.bike]
+      const mass = this.bike.mass + 77
+      // Wheel inertia is effective mass times radius squared. Positive drive
+      // reacts nose-up. Gravity changes the velocity, not the pitch rate.
+      const spinChange = mf * (m.wheelF - oldF) + mr * (m.wheelR - oldR)
+      const pitchInertia = mass * (front + rear) ** 2 * 0.253
+      flight.rate = clamp(flight.rate + rollingRadius * spinChange / pitchInertia, -0.75, 0.75)
+      const gap = flight.y - after.y
+      // The rear tire can still track the lip as the front clears. Release
+      // this constraint permanently once there is clearance at both axles.
+      const pitch = clamp(flight.pitch + flight.rate * dt, -0.55, 0.55)
+      const groundPitch = Math.atan(after.grade)
+      const offsetY = Math.sin(pitch) - Math.sin(groundPitch)
+      if (gap > Math.max(-front * offsetY, rear * offsetY) + 0.06) flight.clear = true
+      if (!flight.clear && gap > 0 && flight.vy > 0) {
+        // Limit departure attitude only as far as needed to clear the lip.
+        const allowed = Math.max(0, gap - 0.001)
+        flight.pitch = Math.asin(Math.sin(groundPitch) + clamp(offsetY, -allowed / front, allowed / rear))
+      } else flight.pitch = pitch
+      const grade = Math.tan(flight.pitch)
+      const angle = Math.sin(flight.pitch) - Math.sin(groundPitch)
       // Stop at the first wheel contact, rather than letting a pitched bike
       // sink until the centre of its axle chord reaches the ground.
       const contact = Math.max(-front * angle, rear * angle)
       if (flight.y <= after.y + contact) {
         this.flight = undefined
-        const impact = clamp((after.y - before.y) / dt - flight.vy, 0, 9)
-        m.lift = m.airGrade = 0
-        m.forkRate = Math.max(m.forkRate, impact * (angle < 0 ? 0.55 : 0.3))
-        m.shockRate = Math.max(m.shockRate, impact * (angle > 0 ? 0.55 : 0.3))
-        m.v *= Math.hypot(1, after.grade * (this.freeRoam ? 1 : this.dirt))
-        m.frontRise = m.rearRise = (after.y - before.y) / dt
-        const supported = (this.bike.mass + 77) * g / Math.hypot(1, after.grade)
-        m.loadF = geometry[this.c.bike][2] * supported
+        const scale = Math.hypot(1, after.grade)
+        const impact = clamp(((after.y - before.y) / dt - flight.vy) / scale, 0, 9)
+        const supported = mass * g / scale
+        const split = Math.abs(angle) * (front + rear) > 0.005
+        m.lift = 0
+        m.airGrade = split ? grade - after.grade : 0
+        m.loadF = supported * (split ? (angle < 0 ? 1 : 0) : bias)
         m.loadR = supported - m.loadF
+        if (m.loadF) m.forkRate = impact * 0.55
+        if (m.loadR) m.shockRate = impact * 0.55
+        if (split) {
+          const separation = Math.abs(angle) * (front + rear)
+          this.settling = {
+            remaining: clamp(separation / Math.max(1, impact), dt * 2, 0.12),
+            rate: impact * 0.3,
+          }
+        }
+        // Inelastic projection onto the landing slope. Ground travel uses
+        // horizontal speed on pavement, along-surface speed on loose soil.
+        const tangent = Math.max(0, (m.v + flight.vy * after.grade) / scale)
+        m.v = tangent / scale * Math.hypot(1, after.grade * (this.freeRoam ? 1 : this.dirt))
+        m.frontRise = m.rearRise = (after.y - before.y) / dt
       } else {
         m.lift = flight.y - after.y
-        m.airGrade = flight.grade - after.grade
+        m.airGrade = grade - after.grade
       }
     } else {
+      if (this.settling) {
+        const { remaining, rate } = this.settling
+        if (remaining <= dt) {
+          if (m.airGrade > 0) m.forkRate = rate
+          else m.shockRate = rate
+          m.airGrade = 0
+          this.settling = undefined
+        } else {
+          m.airGrade *= (remaining - dt) / remaining
+          this.settling.remaining -= dt
+        }
+      }
       after = this.driveGround(input, wet, snow, dt, p, before) ?? this.groundPose()
       rise = (after.y - before.y) / dt
       time = continuous ? prior.time + dt : dt
       const distance = Math.hypot(after.x - before.x, after.z - before.z)
       climb = distance > 0 && rise * dt >= distance * 0.1 ? (continuous ? prior.climb : 0) + distance : 0
+      // Allow a longer flight only off a sustained, planar ramp. Preserve
+      // the tighter rough-terrain preview everywhere else.
+      if (climb && Math.abs(after.grade - before.grade) < 0.001)
+        steady = (continuous ? prior.steady : 0) + distance
       // Compare the real ground under both axles to a ballistic continuation
       // of the supported path. Requiring sustained approach, a downhill
       // curvature change, and measurable projected clearance rejects spawn/
@@ -319,12 +371,13 @@ export class Ride {
         // Don't treat a tessellated cliff wall as a designed ramp. An
         // ordinary crest must have a plausible runout in the next few metres.
         if (gap > 0.12 && ahead.grade > -0.38) {
+          const ramp = prior.steady > 3.5
           let landable = false
-          for (let t = 0.22; t <= 1.71; t += 0.1) {
+          for (let t = 0.22; t <= (ramp ? 2.1 : 1.71); t += 0.1) {
             const runout = inTime(t)
             const arrival = t + dt
             const clearance = before.y + (prior.speed - g * arrival * 0.5) * arrival - runout.y
-            if (clearance > 1.6 || Math.abs(runout.grade) > 0.52) break
+            if (clearance > (ramp ? 3 : 1.6) || Math.abs(runout.grade) > 0.52) break
             if (clearance <= 0) {
               landable = true
               break
@@ -337,13 +390,16 @@ export class Ride {
             m.airGrade = 0
             m.loadF = m.loadR = 0
             m.v /= Math.hypot(1, before.grade * (this.freeRoam ? 1 : this.dirt))
-            this.flight = { y, vy, grade: after.grade }
+            // A sharp mesh corner is not an instantaneous chassis rotation.
+            const pitch = Math.atan(after.grade)
+            const rate = clamp((pitch - Math.atan(before.grade)) / dt, -0.32, 0.32)
+            this.flight = { y, vy, pitch, rate, clear: false }
           }
         }
       }
     }
     this.support = {
-      state: m, s: m.s, d: m.d, heading: m.heading, speed: rise, time, climb,
+      state: m, s: m.s, d: m.d, heading: m.heading, speed: rise, time, climb, steady,
       road: this.road, terrain: this.freeTerrain, bike: this.c.bike, collisions: this.collisions, pose: after,
     }
   }
@@ -466,6 +522,7 @@ export class Ride {
       )
     m.transfer = damp(m.transfer, (-mass * height * (m.acc + g * grade)) / base, 14, dt)
     m.loadF = clamp(normal * bias + m.transfer, 0.045 * normal, 0.963 * normal)
+    if (this.settling) m.loadF = m.airGrade < 0 ? normal : 0
     m.loadR = normal - m.loadF
     // Keep the planner on the weather average. Modulate only the contact
     // limits, so passing through a dip cannot jerk the cruise target.
@@ -496,8 +553,6 @@ export class Ride {
     m.tcActive = tc && !holding && drive > motor + 2
     const appliedR = motor - stopR - engineBrake
     // Couple axle inertia to chassis speed with two predictor/corrector passes.
-    const mf = 8.6,
-      mr = 13.5
     let fxF = 0,
       fxR = 0,
       next = v
@@ -589,8 +644,8 @@ export class Ride {
       cr = 16.6 * m.loadR,
       inertia = mass * base * base * 0.253
     const camber = m.lean * 0.039
-    const alphaR = ((ay + g * bank) * mass * (1 - bias)) / cr,
-      alphaF = ((ay + g * bank) * mass * bias) / cf
+    const alphaR = cr ? ((ay + g * bank) * mass * (1 - bias)) / cr : 0,
+      alphaF = cf ? ((ay + g * bank) * mass * bias) / cf : 0
     const sideError = (m.side - b * m.yawRate) / speed + alphaR - camber
     const steer =
       (base * desiredYaw) / speed + alphaF - alphaR + 0.21 * (desiredYaw - m.yawRate) + sideError * 0.89
@@ -660,6 +715,8 @@ export class Ride {
     const projected = cos * 0.74 + sin * 0.67
     const dive = (m.loadF - mass * g * bias) / spring + bump(free ? phase + front * projected : pf.s)
     const squat = (m.loadR - mass * g * (1 - bias)) / (spring * 1.24) + bump(free ? phase - rear * projected : pr.s)
+    if (!m.loadF) wheelF = 0
+    if (!m.loadR) wheelR = 0
     m.forkRate = suspension(m.fork, m.forkRate, dive, rate, dt, wheelF)
     m.shockRate = suspension(m.shock, m.shockRate, squat, rate * 1.1, dt, wheelR)
     m.fork = clamp(m.fork + (m.forkRate + wheelF) * dt, -0.043, 0.078)

@@ -37,7 +37,7 @@ test.each([-1, 1])('a glancing stone hit preserves heading and projects motion a
   expect(m.side * side * 0.8 - m.v * 0.6).toBeCloseTo(0, 10)
 })
 
-test('steering clears a stone after a direct hit while held throttle cannot ghost through it', () => {
+test.each([false, true])('steering clears a stone after a direct hit while held throttle cannot ghost through it (sweep=%s)', (sweep) => {
   const road = new Road({ ...defaults, bends: 0, hills: 0, assist: false })
   const ride = new Ride(road)
   const m = ride.state
@@ -46,10 +46,11 @@ test('steering clears a stone after a direct hit while held throttle cannot ghos
   const obstacle = new Obstacles({ index: 0, props: { stones: [[q.x, 0, q.z, 0, 1]] } })
   const drive = (turn: number, count: number) => {
     for (let i = 0; i < count; i++) {
+      const previous = { s: m.s, d: m.d }
       ride.tick({ ...idleInput, gas: 0.8, turn }, 0, 0)
       const speed = Math.hypot(m.v, m.side)
       const heading = road.at(m.s).yaw + m.heading
-      obstacle.resolve(ride)
+      obstacle.resolve(ride, sweep ? previous : undefined)
       expect(Math.hypot(m.v, m.side)).toBeLessThanOrEqual(speed + 1e-9)
       const delta = road.at(m.s).yaw + m.heading - heading
       if (turn === 0) expect(delta).toBeCloseTo(0, 10)

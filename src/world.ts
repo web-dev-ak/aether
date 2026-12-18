@@ -119,13 +119,13 @@ export class Landscape extends Materials {
   get selected() {
     return { ...this.c, ...this.loading.settings }
   }
-  checkScenery(ride: Ride) {
+  checkScenery(ride: Ride, previous: Pick<State, 's' | 'd'>) {
     if (!ride.offRoad) return
     const i = Math.floor(ride.state.s / CHUNK)
-    this.obstacles.get(i)?.resolve(ride)
+    this.obstacles.get(i)?.resolve(ride, previous)
     const local = ride.state.s - i * CHUNK
-    if (local < 24) this.obstacles.get(i - 1)?.resolve(ride)
-    if (local > CHUNK - 24) this.obstacles.get(i + 1)?.resolve(ride)
+    if (local < 24) this.obstacles.get(i - 1)?.resolve(ride, previous)
+    if (local > CHUNK - 24) this.obstacles.get(i + 1)?.resolve(ride, previous)
   }
   private station = 0
   private direction = 1

@@ -1179,7 +1179,7 @@ async function init() {
         presentation.beforeStep()
         ride.tick(controls, atm.wet, atm.snow)
         if (beforeGear !== m.gear && ride.shiftDelay > 0) sound.shift(m.clock)
-        if (!freeWorld) world.checkScenery(ride)
+        if (!freeWorld) world.checkScenery(ride, presentation.previous)
         if (!freeWorld && collision(ride, presentation.previous.d)) {
           trail.reset()
           presentation.reset()
