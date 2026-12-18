@@ -1,18 +1,32 @@
 import RAPIER from '@dimforge/rapier3d-compat'
-import { step, type Ride, type State } from './physics'
+import { geometry, step, type Ride, type State } from './physics'
 import type { Tile } from './terrain'
 import { CHUNK } from './road'
-import { tunnel } from './config'
+import { clamp, tunnel } from './config'
 import { elevation, groundPoint, hasRail, offset, waterLevel } from './ground'
 
 // Resolve velocity in the bike's own basis: preserve the tangent, remove the
 // inward component, and absorb energy rather than pointing the bike along a
 // different direction. A projected motion requiring reverse travel stops.
-function absorbImpact(m: State, forwardNormal: number, sideNormal: number, retention: number) {
+function absorbImpact(
+  ride: Ride, forwardNormal: number, sideNormal: number, radius: number, friction: number, drag: number,
+) {
+  const m = ride.state
   const inward = m.v * forwardNormal + m.side * sideNormal
   if (inward >= -1e-6) return false
-  const forward = (m.v - inward * forwardNormal) * retention
-  const side = (m.side - inward * sideNormal) * retention
+  // The circular footprint's normal passes through its centre. Only friction
+  // has a yaw arm. Work per unit mass, using the tire model's I / mass.
+  const [front, rear] = geometry[ride.c.bike]
+  const inertia = (front + rear) ** 2 * 0.253
+  const tangent = m.side * forwardNormal - m.v * sideNormal
+  const yaw = m.yawRate * 0.45
+  const slip = tangent - radius * yaw
+  // Cap the old surface drag by Coulomb friction and by the impulse that
+  // would stop contact slip. An arbitrarily light brush costs almost nothing.
+  const limit = Math.min(-inward * friction, Math.abs(tangent) * drag)
+  const impulse = clamp(slip / (1 + radius ** 2 / inertia), -limit, limit)
+  const forward = -(tangent - impulse) * sideNormal
+  const side = (tangent - impulse) * forwardNormal
   // With forward motion blocked, the running tire model has no low-speed
   // steering authority. Allow a deliberate walking-pace pivot, never a
   // collision-driven spin. Rotate coordinates, not the projected velocity.
@@ -25,7 +39,7 @@ function absorbImpact(m: State, forwardNormal: number, sideNormal: number, reten
   m.side = m.v > 0 ? side * Math.cos(pivot) - forward * Math.sin(pivot) : 0
   m.wheelF = Math.min(m.wheelF, m.v)
   m.wheelR = Math.min(m.wheelR, m.v)
-  m.yawRate *= 0.45
+  m.yawRate = m.v > 0.75 ? clamp(yaw + radius * impulse / inertia, -1.45, 1.45) : yaw
   m.rollRate *= 0.45
   return true
 }
@@ -84,11 +98,14 @@ export class Obstacles {
   }
   private add(x: number, z: number, r: number, dx = 0, dz = 0) {
     const obstacle = { x, z, r, dx, dz }
-    const minX = Math.min(x, x + dx) - r,
-      minZ = Math.min(z, z + dz) - r
+    // Index the contact skin and up to one tick at the 90 m/s governor
+    // (including lateral slip) so an end point in the next cell still sees it.
+    const reach = r + 0.025 + (dx || dz ? 0 : 0.85)
+    const minX = Math.min(x, x + dx) - reach,
+      minZ = Math.min(z, z + dz) - reach
     const left = this.key(minX, minZ),
-      right = this.key(Math.max(x, x + dx) + r, minZ)
-    const top = this.key(minX, Math.max(z, z + dz) + r)
+      right = this.key(Math.max(x, x + dx) + reach, minZ)
+    const top = this.key(minX, Math.max(z, z + dz) + reach)
     for (let row = left; row <= top; row += 4096) {
       for (let key = row; key <= row + right - left; key++) {
         let cell = this.cells.get(key)
@@ -100,13 +117,18 @@ export class Obstacles {
       }
     }
   }
-  resolve(ride: Ride) {
+  resolve(ride: Ride, previous?: Pick<State, 's' | 'd'>) {
     const m = ride.state,
       p = ride.road.at(m.s)
     const q = groundPoint(p, m.d)
     const cell = this.cells.get(this.key(q.x, q.z))
     if (!cell) return
+    const start = previous ? groundPoint(ride.road.at(previous.s), previous.d) : q
+    const vx = q.x - start.x, vz = q.z - start.z
+    const travel2 = vx * vx + vz * vz
     for (const o of cell) {
+      const radius = o.r + 0.025
+      let retreat = 0
       let x = q.x - o.x,
         z = q.z - o.z
       // Closest point on the trunk or rock, including rounded ends.
@@ -114,17 +136,34 @@ export class Obstacles {
         const t = Math.max(0, Math.min(1, (x * o.dx + z * o.dz) / (o.dx * o.dx + o.dz * o.dz)))
         x -= t * o.dx
         z -= t * o.dz
+      } else if (travel2 > 0.025 ** 2) {
+        // Below skin thickness keep the resting pivot and separation gap.
+        // Earliest segment/disk intersection. Sampling just the end point
+        // can miss a trunk or use its far (separating) face as the normal.
+        const sx = start.x - o.x, sz = start.z - o.z
+        const c = sx * sx + sz * sz - radius * radius
+        const b = sx * vx + sz * vz
+        const discriminant = b * b - travel2 * c
+        if (c >= -1e-9 && b < 0 && discriminant >= 0) {
+          const t = Math.max(0, (-b - Math.sqrt(discriminant)) / travel2)
+          if (t <= 1) {
+            retreat = 1 - t
+            x -= retreat * vx
+            z -= retreat * vz
+          }
+        }
       }
 
       // The thin contact skin keeps throttle from repeatedly accelerating
       // through the small separation gap at a resting contact.
-      const radius = o.r + 0.025
       if (x * x + z * z > radius * radius + 1e-8) continue
       const length = Math.hypot(x, z)
       const yaw = p.yaw + m.heading
       const normal = length > 0.0001 ? Math.atan2(x, -z) : yaw + Math.PI
-      if (length < o.r) {
-        const depth = radius - length
+      if (retreat || length < o.r) {
+        // Keep residual travel along the contact plane so a glancing hit
+        // at t=0 cannot pin a steering rider to the same spot.
+        const depth = retreat ? -retreat * (vx * x + vz * z) / length : radius - length
         const push = offset(p, m.d, Math.cos(normal - p.yaw) * depth, Math.sin(normal - p.yaw) * depth)
         m.s = push.s
         m.d = push.d
@@ -134,7 +173,7 @@ export class Obstacles {
         m.heading -= Math.atan2(Math.sin(frameShift), Math.cos(frameShift))
       }
       const relativeNormal = normal - yaw
-      if (absorbImpact(m, Math.cos(relativeNormal), Math.sin(relativeNormal), 0.78))
+      if (absorbImpact(ride, Math.cos(relativeNormal), Math.sin(relativeNormal), 0.32, 0.3, 0.22))
         ride.collisions++
       return
     }
@@ -174,7 +213,7 @@ export async function contactSolver() {
     const pos = { x: direction * Math.max(0, direction * after), y: 0, z: 0 }
     if (!bike.intersectsShape(pos, rotation, wall, center, rotation)) return
     m.d = boundary + direction * 0.36
-    if (absorbImpact(m, direction * Math.sin(m.heading), direction * Math.cos(m.heading), 0.88))
+    if (absorbImpact(r, direction * Math.sin(m.heading), direction * Math.cos(m.heading), 0.25, 0.16, 0.12))
       r.collisions++
   }
 }

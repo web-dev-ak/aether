@@ -51,6 +51,12 @@ $progress = @(
     ''
     ($source -split '\r?\n' | Where-Object { $_.StartsWith('**Current priority') } | Select-Object -First 1)
     ''
+    foreach ($line in ($source -split '\r?\n')) {
+        if ($line.StartsWith('**Impact study.') -or $line.StartsWith('**Ramp study.')) {
+            $line
+            ''
+        }
+    }
     '| Phase | Done | In progress | Left |'
     '| --- | --- | --- | --- |'
 )
