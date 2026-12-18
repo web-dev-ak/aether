@@ -225,7 +225,7 @@ export class Sound {
     )
     const gains = [
       clamp(m.v / 46) ** 1.55 * c.wind * (helmet ? 0.35 : 0.26),
-      c.ambient *
+      (m.lift > 0 ? 0 : c.ambient) *
         clamp((m.v + m.burnout * m.wheelR) / 4) *
         (0.032 +
           (0.12 + 0.16 * tireWater + 0.11 * tireDirt) * clamp(m.v / 33) +

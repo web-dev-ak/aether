@@ -1173,7 +1173,7 @@ async function init() {
       input(now, dt)
       accumulator += dt
       while (accumulator >= step) {
-        const beforeGear = m.gear
+        const beforeGear = m.gear, beforeHits = ride.collisions
         const controls = ridingInput.at(now - (accumulator - step) * 1000, command)
         probe?.tick(controls)
         presentation.beforeStep()
@@ -1186,6 +1186,7 @@ async function init() {
           view.instant = true
           toast('Back on the road')
         }
+        if (ride.collisions !== beforeHits) ride.cancelFlight()
         accumulator -= step
       }
       c.time = (c.time + (c.rate * dt) / 3600) % 24
@@ -1246,7 +1247,7 @@ async function init() {
     kit.y = atm.snow
     if (parked) kit.z = 0
     else if (riding) {
-      const dust = visual.dirt * clamp(Math.abs(visual.state.v) / 12) * (1 - atm.wet) * (1 - atm.snow)
+      const dust = (visual.state.lift > 0 ? 0 : visual.dirt) * clamp(Math.abs(visual.state.v) / 12) * (1 - atm.wet) * (1 - atm.snow)
       kit.z = damp(kit.z, dust, dust > kit.z ? 0.84 : 0.018 + atm.wet * 0.34, dt)
     }
     if (visual.bike.id === 'atlas') {
@@ -1254,7 +1255,7 @@ async function init() {
       if (parked) load.set(0, 0)
       else if (riding) {
         const speed = clamp(Math.abs(visual.state.v) / 12)
-        const dust = visual.dirt * speed * (1 - atm.snow) * (1 - atm.wet)
+        const dust = (visual.state.lift > 0 ? 0 : visual.dirt) * speed * (1 - atm.snow) * (1 - atm.wet)
         load.x = damp(load.x, dust, dust > load.x ? 0.8 : 0.018 + atm.wet * 0.34, dt)
         load.y = damp(load.y, atm.snow * speed, 0.32, dt)
       }

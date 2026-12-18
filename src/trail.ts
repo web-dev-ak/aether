@@ -124,8 +124,9 @@ export class Trail {
     this.oldTime = m.clock
     const spin = smooth((m.wheelR - m.v - 2.5) / 9)
     const scrub = Math.abs(m.drift) * smooth(Math.abs(m.side) / 2)
-    const heat = Math.max(spin, scrub, smooth((-m.slipR - 0.24) / 0.5) * smooth(m.v / 7))
-    const loose = ride.dirt > 0.2
+    const grounded = m.lift <= 0
+    const heat = grounded ? Math.max(spin, scrub, smooth((-m.slipR - 0.24) / 0.5) * smooth(m.v / 7)) : 0
+    const loose = grounded && ride.dirt > 0.2
     const dry = (1 - atm.wet) * (1 - atm.snow)
     const active = loose || heat > 0.03
     if (!active && !this.count) return
@@ -156,7 +157,7 @@ export class Trail {
       at.ink = loose ? -0.54 : heat * dry * 0.94
       const power = Math.max(clamp(m.v / 16), spin)
       at.plume =
-        dry *
+        (grounded ? dry : 0) *
         (loose
           ? (0.45 + clamp(Math.abs(m.slipR)) * 0.37) * power
           : -heat * (0.17 + 0.1 * spin) * (1 - 0.32 * m.burnout))

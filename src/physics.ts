@@ -47,6 +47,8 @@ export const blank = () => ({
   absActive: false,
   tcActive: false,
   transfer: 0,
+  lift: 0,
+  airGrade: 0,
   clock: 0,
   auto: false,
 })
@@ -134,6 +136,18 @@ export class Ride {
   predict = 0
   collisions = 0
   freeTerrain?: FreeTerrain
+  private flight?: { y: number; vy: number; grade: number }
+  private support?: {
+    state: State; s: number; d: number; heading: number; speed: number; time: number
+    road: Road; terrain?: FreeTerrain; bike: number; collisions: number
+    pose: ReturnType<Ride['groundPose']>
+  }
+
+  cancelFlight() {
+    this.flight = this.support = undefined
+    this.state.lift = this.state.airGrade = 0
+  }
+
   constructor(public road: Road) {}
   get c() {
     return this.road.c
@@ -162,7 +176,13 @@ export class Ride {
       : this.road.at(s)
   }
   pose(p = this.frame(this.state.s)) {
-    const { d, heading } = this.state
+    const ground = this.groundPose(p)
+    return { ...ground, y: ground.y + this.state.lift, grade: ground.grade + this.state.airGrade }
+  }
+  private groundPose(p = this.frame(this.state.s)) {
+    return this.groundPoseAt(p.s, this.state.d, this.state.heading, p)
+  }
+  private groundPoseAt(s: number, d: number, heading: number, p = this.frame(s)) {
     const [front, rear] = geometry[this.c.bike]
     if (this.freeTerrain) return freeFootprint(this.freeTerrain, p.s, d, heading, front, rear)
     if (Math.abs(d) + Math.abs(Math.sin(heading)) * Math.max(front, rear) > this.c.width * 0.5)
@@ -174,6 +194,7 @@ export class Ride {
     Object.assign(m, blank(), this.freeTerrain
       ? { s: m.s, d: m.d, km: m.km, heading: m.heading, clock: m.clock }
       : { s: m.s, km: m.km, d: this.c.width * 0.25, auto: m.auto })
+    this.cancelFlight()
     this.shiftDelay = this.predict = 0
   }
   shift(by: number) {
@@ -189,11 +210,119 @@ export class Ride {
     this.shiftDelay = 0.16
   }
   tick(input: typeof idleInput, wet: number, snow: number, dt = step) {
+    const m = this.state, p = this.frame(m.s), prior = this.support
+    const continuous = prior?.state === m && prior.s === m.s && prior.d === m.d &&
+      prior.heading === m.heading && prior.collisions === this.collisions && prior.bike === this.c.bike &&
+      prior.road === this.road && prior.terrain === this.freeTerrain
+    if (!continuous) this.cancelFlight()
+    const before = continuous ? prior.pose : this.groundPose(p)
+    let after: typeof before
+    const flight = this.flight
+    const v = m.v
+    const heading = m.heading
+    const sin = Math.sin(heading), cos = Math.cos(heading)
+    let rise = 0
+    let time = 0
+    if (flight) {
+      // In flight wheel torque can change wheel spin, not the bike trajectory.
+      // Preserve tangential world velocity by adjusting the road-frame heading.
+      const forward = v * cos - m.side * sin, across = v * sin + m.side * cos
+      const move = this.freeTerrain
+        ? { s: m.s + forward * dt, d: m.d + across * dt }
+        : offset(p, m.d, forward * dt, across * dt)
+      m.s = move.s
+      m.d = move.d
+      if (!this.freeTerrain) m.heading -= this.frame(m.s).yaw - p.yaw
+      m.clock += dt
+      this.shiftDelay -= dt
+      if (this.freeTerrain || Math.abs(input.turn) > 0.06 || input.brake > 0.04 || input.rear) m.auto = false
+      m.gas = damp(m.gas, input.gas, 7, dt)
+      m.frontBrake = damp(m.frontBrake, input.brake, 13, dt)
+      m.rearBrake = damp(m.rearBrake, input.rear, 16, dt)
+      m.brake = Math.max(m.frontBrake, m.rearBrake)
+      m.burnout = m.drift = m.acc = m.yawRate = 0
+      m.absActive = m.tcActive = false
+      m.loadF = m.loadR = m.waterF = m.waterR = 0
+      m.bar = damp(m.bar, input.turn * 0.12, 15, dt)
+      m.rollRate = damp(m.rollRate, 0, 12, dt)
+      m.lean = damp(m.lean, 0, 3, dt)
+      m.fork = damp(m.fork, -0.04, 12, dt)
+      m.shock = damp(m.shock, -0.035, 12, dt)
+      m.forkRate = m.shockRate = 0
+      const ratio = this.bike.ratios[m.gear - 1]
+      const spin = this.bike.red / (30.41 * ratio)
+      m.wheelF *= Math.exp(-7 * m.frontBrake * dt)
+      m.wheelR = damp(m.wheelR, m.gas * spin * (1 - m.rearBrake), 0.6 + m.rearBrake * 9, dt)
+      m.slipF = m.slipR = 0
+      m.rpm = damp(m.rpm, clamp(m.wheelR * ratio * 30.41, this.bike.idle, this.bike.red), 21, dt)
+      m.frontAngle = (m.frontAngle + m.wheelF * dt / rollingRadius) % (2 * Math.PI)
+      m.angle = (m.angle + m.wheelR * dt / rollingRadius) % (2 * Math.PI)
+      m.km += Math.hypot(v, m.side) * dt / 1000
+      flight.y += (flight.vy - g * dt * 0.5) * dt
+      flight.vy -= g * dt
+      after = this.groundPose()
+      const target = clamp(flight.vy / Math.max(5, v), -0.55, 0.55)
+      const [front, rear] = geometry[this.c.bike]
+      // Stay aligned with the departure plane while the tires are only just
+      // clearing it. Once clear, rotate gently into the ballistic arc.
+      const gap = Math.max(0, flight.y - after.y)
+      const blend = smooth(gap / 0.3)
+      const approachGrade = clamp(damp(flight.grade, target, 5, dt), -0.65, 0.65)
+      flight.grade = mix(after.grade, approachGrade, blend)
+      const angle = Math.sin(Math.atan(flight.grade)) - Math.sin(Math.atan(after.grade))
+      // Stop at the first wheel contact, rather than letting a pitched bike
+      // sink until the centre of its axle chord reaches the ground.
+      const contact = Math.max(-front * angle, rear * angle)
+      if (flight.y <= after.y + contact) {
+        this.flight = undefined
+        const impact = clamp((after.y - before.y) / dt - flight.vy, 0, 9)
+        m.lift = m.airGrade = 0
+        m.forkRate = Math.max(m.forkRate, impact * (angle < 0 ? 0.55 : 0.3))
+        m.shockRate = Math.max(m.shockRate, impact * (angle > 0 ? 0.55 : 0.3))
+        m.v *= Math.hypot(1, after.grade * (this.freeRoam ? 1 : this.dirt))
+        m.frontRise = m.rearRise = (after.y - before.y) / dt
+      } else {
+        m.lift = flight.y - after.y
+        m.airGrade = flight.grade - after.grade
+      }
+    } else {
+      after = this.driveGround(input, wet, snow, dt, p, before) ?? this.groundPose()
+      rise = (after.y - before.y) / dt
+      time = continuous ? prior.time + dt : dt
+      // Compare the real ground under both axles to a ballistic continuation
+      // of the supported path. Requiring sustained approach, a downhill
+      // curvature change, and measurable projected clearance rejects spawn/
+      // reset transients and tiny ripples. An upward wall cannot satisfy this.
+      if (continuous && time > 0.075 && v > 7
+        && Math.abs(before.grade) < 0.65 && Math.abs(after.grade) < 0.65
+        && rise < prior.speed - (g + 3.5) * dt
+        && Math.abs(prior.speed) < v * 0.6) {
+        const horizon = 0.075
+        const forward = v * cos - m.side * sin, across = v * sin + m.side * cos
+        const next = this.freeTerrain
+          ? { s: m.s + forward * horizon, d: m.d + across * horizon }
+          : offset(this.frame(m.s), m.d, forward * horizon, across * horizon)
+        const ahead = this.groundPoseAt(next.s, next.d, m.heading)
+        if (before.y + (prior.speed - g * (horizon + dt) * 0.5) * (horizon + dt) > ahead.y + 0.018) {
+          const vy = prior.speed - g * dt
+          const y = before.y + (prior.speed - g * dt * 0.5) * dt
+          m.lift = Math.max(0, y - after.y)
+          m.airGrade = 0
+          m.v /= Math.hypot(1, before.grade * (this.freeRoam ? 1 : this.dirt))
+          this.flight = { y, vy, grade: after.grade }
+        }
+      }
+    }
+    this.support = {
+      state: m, s: m.s, d: m.d, heading: m.heading, speed: rise, time,
+      road: this.road, terrain: this.freeTerrain, bike: this.c.bike, collisions: this.collisions, pose: after,
+    }
+  }
+  private driveGround(input: typeof idleInput, wet: number, snow: number, dt: number, p: Sample, before: ReturnType<Ride['groundPose']>) {
     const m = this.state,
       c = this.c,
       bike = this.bike,
-      free = this.freeTerrain,
-      p = this.frame(m.s)
+      free = this.freeTerrain
     const grip = (1 - 0.32 * wet - 0.27 * snow) * (!free && c.surface === 1 ? 0.76 : 1)
     if (free || Math.abs(input.turn) > 0.06 || input.brake > 0.04 || input.rear) m.auto = false
     const auto = m.auto,
@@ -280,7 +409,7 @@ export class Ride {
       }
     }
     const terrain = free
-      ? freeFootprint(free, m.s, m.d, m.heading, front, rear)
+      ? before
       : Math.max(dirt, m.looseF, m.looseR) > 0
         ? footprint(this.road, p, m.d, m.heading, front, rear)
         : undefined
@@ -478,8 +607,9 @@ export class Ride {
       clamp(v * 0.42)
     let wheelF = 0,
       wheelR = 0
+    let after: typeof before | undefined
     if (terrain) {
-      const after = free
+      after = free
         ? freeFootprint(free, m.s, m.d, m.heading, front, rear)
         : footprint(this.road, this.road.at(m.s), m.d, m.heading, front, rear)
       const rise = (after.y - terrain.y) / dt
@@ -505,5 +635,7 @@ export class Ride {
     m.shockRate = suspension(m.shock, m.shockRate, squat, rate * 1.1, dt, wheelR)
     m.fork = clamp(m.fork + (m.forkRate + wheelF) * dt, -0.043, 0.078)
     m.shock = clamp(m.shock + (m.shockRate + wheelR) * dt, -0.038, 0.068)
+    // In free roam the terrain axle solver and presentation share one pose.
+    return free ? after : undefined
   }
 }
