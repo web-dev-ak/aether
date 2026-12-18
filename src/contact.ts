@@ -1,5 +1,6 @@
 import RAPIER from '@dimforge/rapier3d-compat'
-import { geometry, step, type Ride, type State } from './physics'
+import { geometry, rollingRadius, step, type Ride, type State } from './physics'
+import { stoneProfile, tireHeight, type StoneProfile } from './stone'
 import type { Tile } from './terrain'
 import { CHUNK } from './road'
 import { clamp, tunnel } from './config'
@@ -48,6 +49,15 @@ function absorbImpact(
 // Index in absolute coordinates so an origin rebase cannot move a collider.
 type Obstacle = { x: number; z: number; r: number; dx: number; dz: number }
 export class Obstacles {
+  private stones = new Map<number, StoneProfile[]>()
+  stoneHeight(x: number, z: number, fx: number, fz: number) {
+    const cell = this.stones.get(this.key(x, z))
+    if (!cell) return 0
+    let height = 0
+    for (const stone of cell)
+      height = Math.max(height, tireHeight(stone, x, z, fx, fz, rollingRadius))
+    return height
+  }
   private cells = new Map<number, Obstacle[]>()
   private key(x: number, z: number) {
     return Math.floor(z / 12) * 4096 + Math.floor(x / 12)
@@ -57,6 +67,7 @@ export class Obstacles {
       'trees',
       'stones',
       'riprap',
+      'chips',
       'ledges',
       'crags',
       'chalet',
@@ -64,9 +75,21 @@ export class Obstacles {
       'chevron',
       'windmill',
     ]) {
-      for (const [x, , localZ, yaw, size, , aspect] of tile.props[kind] ?? []) {
-        if (kind === 'stones' && size < 0.62) continue
+      for (const [x, , localZ, yaw, size, stretch, aspect, , burial] of tile.props[kind] ?? []) {
         const z = localZ - tile.index * CHUNK
+        if (kind === 'chips' || kind === 'stones' || kind === 'riprap') {
+          // Quality-dependent scatter has no burial field and stays decorative.
+          if (burial === undefined && kind === 'chips') continue
+          // Legacy rows use the standard scatter placement depth.
+          const depth = burial ?? (kind === 'stones' ? 0.28 : 0.21 * size)
+          const stone = stoneProfile(x, z, yaw, size, stretch ?? 1, depth, kind !== 'stones')
+          if (stone.height <= 0) continue
+          if (stone.height < rollingRadius) {
+            const reach = Math.max(stone.width, stone.depth) + rollingRadius
+            this.index(this.stones, stone, x, z, reach)
+            continue
+          }
+        }
         if (kind === 'crags') {
           // Approximate the rotated foot of a slab with a capsule aligned
           // to its longer axis. Include the bike radius on the short axis.
@@ -101,6 +124,9 @@ export class Obstacles {
     // Index the contact skin and up to one tick at the 90 m/s governor
     // (including lateral slip) so an end point in the next cell still sees it.
     const reach = r + 0.025 + (dx || dz ? 0 : 0.85)
+    this.index(this.cells, obstacle, x, z, reach, dx, dz)
+  }
+  private index<T>(cells: Map<number, T[]>, item: T, x: number, z: number, reach: number, dx = 0, dz = 0) {
     const minX = Math.min(x, x + dx) - reach,
       minZ = Math.min(z, z + dz) - reach
     const left = this.key(minX, minZ),
@@ -108,12 +134,12 @@ export class Obstacles {
     const top = this.key(minX, Math.max(z, z + dz) + reach)
     for (let row = left; row <= top; row += 4096) {
       for (let key = row; key <= row + right - left; key++) {
-        let cell = this.cells.get(key)
+        let cell = cells.get(key)
         if (!cell) {
           cell = []
-          this.cells.set(key, cell)
+          cells.set(key, cell)
         }
-        cell.push(obstacle)
+        cell.push(item)
       }
     }
   }

@@ -125,3 +125,100 @@ one hit, no heading jump and no lift. The two runs logged no page, console
 or HTTP errors. The streamed disk's asset identity was not verified.
 Steering escape is a deterministic test with and without sweeping.
 See [ramp and landing measurements](../m3-airtime/README.md).
+
+## Low stones and wheel contact
+
+On Road, including the dirt beyond the pavement. Baseline
+`45f44dfea49a35296904ceec005360df77151124` was identical in tree content to
+the checked main merge `46e5f72`. The size cutoff in the earlier notes above
+describes that baseline.
+
+### Reproduce the stop
+
+In a fresh Edge context, use On Road → Alpine Pass → Start. The benchmark
+harness sets seed 8347291, Vortex, handling 1, lane assist off, zero bends
+and hills, weather 0, quality 0, scale 0.5, shadow 0, 60 fps limit,
+1000×650. From station 162.356398, lateral −19.303685, heading 0, use 25%
+throttle. The streamed rock at s=165.356398 has lateral scale .954 m,
+yaw 4.999 rad and burial .28 m. Its mesh cap reaches about .069 m above
+the terrain sample used to place it. Local slopes can change the precise
+amount visible. The old radius test stopped the bike 1.098 m before
+the centre, even though the exposed part was well below axle height.
+
+```powershell
+npm ci --prefer-offline --no-audit --no-fund
+npm test -- --testTimeout 120000 --maxWorkers=4
+npm run build
+npm run build:benchmark
+node tools/stone-study.mjs
+node tools/impact-study.mjs
+npm run check:offroad-mode
+npm run tracker
+```
+
+The stone script drives the real menu and game loop, fixing the starting
+pose and control inputs. Gear 1/3/4 for 4/16/32 m/s. Observe until 2.5 m
+past the rock or 7 m worth of ticks at entry speed. Copy the script to
+a baseline build to reproduce the failed assertions. The figures are
+minimum game speeds across the approach, including dirt drag, drive and
+grade. They do not isolate energy absorbed by the stone.
+
+| Initial m/s | Old min m/s | Revised min m/s | Old → new hard hits | Front → rear peak tick | Peak fork / shock mm |
+|---:|---:|---:|---:|---:|---:|
+| 4 | 0 | 3.92 | 152 → 0 | 69 → 108 | 17 / 20 |
+| 16 | 0 | 15.65 | 38 → 0 | 17 → 28 | 37 / 28 |
+| 32 | 0 | 31.43 | 19 → 0 | 9 → 14 | 46 / 18 |
+
+All three crossed without triggering flight. The browser test samples the
+rendered Vortex front/rear node heights against the interpolated axle chord
+and rejects discrepancies above 10 mm. This checks model tracking, not
+tire tread penetration against individual rock triangles. The maximum error
+was 2.07 mm rounded up over 47 sampled frames. All 266 tests in 56 files
+passed. Production and benchmark builds passed with a bundle size warning.
+The separate browser regression preserved the direct rail stop, the
+31.419 m/s exit from a 32 m/s rail brush, and the generated Iceland crest
+(.691 m lift at 24 m/s, front first, no lift at 10 m/s). Production menu,
+save restoration and On Road re-entry passed.
+
+### Basis for the change
+
+- [SAE 2019-01-0434](https://doi.org/10.4271/2019-01-0434) distinguishes
+  obstacle contours and the order of suspension compression and extension.
+  Terrain generation now records burial from each placement. The collision
+  index shares vertical scale with the renderer and uses measured unit mesh
+  maxima (.836716 stone, .644579 chip). Buried rocks supply no contact.
+  Exposed rock below the game's .314 m rolling radius is tire support.
+  Taller outcrops keep the solid response. This is a game approximation,
+  not a universal climbable height or a safe real-world crossing speed.
+- [Project Chrono's tire documentation](https://api.projectchrono.org/9.0.0/wheeled_tire.html)
+  describes envelope contact for obstacle crossing. Our reduced model
+  estimates where a circular tire touches a rotated elliptical cap. It
+  samples each axle separately in absolute coordinates, takes the highest
+  overlapping support and includes neighbouring streamed tiles. The
+  suspension receives rise and fall rates, limited to ±4 m/s per stone
+  input. The axle chord follows the surface and the chassis uses the
+  existing spring and damper travel. Prop support cannot initiate flight.
+- [Motorcycle bump measurements, Figure 8](https://www.mdpi.com/1424-8220/23/13/6204)
+  resolve front then rear disturbances. The 16 m/s case separates peaks
+  by 11 ticks at 120 Hz, consistent with the 1.435 m wheelbase. The model
+  charges positive climb work per kg as g times each upward displacement
+  weighted by static axle share, with a smooth low-speed limit. It preserves
+  wheel spin and updates slip. Compression limits, energy dissipation and
+  tire deformation are not calibrated against a specific motorcycle.
+
+### Controls and limits
+
+The CPU survey uses tiles 0–4 of that generated world. Of 14 selected
+approaches (size ≥ .62, exposed height .025–.19 m, |x| ≤ 31 m), all
+reached zero speed before. Now 13 clear at 16 m/s. At s=234.738 a tree
+at s=233.514 blocks the approach. The stone-only repeat clears, and the
+tree-only repeat blocks. Synthetic tests separately exercise all six bikes
+at 4, 16, 32 and 60 m/s over a 90 mm cap, grazing lines, a 390 mm solid,
+coastal riprap, reverse direction, an origin offset of 2,560 km, rest,
+interpolation, recovery, and legacy prop rows.
+
+Quality-only scatter and Free Roam decorations still have no collider.
+Rocks are fixed in place. The split between rolling and solid contact is
+discrete. Narrow contacts can be undersampled at high speeds. Exact tread
+compliance, movable gravel, full airborne rock clearance, rider falls and
+injury effects are outside this pass.
